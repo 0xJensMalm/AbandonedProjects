@@ -7,13 +7,16 @@ let gfxBufferHeight = 2000;
 let pixelDensityValue = 2;
 
 // Art Generation Settings
-let shapeCount = 30;
-let numRange = { min: 120, max: 150 };
-let lengthRange = { min: 100, max: 500 };
+let shapeCount = P("shapes", 30);
+let strands = P("strands", 120);
+let numRange = { min: strands, max: strands + 30 };
+let maxLength = P("length", 500);
+let lengthRange = { min: maxLength / 5, max: maxLength };
 
 // Shape Transformation Settings
-let noiseScaleRange = { min: 0.001, max: 0.005 };
-let transExtent = 4;
+let noiseMul = P("noise", 1);
+let noiseScaleRange = { min: 0.001 * noiseMul, max: 0.005 * noiseMul };
+let transExtent = P("step", 4);
 let resetChance = 0.001;
 let resetOffsetRange = { min: -100, max: 100 };
 

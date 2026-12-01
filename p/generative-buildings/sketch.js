@@ -27,7 +27,7 @@ const themes = [
   },
 ];
 
-let currentThemeIndex = 0;
+let currentThemeIndex = Math.min(4, Math.max(0, Math.round(P("theme", 0))));
 
 // Frame and Padding Settings
 const frameThickness = 10; // Thickness for frames
@@ -36,8 +36,8 @@ const structurePadding = 50; // Space between inner frame and structure
 
 // Generative Structure Settings
 const settings = {
-  branchingFactor: 0.02,
-  noiseFactor: 0.02, //0.02 = default - 0.002 = straight
+  branchingFactor: P("branch", 0.02),
+  noiseFactor: P("noise", 0.02), //0.02 = default - 0.002 = straight
   agentSpeed: 10,
   instantDraw: true,
 };

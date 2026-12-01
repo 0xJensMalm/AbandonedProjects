@@ -11,7 +11,7 @@ new p5((sketch) => {
   let t = 0;
   let tIncrement = 0.0005;
   let globalX, globalY;
-  let particleSize = 16;
+  let particleSize = P("size", 16);
 
   let spacingModes = [
     { mode: "regular", spacing: 32, weight: 60 },
@@ -202,7 +202,9 @@ new p5((sketch) => {
   // Select initial configurations randomly
   let { mode: particleSpacingMode, spacing: particleSpacing } =
     weightedRandom(spacingModes);
+  particleSpacing = Math.max(4, P("spacing", particleSpacing));
   let shapeMode = weightedRandom(shapeModes).shape;
+  shapeMode = shapeModes[Math.min(shapeModes.length - 1, Math.max(0, Math.round(P("shape", shapeModes.findIndex((m) => m.shape === shapeMode)))))].shape;
   let colorMode = weightedRandom(colorModes).mode;
   let currentPalette = palettes[sketch.floor($fx.rand() * palettes.length)];
   let particleData = [];
@@ -212,6 +214,10 @@ new p5((sketch) => {
   }
 
   currentPaletteName = sketch.random(Object.keys(palettes));
+  {
+    const names = Object.keys(palettes);
+    currentPaletteName = names[Math.min(names.length - 1, Math.max(0, Math.round(P("palette", names.indexOf(currentPaletteName)))))];
+  }
   currentPalette = palettes[currentPaletteName];
 
   function weightedRandom(items) {
@@ -244,7 +250,7 @@ new p5((sketch) => {
   }
 
   function updateTIncrement() {
-    tIncrement = sketch.random(0.0001, 0.0002);
+    tIncrement = P("speed", sketch.random(0.0001, 0.0002));
     $fx.features({
       "t Increment": tIncrement.toFixed(4),
     });

@@ -1,753 +1,459 @@
 [
- {
-  "slug": "geogrid",
-  "title": "GeoGrid",
-  "repo": "GeoGrid",
-  "cat": "art",
-  "date": "2026-04-15",
-  "blurb": "Geometric tile patterns with colour themes, seeds, favourites and export.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 11,
-  "lines": 2979,
-  "note": "",
-  "fit": {
-   "w": 1200,
-   "h": 880,
-   "mode": "fill"
+  {
+    "slug": "simfactory",
+    "title": "Sim Factory",
+    "cat": "live",
+    "url": "https://play.simfactory.app/",
+    "date": "2026-11-30",
+    "blurb": "A 1950s factory-building roguelite in the browser: lay out machines, borrow money, keep the board happy.",
+    "stack": ["three.js"]
   },
-  "keys": [
-   [
-    "N",
-    "new pattern"
-   ],
-   [
-    "F",
-    "favourite"
-   ],
-   [
-    "G",
-    "gallery"
-   ],
-   [
-    "R",
-    "cycle"
-   ],
-   [
-    "C",
-    "copy seed"
-   ],
-   [
-    "S",
-    "save image"
-   ]
-  ],
-  "redrawKey": "n"
- },
- {
-  "slug": "skijump",
-  "title": "Ski Jump",
-  "repo": "SkiJump",
-  "cat": "game",
-  "date": "2026-01-27",
-  "blurb": "Ski Jump 2D: balance, lean and land it.",
-  "entry": "index.html",
-  "stack": [
-   "vanilla JS"
-  ],
-  "files": 6,
-  "lines": 1628,
-  "note": "",
-  "keys": []
- },
- {
-  "slug": "wikinuggets",
-  "title": "WikiNuggets",
-  "repo": "WikiNuggets",
-  "cat": "tool",
-  "date": "2025-11-12",
-  "blurb": "Random Wikipedia cards you can save and rate, all in the browser.",
-  "entry": "index.html",
-  "stack": [
-   "vanilla JS"
-  ],
-  "files": 110,
-  "lines": 974,
-  "note": "",
-  "keys": []
- },
- {
-  "slug": "bio",
-  "title": "BioSim",
-  "repo": "Bio",
-  "cat": "sim",
-  "date": "2025-08-26",
-  "blurb": "BIOSIM v0.5: a petri-dish ecosystem simulator with panels and themes.",
-  "entry": "index.html",
-  "stack": [
-   "vanilla JS"
-  ],
-  "files": 8,
-  "lines": 1227,
-  "note": "",
-  "fit": {
-   "w": 1280,
-   "h": 900,
-   "mode": "fill"
+  {
+    "slug": "fossklukk",
+    "title": "Fossklukk",
+    "cat": "live",
+    "url": "https://fossklukk.live/",
+    "blurb": "Round-the-clock slow TV from a chicken coop, by the Fosskok art collective, with live chat and remote feeding."
   },
-  "keys": []
- },
- {
-  "slug": "mining-corporation-simulator",
-  "title": "Mining Corp Tycoon",
-  "repo": "Mining-Corporation-Simulator",
-  "cat": "game",
-  "date": "2025-08-19",
-  "blurb": "Mining Corporation Tycoon: run shifts, staff, upgrades and finances.",
-  "entry": "index.html",
-  "stack": [
-   "vanilla JS"
-  ],
-  "files": 16,
-  "lines": 1701,
-  "note": "",
-  "fit": {
-   "w": 1150,
-   "h": 800,
-   "mode": "fill"
+  {
+    "slug": "langsomfilm",
+    "title": "Langsom Film",
+    "cat": "live",
+    "url": "https://langsomfilm.no/",
+    "repo": "langsomfilm",
+    "date": "2026-12-01",
+    "blurb": "Website for Langsom Film, an independent production company in Oslo: a carousel of film posters in hand-drawn type.",
+    "stack": ["HTML", "CSS", "JS"]
   },
-  "keys": []
- },
- {
-  "slug": "animalpopsim",
-  "title": "PopSim",
-  "repo": "AnimalPopSim",
-  "cat": "sim",
-  "date": "2025-08-11",
-  "blurb": "PopSim: an ASCII ecosystem of plants, rabbits, foxes and eagles.",
-  "entry": "webapp/index.html",
-  "stack": [
-   "vanilla JS"
-  ],
-  "files": 19,
-  "lines": 3038,
-  "note": "",
-  "keys": [
-   [
-    "arrows / Enter",
-    "pick and edit species"
-   ],
-   [
-    "space",
-    "pause"
-   ],
-   [
-    "+ / −",
-    "speed"
-   ]
-  ]
- },
- {
-  "slug": "pop-patterns",
-  "title": "Gridlock",
-  "repo": "pop-patterns",
-  "cat": "art",
-  "date": "2025-02-21",
-  "blurb": "Gridlock: seeded shape grids with modes, colour themes and high-res export.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 10,
-  "lines": 1883,
-  "note": "",
-  "fit": {
-   "w": 1200,
-   "h": 860,
-   "mode": "fill"
+  {
+    "slug": "geogrid",
+    "title": "GeoGrid",
+    "repo": "GeoGrid",
+    "cat": "art",
+    "date": "2026-04-15",
+    "blurb": "Geometric tile patterns with colour themes, seeds, favourites and export.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 11,
+    "lines": 2979,
+    "note": "",
+    "fit": {"w": 1200, "h": 880, "mode": "fill"},
+    "keys": [["N", "new pattern"], ["F", "favourite"], ["G", "gallery"], ["R", "cycle"], ["C", "copy seed"], ["S", "save image"]],
+    "redrawKey": "n"
   },
-  "keys": [
-   [
-    "D",
-    "generate"
-   ],
-   [
-    "A",
-    "previous"
-   ],
-   [
-    "S",
-    "shape mode"
-   ],
-   [
-    "C",
-    "colour theme"
-   ],
-   [
-    "V",
-    "signature colours"
-   ]
-  ],
-  "redrawKey": "d",
-  "startKey": "d"
- },
- {
-  "slug": "generative-buildings",
-  "title": "LineStructures",
-  "repo": "generative_buildings",
-  "cat": "art",
-  "date": "2024-10-20",
-  "blurb": "LineStructures: tangled line drawings of imaginary buildings.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 3,
-  "lines": 316,
-  "note": "",
-  "keys": [
-   [
-    "T",
-    "next theme"
-   ],
-   [
-    "R",
-    "reset"
-   ]
-  ]
- },
- {
-  "slug": "fibonaccispherepatterns",
-  "title": "Fibonacci Sphere",
-  "repo": "FibonacciSpherePatterns",
-  "cat": "art",
-  "date": "2024-09-22",
-  "blurb": "A 3D Fibonacci sphere, coloured in facets.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 2,
-  "lines": 376,
-  "note": "",
-  "fit": {
-   "w": 1010,
-   "h": 1090,
-   "mode": "fixed"
+  {
+    "slug": "wikinuggets",
+    "title": "WikiNuggets",
+    "repo": "WikiNuggets",
+    "cat": "tool",
+    "date": "2025-11-12",
+    "blurb": "Random Wikipedia cards you can save and rate, all in the browser.",
+    "entry": "index.html",
+    "stack": ["vanilla JS"],
+    "files": 110,
+    "lines": 974,
+    "note": "",
+    "keys": []
   },
-  "keys": [
-   [
-    "drag",
-    "rotate"
-   ],
-   [
-    "X",
-    "next pattern"
-   ],
-   [
-    "C",
-    "colour theme"
-   ],
-   [
-    "S",
-    "strokes on/off"
-   ],
-   [
-    "D",
-    "stroke colour"
-   ]
-  ]
- },
- {
-  "slug": "linevectors",
-  "title": "LineVectors",
-  "repo": "LineVectors",
-  "cat": "art",
-  "date": "2024-09-01",
-  "blurb": "Line segments flowing over a field, with compact controls.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 4,
-  "lines": 504,
-  "note": "",
-  "fit": {
-   "w": 1200,
-   "h": 900,
-   "mode": "fill"
+  {
+    "slug": "bio",
+    "title": "BioSim",
+    "repo": "Bio",
+    "cat": "sim",
+    "date": "2025-08-26",
+    "blurb": "BIOSIM v0.5: a petri-dish ecosystem simulator with panels and themes.",
+    "entry": "index.html",
+    "stack": ["vanilla JS"],
+    "files": 8,
+    "lines": 1227,
+    "note": "",
+    "fit": {"w": 1280, "h": 900, "mode": "fill"},
+    "keys": []
   },
-  "keys": []
- },
- {
-  "slug": "chipcores",
-  "title": "ChipCores",
-  "repo": "ChipCores",
-  "cat": "art",
-  "date": "2024-08-13",
-  "blurb": "Circuit-board chips packed into a frame. fxhash piece.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js",
-   "fxhash"
-  ],
-  "files": 6,
-  "lines": 1028,
-  "note": "",
-  "fit": {
-   "w": 700,
-   "h": 920,
-   "mode": "fixed"
+  {
+    "slug": "mining-corporation-simulator",
+    "title": "Mining Corp Tycoon",
+    "repo": "Mining-Corporation-Simulator",
+    "cat": "game",
+    "date": "2025-08-19",
+    "blurb": "Mining Corporation Tycoon: run shifts, staff, upgrades and finances.",
+    "entry": "index.html",
+    "stack": ["vanilla JS"],
+    "files": 16,
+    "lines": 1701,
+    "note": "",
+    "fit": {"w": 1150, "h": 800, "mode": "fill"},
+    "keys": []
   },
-  "keys": [
-   [
-    "A",
-    "new seed"
-   ],
-   [
-    "C",
-    "next theme"
-   ],
-   [
-    "V / B",
-    "move signature"
-   ]
-  ],
-  "redrawKey": "a"
- },
- {
-  "slug": "chromaticgrid",
-  "title": "Tessellations",
-  "repo": "chromaticGrid",
-  "cat": "art",
-  "date": "2024-05-21",
-  "blurb": "Tessellations: stacked blocks in shifting colour, made for fxhash.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js",
-   "fxhash"
-  ],
-  "files": 7,
-  "lines": 571,
-  "note": "",
-  "keys": [
-   [
-    "hold A",
-    "pull to centre"
-   ],
-   [
-    "hold D",
-    "push outwards"
-   ]
-  ]
- },
- {
-  "slug": "knittinggenerator",
-  "title": "Stitch",
-  "repo": "KnittingGenerator",
-  "cat": "art",
-  "date": "2024-05-14",
-  "blurb": "\"Stitch\": generates knitting patterns.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 5,
-  "lines": 472,
-  "note": "",
-  "fit": {
-   "w": 820,
-   "h": 820,
-   "mode": "fixed"
+  {
+    "slug": "animalpopsim",
+    "title": "PopSim",
+    "repo": "AnimalPopSim",
+    "cat": "sim",
+    "date": "2025-08-11",
+    "blurb": "PopSim: an ASCII ecosystem of plants, rabbits, foxes and eagles.",
+    "entry": "webapp/index.html",
+    "stack": ["vanilla JS"],
+    "files": 19,
+    "lines": 3038,
+    "note": "",
+    "keys": [["arrows / Enter", "pick and edit species"], ["space", "pause"], ["+ / −", "speed"]]
   },
-  "keys": []
- },
- {
-  "slug": "rattlesnake",
-  "title": "Bit Gliders",
-  "repo": "rattlesnake",
-  "cat": "art",
-  "date": "2024-05-07",
-  "blurb": "Bit Gliders: a dense field of little moving bits. fxhash piece.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js",
-   "fxhash"
-  ],
-  "files": 21,
-  "lines": 1383,
-  "note": "",
-  "keys": []
- },
- {
-  "slug": "time-is-a-blind-guide",
-  "title": "Time is a blind guide",
-  "repo": "Time-is-a-blind-guide",
-  "cat": "art",
-  "date": "2024-04-30",
-  "blurb": "A word grid that reads the time.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 10,
-  "lines": 571,
-  "note": "",
-  "fit": {
-   "w": 770,
-   "h": 1020,
-   "mode": "fixed"
+  {
+    "slug": "generative-buildings",
+    "title": "LineStructures",
+    "repo": "generative_buildings",
+    "cat": "art",
+    "date": "2024-10-20",
+    "blurb": "LineStructures: tangled line drawings of imaginary buildings.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 3,
+    "lines": 316,
+    "note": "",
+    "keys": [["T", "next theme"], ["R", "reset"]],
+    "params": [{"k": "branch", "label": "branching", "min": 0, "max": 0.2, "step": 0.005}, {"k": "noise", "label": "wobble", "min": 0, "max": 3, "step": 0.05}, {"k": "theme", "label": "theme", "min": 0, "max": 4, "step": 1, "labels": ["Dark Blue - Light Yellow", "Fid01", "Pantone #177BW", "Pantone #255", "Gold Duck_A"]}]
   },
-  "keys": [
-   [
-    "Q",
-    "next theme"
-   ],
-   [
-    "E",
-    "next rule"
-   ]
-  ]
- },
- {
-  "slug": "fxlinur",
-  "title": "fxLINUR",
-  "repo": "fxLINUR",
-  "cat": "art",
-  "date": "2024-04-24",
-  "blurb": "Thousands of thin lines drifting like wind-blown grass. fxhash piece.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js",
-   "fxhash"
-  ],
-  "files": 9,
-  "lines": 572,
-  "note": "",
-  "keys": []
- },
- {
-  "slug": "spinning-fx-contraption",
-  "title": "Spinning Contraption",
-  "repo": "Spinning-fx-Contraption",
-  "cat": "art",
-  "date": "2024-04-14",
-  "blurb": "A ring of spinning arms and dots. fxhash piece.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js",
-   "fxhash"
-  ],
-  "files": 7,
-  "lines": 258,
-  "note": "",
-  "keys": []
- },
- {
-  "slug": "connecting-the-dots",
-  "title": "Connecting The Dots",
-  "repo": "Connecting-The-Dots",
-  "cat": "art",
-  "date": "2024-04-11",
-  "blurb": "3D models drawn as clouds of connected dots.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 8,
-  "lines": 228,
-  "note": "",
-  "keys": [
-   [
-    "S",
-    "record a GIF"
-   ]
-  ]
- },
- {
-  "slug": "pixelcongregator",
-  "title": "Pixel Congregator",
-  "repo": "PixelCongregator-",
-  "cat": "art",
-  "date": "2024-04-04",
-  "blurb": "Pixels that gather and drift together.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 3,
-  "lines": 722,
-  "note": "",
-  "fit": {
-   "w": 620,
-   "h": 620,
-   "mode": "fixed"
+  {
+    "slug": "fibonaccispherepatterns",
+    "title": "Fibonacci Sphere",
+    "repo": "FibonacciSpherePatterns",
+    "cat": "art",
+    "date": "2024-09-22",
+    "blurb": "A 3D Fibonacci sphere, coloured in facets.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 2,
+    "lines": 376,
+    "note": "",
+    "fit": {"w": 1010, "h": 1090, "mode": "fixed"},
+    "keys": [["drag", "rotate"], ["X", "next pattern"], ["C", "colour theme"], ["S", "strokes on/off"], ["D", "stroke colour"]]
   },
-  "keys": []
- },
- {
-  "slug": "quantum-flux-nebula",
-  "title": "Quantum Flux Nebula",
-  "repo": "Quantum-Flux-Nebula",
-  "cat": "art",
-  "date": "2024-03-14",
-  "blurb": "A particle nebula with physics modes like Star Birth and Evil Eye.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 5,
-  "lines": 347,
-  "note": "",
-  "keys": []
- },
- {
-  "slug": "conway-chaos-boxes",
-  "title": "Conway Chaos Boxes",
-  "repo": "Conway-Chaos-Boxes",
-  "cat": "sim",
-  "date": "2024-03-12",
-  "blurb": "Game of Life variations inside boxes.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 2,
-  "lines": 329,
-  "note": "",
-  "fit": {
-   "w": 720,
-   "h": 720,
-   "mode": "fixed"
+  {
+    "slug": "linevectors",
+    "title": "LineVectors",
+    "repo": "LineVectors",
+    "cat": "art",
+    "date": "2024-09-01",
+    "blurb": "Line segments flowing over a field, with compact controls.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 4,
+    "lines": 504,
+    "note": "",
+    "fit": {"w": 1200, "h": 900, "mode": "fill"},
+    "keys": []
   },
-  "keys": []
- },
- {
-  "slug": "cellular-automata",
-  "title": "Cellular Automata",
-  "repo": "Cellular-Automata",
-  "cat": "sim",
-  "date": "2024-03-03",
-  "blurb": "A cellular automaton growing into a triangle.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 2,
-  "lines": 341,
-  "note": "",
-  "fit": {
-   "w": 1020,
-   "h": 720,
-   "mode": "fixed"
+  {
+    "slug": "chipcores",
+    "title": "ChipCores",
+    "repo": "ChipCores",
+    "cat": "art",
+    "date": "2024-08-13",
+    "blurb": "Circuit-board chips packed into a frame. fxhash piece.",
+    "entry": "index.html",
+    "stack": ["p5.js", "fxhash"],
+    "files": 6,
+    "lines": 1028,
+    "note": "",
+    "fit": {"w": 700, "h": 920, "mode": "fixed"},
+    "keys": [["A", "new seed"], ["C", "next theme"], ["V / B", "move signature"]],
+    "redrawKey": "a"
   },
-  "keys": [
-   [
-    "S",
-    "save image"
-   ]
-  ]
- },
- {
-  "slug": "genwar",
-  "title": "BattleSim",
-  "repo": "GenWar",
-  "cat": "sim",
-  "date": "2024-02-28",
-  "blurb": "BattleSim: two dot armies fighting it out.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 2,
-  "lines": 280,
-  "note": "",
-  "fit": {
-   "w": 820,
-   "h": 620,
-   "mode": "fixed"
+  {
+    "slug": "chromaticgrid",
+    "title": "Tessellations",
+    "repo": "chromaticGrid",
+    "cat": "art",
+    "date": "2024-05-21",
+    "blurb": "Tessellations: stacked blocks in shifting colour, made for fxhash.",
+    "entry": "index.html",
+    "stack": ["p5.js", "fxhash"],
+    "files": 7,
+    "lines": 571,
+    "note": "",
+    "keys": [["hold A", "pull to centre"], ["hold D", "push outwards"]]
   },
-  "keys": []
- },
- {
-  "slug": "gencity",
-  "title": "GenCity",
-  "repo": "GenCity",
-  "cat": "art",
-  "date": "2024-02-27",
-  "blurb": "A generative city of streets and blocks seen from above.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 10,
-  "lines": 160,
-  "note": "",
-  "fit": {
-   "w": 820,
-   "h": 820,
-   "mode": "fixed"
+  {
+    "slug": "knittinggenerator",
+    "title": "Stitch",
+    "repo": "KnittingGenerator",
+    "cat": "art",
+    "date": "2024-05-14",
+    "blurb": "\"Stitch\": generates knitting patterns.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 5,
+    "lines": 472,
+    "note": "",
+    "fit": {"w": 820, "h": 820, "mode": "fixed"},
+    "keys": []
   },
-  "keys": []
- },
- {
-  "slug": "chromatic-eyeball",
-  "title": "Chromatic Eyeball",
-  "repo": "Chromatic-Eyeball",
-  "cat": "art",
-  "date": "2024-02-09",
-  "blurb": "A wireframe 3D orb you can recolour.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 2,
-  "lines": 301,
-  "note": "",
-  "fit": {
-   "w": 1080,
-   "h": 960,
-   "mode": "fixed"
+  {
+    "slug": "rattlesnake",
+    "title": "Bit Gliders",
+    "repo": "rattlesnake",
+    "cat": "art",
+    "date": "2024-05-07",
+    "blurb": "Bit Gliders: a dense field of little moving bits. fxhash piece.",
+    "entry": "index.html",
+    "stack": ["p5.js", "fxhash"],
+    "files": 21,
+    "lines": 1383,
+    "note": "",
+    "keys": [],
+    "params": [{"k": "size", "label": "bit size", "min": 2, "max": 40, "step": 1}, {"k": "spacing", "label": "spacing", "min": 10, "max": 60, "step": 1}, {"k": "speed", "label": "speed", "min": 5e-05, "max": 0.001, "step": 5e-05}, {"k": "shape", "label": "shape", "min": 0, "max": 6, "step": 1, "labels": ["ellipse", "rectangle", "triangle", "line", "star", "ghost line", "cross"]}, {"k": "palette", "label": "palette", "min": 0, "max": 10, "step": 1, "labels": ["blackGold", "breeze", "tropic", "fidenza", "sunChaser", "sunflower", "angelic", "vibrachrome", "mint", "bioluminescent", "sunGod"]}]
   },
-  "keys": [
-   [
-    "drag",
-    "rotate"
-   ]
-  ]
- },
- {
-  "slug": "cursedsynth",
-  "title": "Cursed Synth",
-  "repo": "CursedSynth",
-  "cat": "game",
-  "date": "2024-02-09",
-  "blurb": "A bass synth toy with knobs and a keyboard.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 5,
-  "lines": 309,
-  "note": "",
-  "fit": {
-   "w": 820,
-   "h": 830,
-   "mode": "fixed"
+  {
+    "slug": "time-is-a-blind-guide",
+    "title": "Time is a blind guide",
+    "repo": "Time-is-a-blind-guide",
+    "cat": "art",
+    "date": "2024-04-30",
+    "blurb": "A word grid that reads the time.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 10,
+    "lines": 571,
+    "note": "",
+    "fit": {"w": 770, "h": 1020, "mode": "fixed"},
+    "keys": [["Q", "next theme"], ["E", "next rule"]]
   },
-  "keys": []
- },
- {
-  "slug": "edena",
-  "title": "EDENA",
-  "repo": "EDENA",
-  "cat": "art",
-  "date": "2024-02-05",
-  "blurb": "Shattered pastel shards blooming out from the centre.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 3,
-  "lines": 117,
-  "note": "",
-  "keys": []
- },
- {
-  "slug": "fine-art-factory",
-  "title": "Fine Art Factory",
-  "repo": "Fine-Art-Factory",
-  "cat": "art",
-  "date": "2024-02-02",
-  "blurb": "Generates \"fine art\" and hangs it in a picture frame.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 10,
-  "lines": 481,
-  "note": "",
-  "fit": {
-   "w": 810,
-   "h": 1140,
-   "mode": "fixed"
+  {
+    "slug": "fxlinur",
+    "title": "fxLINUR",
+    "repo": "fxLINUR",
+    "cat": "art",
+    "date": "2024-04-24",
+    "blurb": "Thousands of thin lines drifting like wind-blown grass. fxhash piece.",
+    "entry": "index.html",
+    "stack": ["p5.js", "fxhash"],
+    "files": 9,
+    "lines": 572,
+    "note": "",
+    "keys": [],
+    "params": [{"k": "count", "label": "particles", "min": 1000, "max": 20000, "step": 500}, {"k": "thick", "label": "thickness", "min": 0.5, "max": 10, "step": 0.1}, {"k": "noise", "label": "noise", "min": 0.0001, "max": 0.002, "step": 5e-05}, {"k": "palette", "label": "palette", "min": 0, "max": 5, "step": 1, "labels": ["ARU", "Sunset", "Bloodmetal", "Forest Retreat", "Vintage Autumn", "Arctic Neon"]}]
   },
-  "keys": []
- },
- {
-  "slug": "chromatic-aberration",
-  "title": "Chromatic Aberration",
-  "repo": "Chromatic-Aberration",
-  "cat": "art",
-  "date": "2024-02-01",
-  "blurb": "A grid of dots split into colour channels.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 6,
-  "lines": 486,
-  "note": "",
-  "keys": []
- },
- {
-  "slug": "on-the-spectrum",
-  "title": "On The Spectrum",
-  "repo": "On-The-Spectrum",
-  "cat": "art",
-  "date": "2024-01-26",
-  "blurb": "Bendable lines in rainbow order, with sliders for everything.",
-  "entry": "index.html",
-  "stack": [
-   "p5.js"
-  ],
-  "files": 4,
-  "lines": 252,
-  "note": "",
-  "keys": []
- },
- {
-  "slug": "daupadde-game",
-  "title": "Paddespillet",
-  "repo": "daupadde-game",
-  "cat": "game",
-  "date": "2024-01-09",
-  "blurb": "Paddespillet: a toad game with a danger meter.",
-  "entry": "index.html",
-  "stack": [
-   "Phaser"
-  ],
-  "files": 32,
-  "lines": 436,
-  "note": "",
-  "fit": {
-   "w": 1130,
-   "h": 810,
-   "mode": "fixed"
+  {
+    "slug": "spinning-fx-contraption",
+    "title": "Spinning Contraption",
+    "repo": "Spinning-fx-Contraption",
+    "cat": "art",
+    "date": "2024-04-14",
+    "blurb": "A ring of spinning arms and dots. fxhash piece.",
+    "entry": "index.html",
+    "stack": ["p5.js", "fxhash"],
+    "files": 7,
+    "lines": 258,
+    "note": "",
+    "keys": [],
+    "params": [{"k": "arms", "label": "arms", "min": 2, "max": 300, "step": 1}, {"k": "speed", "label": "speed", "min": 0, "max": 0.05, "step": 0.001}, {"k": "dot", "label": "dot size", "min": 0.005, "max": 0.05, "step": 0.001}, {"k": "twist", "label": "twist", "min": 0, "max": 6.28, "step": 0.01}, {"k": "palette", "label": "palette", "min": 0, "max": 9, "step": 1, "labels": ["Retro", "icecream", "forest", "bluesky", "monochrome", "sunset", "blueprint", "neon", "fiesta", "space"]}]
   },
-  "keys": []
- },
- {
-  "slug": "alchemist-wheel",
-  "title": "Alchemist Wheel",
-  "repo": "Alchemist-Wheel",
-  "cat": "game",
-  "date": "2023-10-25",
-  "blurb": "Combine elements on a D3 wheel to make compounds.",
-  "entry": "index.html",
-  "stack": [
-   "D3"
-  ],
-  "files": 8,
-  "lines": 691,
-  "note": "",
-  "fit": {
-   "w": 1070,
-   "h": 800,
-   "mode": "fixed"
+  {
+    "slug": "connecting-the-dots",
+    "title": "Connecting The Dots",
+    "repo": "Connecting-The-Dots",
+    "cat": "art",
+    "date": "2024-04-11",
+    "blurb": "3D models drawn as clouds of connected dots.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 8,
+    "lines": 228,
+    "note": "",
+    "keys": [["S", "record a GIF"]]
   },
-  "keys": []
- }
+  {
+    "slug": "pixelcongregator",
+    "title": "Pixel Congregator",
+    "repo": "PixelCongregator-",
+    "cat": "art",
+    "date": "2024-04-04",
+    "blurb": "Pixels that gather and drift together.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 3,
+    "lines": 722,
+    "note": "",
+    "fit": {"w": 620, "h": 620, "mode": "fixed"},
+    "keys": []
+  },
+  {
+    "slug": "quantum-flux-nebula",
+    "title": "Quantum Flux Nebula",
+    "repo": "Quantum-Flux-Nebula",
+    "cat": "art",
+    "date": "2024-03-14",
+    "blurb": "A particle nebula with physics modes like Star Birth and Evil Eye.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 5,
+    "lines": 347,
+    "note": "",
+    "keys": []
+  },
+  {
+    "slug": "conway-chaos-boxes",
+    "title": "Conway Chaos Boxes",
+    "repo": "Conway-Chaos-Boxes",
+    "cat": "sim",
+    "date": "2024-03-12",
+    "blurb": "Game of Life variations inside boxes.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 2,
+    "lines": 329,
+    "note": "",
+    "fit": {"w": 720, "h": 720, "mode": "fixed"},
+    "keys": []
+  },
+  {
+    "slug": "cellular-automata",
+    "title": "Cellular Automata",
+    "repo": "Cellular-Automata",
+    "cat": "sim",
+    "date": "2024-03-03",
+    "blurb": "A cellular automaton growing into a triangle.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 2,
+    "lines": 341,
+    "note": "",
+    "fit": {"w": 1020, "h": 720, "mode": "fixed"},
+    "keys": [["S", "save image"]]
+  },
+  {
+    "slug": "genwar",
+    "title": "BattleSim",
+    "repo": "GenWar",
+    "cat": "sim",
+    "date": "2024-02-28",
+    "blurb": "BattleSim: two dot armies fighting it out.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 2,
+    "lines": 280,
+    "note": "",
+    "fit": {"w": 820, "h": 620, "mode": "fixed"},
+    "keys": []
+  },
+  {
+    "slug": "gencity",
+    "title": "GenCity",
+    "repo": "GenCity",
+    "cat": "art",
+    "date": "2024-02-27",
+    "blurb": "A generative city of streets and blocks seen from above.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 10,
+    "lines": 160,
+    "note": "",
+    "fit": {"w": 820, "h": 820, "mode": "fixed"},
+    "keys": [],
+    "params": [{"k": "cell", "label": "cell size", "min": 14, "max": 40, "step": 1}, {"k": "scale", "label": "block size", "min": 0.5, "max": 3, "step": 0.25}, {"k": "angle", "label": "rotation", "min": 0, "max": 90, "step": 1}]
+  },
+  {
+    "slug": "chromatic-eyeball",
+    "title": "Chromatic Eyeball",
+    "repo": "Chromatic-Eyeball",
+    "cat": "art",
+    "date": "2024-02-09",
+    "blurb": "A wireframe 3D orb you can recolour.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 2,
+    "lines": 301,
+    "note": "",
+    "fit": {"w": 1080, "h": 960, "mode": "fixed"},
+    "keys": [["drag", "rotate"]]
+  },
+  {
+    "slug": "cursedsynth",
+    "title": "Cursed Synth",
+    "repo": "CursedSynth",
+    "cat": "game",
+    "date": "2024-02-09",
+    "blurb": "A bass synth toy with knobs and a keyboard.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 5,
+    "lines": 309,
+    "note": "",
+    "fit": {"w": 820, "h": 830, "mode": "fixed"},
+    "keys": []
+  },
+  {
+    "slug": "edena",
+    "title": "EDENA",
+    "repo": "EDENA",
+    "cat": "art",
+    "date": "2024-02-05",
+    "blurb": "Shattered pastel shards blooming out from the centre.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 3,
+    "lines": 117,
+    "note": "",
+    "keys": [],
+    "params": [{"k": "shapes", "label": "shapes", "min": 3, "max": 60, "step": 1}, {"k": "strands", "label": "strands", "min": 20, "max": 300, "step": 5}, {"k": "length", "label": "length", "min": 100, "max": 1500, "step": 10}, {"k": "step", "label": "step", "min": 1, "max": 12, "step": 0.5}, {"k": "noise", "label": "noise ×", "min": 0.2, "max": 4, "step": 0.1}]
+  },
+  {
+    "slug": "chromatic-aberration",
+    "title": "Chromatic Aberration",
+    "repo": "Chromatic-Aberration",
+    "cat": "art",
+    "date": "2024-02-01",
+    "blurb": "A grid of dots split into colour channels.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 6,
+    "lines": 486,
+    "note": "",
+    "keys": []
+  },
+  {
+    "slug": "on-the-spectrum",
+    "title": "On The Spectrum",
+    "repo": "On-The-Spectrum",
+    "cat": "art",
+    "date": "2024-01-26",
+    "blurb": "Bendable lines in rainbow order, with sliders for everything.",
+    "entry": "index.html",
+    "stack": ["p5.js"],
+    "files": 4,
+    "lines": 252,
+    "note": "",
+    "keys": []
+  },
+  {
+    "slug": "daupadde-game",
+    "title": "Paddespillet",
+    "repo": "daupadde-game",
+    "cat": "game",
+    "date": "2024-01-09",
+    "blurb": "Paddespillet: a toad game with a danger meter.",
+    "entry": "index.html",
+    "stack": ["Phaser"],
+    "files": 32,
+    "lines": 436,
+    "note": "",
+    "fit": {"w": 1130, "h": 810, "mode": "fixed"},
+    "keys": []
+  },
+  {
+    "slug": "alchemist-wheel",
+    "title": "Alchemist Wheel",
+    "repo": "Alchemist-Wheel",
+    "cat": "game",
+    "date": "2023-10-25",
+    "blurb": "Combine elements on a D3 wheel to make compounds.",
+    "entry": "index.html",
+    "stack": ["D3"],
+    "files": 8,
+    "lines": 691,
+    "note": "",
+    "fit": {"w": 1070, "h": 800, "mode": "fixed"},
+    "keys": []
+  }
 ]

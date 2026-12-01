@@ -3,7 +3,7 @@ const THEMES = {
   daylight: ["#EEF3F8", "#2B59C3"], mint: ["#EAF5EF", "#1F7A52"], peach: ["#FBF1EA", "#B83D0B"],
   lilac: ["#F2EFFB", "#5B40BC"], paper: ["#F4F1E8", "#7A4E1D"], fog: ["#EEEEEC", "#1F1F1E"],
 };
-const CATS = { art: "generative art", sim: "simulations", game: "games & toys", tool: "tools" };
+const CATS = { live: "live sites", art: "generative art", sim: "simulations", game: "games & toys", tool: "tools" };
 
 function store(get, val) {
   try { return get ? localStorage.getItem("ap-theme") : localStorage.setItem("ap-theme", val); } catch (e) { return null; }
@@ -30,11 +30,13 @@ function idle(date, long) {
   return (yy ? yy + "y " : "") + mm + "m";
 }
 const load = () => fetch("projects.json").then(r => r.json());
+const host = url => new URL(url).host;
 
 async function renderIndex() {
   const all = await load();
   const cats = document.getElementById("cats"), groups = document.getElementById("groups");
-  document.getElementById("count").textContent = all.length;
+  document.getElementById("count").textContent = all.filter(p => !p.url).length;
+  document.getElementById("live").textContent = all.filter(p => p.url).length;
   cats.innerHTML = Object.entries(CATS).map(([k, label]) =>
     `<a href="#${k}" style="--c:var(--${k})">${label} <span>${all.filter(p => p.cat === k).length}</span></a>`).join("");
   groups.innerHTML = Object.entries(CATS).map(([k, label]) => {
@@ -42,10 +44,11 @@ async function renderIndex() {
     return `<section class="group" id="${k}" style="--c:var(--${k})">
       <div class="group-head"><h2>${label}</h2><span class="rule"></span><span>${list.length} window${list.length > 1 ? "s" : ""}</span></div>
       <div class="grid">${list.map(p => `
-        <a class="win" href="project.html?p=${p.slug}" title="${esc(p.blurb)}">
-          <div class="bar"><span class="dot"></span><span class="dot"></span><span class="path">~/${esc(p.slug)}</span></div>
+        <a class="win" href="project.html?p=${p.slug}" title="${esc(p.title)}: ${esc(p.blurb)}">
+          <div class="bar"><span class="dot"></span><span class="dot"></span>
+            <span class="path">${p.url ? esc(host(p.url)) : "~/" + esc(p.slug)}</span>
+            <small class="age">${p.url ? '<i class="pulse"></i>live' : p.date.slice(0, 4) + " · " + idle(p.date)}</small></div>
           <div class="shot"><img src="thumbs/${p.slug}.webp" alt="Screenshot of ${esc(p.title)}" loading="lazy" width="640" height="640"></div>
-          <div class="meta"><b>${esc(p.title)}</b><small>${p.date.slice(0, 4)} · idle ${idle(p.date)}</small></div>
         </a>`).join("")}</div></section>`;
   }).join("");
 }
@@ -55,21 +58,24 @@ async function renderProject() {
   const slug = new URLSearchParams(location.search).get("p");
   const i = Math.max(0, all.findIndex(p => p.slug === slug)), p = all[i];
   const prev = all[(i - 1 + all.length) % all.length], next = all[(i + 1) % all.length];
-  const src = `p/${p.slug}/${p.entry}`;
-  const again = p.cat === "art" ? "redraw" : "restart";
+  const params = p.params || [];
+  let seed = Math.floor(Math.random() * 1e9), pinned = {};
+  const query = () => "?" + new URLSearchParams({ seed, ...pinned });
+  const src = p.url || `p/${p.slug}/${p.entry}` + (params.length ? query() : "");
+  const again = p.url ? "reload" : p.cat === "art" ? "redraw" : "restart";
   document.title = `${p.title} — Abandoned Projects`;
   document.getElementById("navs").innerHTML =
     `<a class="pill" href="project.html?p=${prev.slug}" aria-label="Previous: ${esc(prev.title)}">←</a>
      <a class="pill" href="project.html?p=${next.slug}" aria-label="Next: ${esc(next.title)}">→</a>`;
-  const [y, m, d] = p.date.split("-");
-  const month = new Date(+y, +m - 1, +d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const [y, m, d] = (p.date || "").split("-");
+  const month = p.date ? new Date(+y, +m - 1, +d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
   const keys = (p.keys || []).map(([k, what]) => `<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(what)}</dd>`).join("");
   document.getElementById("project").innerHTML = `
     <div class="stage" id="stage" style="--c:var(--${p.cat})">
       <div class="bar">
         <button class="mini back" id="exit" type="button">← back</button>
         <span class="dot"></span><span class="dot"></span>
-        <span class="path">~/${esc(p.slug)} — running</span>
+        <span class="path">${p.url ? esc(host(p.url)) + " — live" : "~/" + esc(p.slug) + " — running"}</span>
         <button class="mini" id="again" type="button">↻ ${again}</button>
         <button class="mini enter" id="enter" type="button">full screen ⤢</button>
       </div>
@@ -79,15 +85,25 @@ async function renderProject() {
       <span class="tag">${CATS[p.cat]}</span>
       <h1>${esc(p.title)}</h1>
       <p>${esc(p.blurb)}</p>
-      <dl class="stats">
+      <dl class="stats">${p.url ? `
+        <dt>status</dt><dd class="idle"><i class="pulse"></i>live</dd>
+        <dt>address</dt><dd><a class="u" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(host(p.url))}</a></dd>
+        ${month ? `<dt>last touched</dt><dd>${month}</dd>` : ""}` : `
         <dt>last touched</dt><dd>${month}</dd>
         <dt>idle for</dt><dd class="idle">${idle(p.date, true)}</dd>
-        <dt>size</dt><dd>${p.files} files · ${p.lines.toLocaleString("en")} lines</dd>
-        <dt>built with</dt><dd>${esc(p.stack.join(", "))}</dd>
+        <dt>size</dt><dd>${p.files} files · ${p.lines.toLocaleString("en")} lines</dd>`}
+        ${p.stack ? `<dt>built with</dt><dd>${esc(p.stack.join(", "))}</dd>` : ""}
       </dl>
+      ${params.length ? `<div class="tweak" id="tweak">
+        <div class="tweak-head"><small>tweak · same seed, your values</small><button class="mini" id="reset" type="button" hidden>reset</button></div>
+        ${params.map(t => `<label class="knob" data-k="${t.k}"><span>${esc(t.label)}</span>
+          <input type="range" min="${t.min}" max="${t.max}" step="${t.step}" value="${t.min}"><output>–</output></label>`).join("")}
+        <small class="seed">seed <span id="seed">${seed}</span> · ${again} picks a new one</small>
+      </div>` : ""}
       ${keys ? `<div class="keys"><small>controls · click the sketch first</small><dl>${keys}</dl></div>` : ""}
       ${p.note ? `<div class="note"><small>note to self</small><span>${esc(p.note)}</span></div>` : ""}
-      <a class="cta" href="https://github.com/0xJensMalm/${encodeURIComponent(p.repo)}" target="_blank" rel="noopener">view source on GitHub</a>
+      ${p.url ? `<a class="cta" href="${esc(p.url)}" target="_blank" rel="noopener">open ${esc(host(p.url))} ↗</a>` : ""}
+      ${p.repo ? `<a class="${p.url ? "src" : "cta"}" href="https://github.com/0xJensMalm/${encodeURIComponent(p.repo)}" target="_blank" rel="noopener">view source on GitHub</a>` : ""}
     </div>`;
 
   const stage = document.getElementById("stage"), view = document.getElementById("view"), frame = document.getElementById("frame");
@@ -127,9 +143,46 @@ async function renderProject() {
   }
   if (p.startKey) frame.addEventListener("load", () => setTimeout(() => press(p.startKey), 700));
 
-  // Redraw: use the piece's own "new" key if it has one, otherwise reload it for a fresh seed.
+  // Sliders: each change reloads the piece with the same seed and the values set so far.
+  // After a load, sliders nobody has touched move to the values the piece picked itself.
+  const fmt = (t, v) => t.labels ? t.labels[Math.round(v)] ?? v : +(+v).toFixed(Math.max(0, -Math.floor(Math.log10(t.step) + 1e-9)));
+  const rerun = () => {
+    frame.src = `p/${p.slug}/${p.entry}` + query();
+    document.getElementById("seed").textContent = seed;
+    document.getElementById("reset").hidden = !Object.keys(pinned).length;
+  };
+  if (params.length) {
+    const knobs = [...document.querySelectorAll(".knob")];
+    frame.addEventListener("load", () => setTimeout(() => {
+      let used = {};
+      try { used = frame.contentWindow.__tweak || {}; } catch (e) {}
+      knobs.forEach(el => {
+        const t = params.find(t => t.k === el.dataset.k), v = pinned[t.k] ?? used[t.k];
+        el.classList.toggle("set", t.k in pinned);
+        if (v === undefined) return;
+        el.querySelector("input").value = v;
+        el.querySelector("output").textContent = fmt(t, v);
+      });
+    }, 150));
+    let timer;
+    knobs.forEach(el => {
+      const t = params.find(t => t.k === el.dataset.k), input = el.querySelector("input");
+      input.addEventListener("input", () => {
+        el.querySelector("output").textContent = fmt(t, input.value);
+        el.classList.add("set");
+        pinned[t.k] = input.value;
+        clearTimeout(timer);
+        timer = setTimeout(rerun, 250);
+      });
+    });
+    document.getElementById("reset").addEventListener("click", () => { pinned = {}; rerun(); });
+  }
+
+  // Redraw: a new seed for pieces with sliders, the piece's own "new" key if it has one,
+  // otherwise a reload for a fresh seed.
   document.getElementById("again").addEventListener("click", () => {
-    if (!(p.redrawKey && press(p.redrawKey))) {
+    if (params.length) { seed = Math.floor(Math.random() * 1e9); rerun(); }
+    else if (!(p.redrawKey && press(p.redrawKey))) {
       try { frame.contentWindow.location.reload(); } catch (e) { frame.src = src; }
     }
     frame.focus();

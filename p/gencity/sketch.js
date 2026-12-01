@@ -1,5 +1,6 @@
 let buildings = [];
-let cellSize = 20;
+let cellSize = P("cell", 20);
+let blockScale = P("scale", 1);
 let diagonalGridSize; // This will be calculated based on the canvas size and rotation
 let grid;
 
@@ -18,7 +19,7 @@ function draw() {
 
   push(); // Start a new drawing state
   translate(width / 2, height / 2);
-  rotate(45); // Rotate the grid by 45 degrees
+  rotate(P("angle", 45)); // Rotate the grid by 45 degrees
 
   drawGrid(); // Draw the rotated grid
 
@@ -96,7 +97,8 @@ function randomBuildingSize() {
     { w: 5, h: 4 },
     { w: 5, h: 5 },
   ];
-  return random(sizes);
+  const s = random(sizes);
+  return { w: max(1, round(s.w * blockScale)), h: max(1, round(s.h * blockScale)) };
 }
 
 function checkSpace(x, y, size) {

@@ -3,7 +3,7 @@ new p5((sketch) => {
   let f = 0; // Animation variable for dynamic movements
   let canvasSize; // Variable to store canvas size for responsiveness
   let randomStartEnabled = $fx.rand() < 0.5; // Set this based on your dynamic needs or keep it static
-  let startAngle = randomStartEnabled ? $fx.rand() * sketch.TAU : 0; // Calculate once
+  let startAngle = P("twist", randomStartEnabled ? $fx.rand() * sketch.TAU : 0); // Calculate once
 
   function randomRange(min, max) {
     return min + $fx.rand() * (max - min);
@@ -165,7 +165,13 @@ new p5((sketch) => {
 
   // Select a number and a color palette randomly
   const selectedNumber = weightedRandomSelection(numbers);
-  const selectedPalette = weightedRandomSelection(colorPalettes);
+  const pickedPalette = weightedRandomSelection(colorPalettes);
+  const paletteIndex = Math.min(colorPalettes.length - 1, Math.max(0, Math.round(P("palette", colorPalettes.indexOf(pickedPalette)))));
+  const selectedPalette = colorPalettes[paletteIndex];
+  const arms = Math.max(1, P("arms", increments[selectedNumber.name]));
+  const armStep = sketch.PI / arms;
+  const speed = P("speed", 0.01);
+  const dot = P("dot", 0.015);
 
   // Report selected features
   $fx.features({
@@ -196,14 +202,14 @@ new p5((sketch) => {
     let centerY = canvasSize / 2;
     let maxRadius = canvasSize / 2.35;
 
-    f += 0.01; // Increment the frame animation variable
+    f += speed; // Increment the frame animation variable
 
-    for (let i = 0; i < sketch.TAU; i += selectedNumber.increment) {
+    for (let i = 0; i < sketch.TAU; i += armStep) {
       let r = maxRadius / 2;
       let x = sketch.sin(f + i + startAngle) * r + centerX;
       let y = sketch.cos(f + i + startAngle) * r + centerY;
       sketch.fill(selectedPalette.colors.innerDots);
-      sketch.circle(x, y, canvasSize * 0.015);
+      sketch.circle(x, y, canvasSize * dot);
 
       r = maxRadius;
       let X = sketch.sin(f + i) * r + centerX;
@@ -212,13 +218,13 @@ new p5((sketch) => {
       Y = sketch.constrain(Y, centerY - maxRadius / 2, centerY + maxRadius / 2);
       sketch.fill(selectedPalette.colors.middleDots);
       sketch.line(x, y, X, Y);
-      sketch.circle(X, Y, canvasSize * 0.015);
+      sketch.circle(X, Y, canvasSize * dot);
 
       x = sketch.sin(f + i) * r + centerX;
       y = sketch.cos(f + i) * r + centerY;
       sketch.fill(selectedPalette.colors.outerDots);
       sketch.line(x, y, X, Y);
-      sketch.circle(x, y, canvasSize * 0.015);
+      sketch.circle(x, y, canvasSize * dot);
     }
   };
 });

@@ -7,6 +7,7 @@ new p5((sketch) => {
 
   let initialThicknessMin = 1; // Minimum initial thickness
   let initialThicknessMax = 5; // Maximum initial thickness
+  let particleCount = P("count", 8000);
   let decayStart = 800; // Life value where decay starts
   let decayEnd = 0; // Life value where decay ends
   let endThickness = 0; // Thickness at the end of life
@@ -107,12 +108,16 @@ new p5((sketch) => {
     );
 
     const selectedNoise = selectWeightedNoise(noiseOptions);
-    noiseScale = selectedNoise.value; // Use selected noise value
+    noiseScale = P("noise", selectedNoise.value); // Use selected noise value
     noiseName = selectedNoise.name; // Store noise name for feature recording
 
+    lineThickness = P("thick", lineThickness);
     sketch.strokeWeight(lineThickness);
 
-    let selectedPalette = selectWeightedPalette(paletteOptions);
+    let pickedPalette = selectWeightedPalette(paletteOptions);
+    let paletteIndex = paletteOptions.findIndex((o) => o.name === pickedPalette.name);
+    paletteIndex = Math.min(paletteOptions.length - 1, Math.max(0, Math.round(P("palette", paletteIndex))));
+    let selectedPalette = { name: paletteOptions[paletteIndex].name, palette: paletteOptions[paletteIndex].palette.slice() };
     pallete = selectedPalette.palette;
     paletteName = selectedPalette.name;
 
@@ -171,7 +176,7 @@ new p5((sketch) => {
   function newParticles() {
     sketch.background(0);
     sketch.shuffle(pallete, true); // Make sure shuffle uses a seeded random
-    for (let i = 1; i < 8000; i++) {
+    for (let i = 1; i < particleCount; i++) {
       let posX = sketch.random() * 2 - 0.5;
       let posY = sketch.random() * 2 - 0.5;
       particles.push(
