@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BootStrapper</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <!-- If you have additional p5 libraries, like p5.sound, include them here -->
+</head>
+
+<body>
+
+    <div id="controls">
+        <div class="control">
+            <label for="pixelSizeSlider">Pixel Size:</label>
+            <input type="range" id="pixelSizeSlider" min="2" max="10" value="3">
+        </div>
+        <div class="control">
+            <label for="perlinFactorSlider">Perlin Factor:</label>
+            <input type="range" id="perlinFactorSlider" min="0.05" max="1" value="0.6" step="0.01">
+        </div>
+        <div class="control">
+            <label for="animationSpeedSlider">Animation Speed:</label>
+            <input type="range" id="animationSpeedSlider" min="0.004" max="0.05" value="0.007" step="0.001">
+        </div>
+        <button id="stopAnimationButton">Stop Animation</button>
+    </div>
+    <style>
+        #controls {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .control {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            /* Adds some space between each control */
+        }
+
+        .control label {
+            margin-right: 10px;
+            /* Adds some space between the label and the slider */
+        }
+    </style>
+
+
+    <script src="sketch.js"></script>
+
+
+</body>
+
+</html>

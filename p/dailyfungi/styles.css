@@ -1,0 +1,114 @@
+/* Base reset */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: 'Nunito', system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  color: #1f2a24; /* deep forest green */
+  background:
+    radial-gradient(1200px 600px at 20% -10%, rgba(33, 78, 56, 0.45) 0%, rgba(33, 78, 56, 0) 60%),
+    radial-gradient(1000px 600px at 120% 10%, rgba(22, 63, 45, 0.45) 0%, rgba(22, 63, 45, 0) 60%),
+    radial-gradient(900px 500px at 50% 120%, rgba(12, 44, 31, 0.55) 0%, rgba(12, 44, 31, 0) 60%),
+    linear-gradient(180deg, #0b2016 0%, #0a1b14 55%, #08150f 100%);
+}
+
+#app {
+  min-height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.site-header {
+  padding: 24px 20px 8px;
+  text-align: center;
+}
+.title {
+  margin: 0;
+  font-family: 'Marcellus', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(28px, 5vw, 44px);
+  letter-spacing: 0.5px;
+  color: #e9f7ef;
+}
+.subtitle {
+  margin: 6px 0 0;
+  color: #b5d6c2;
+}
+
+main {
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.card {
+  width: min(920px, 100%);
+  background: #ffffffc9;
+  backdrop-filter: blur(6px);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(18, 53, 36, 0.12), 0 2px 8px rgba(18, 53, 36, 0.08);
+  border: 1px solid #d6e7db;
+}
+
+.image-wrap {
+  position: relative;
+  aspect-ratio: 16/9;
+  background: linear-gradient(140deg, #d7eadb, #ecf6ee);
+}
+.image-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.content {
+  padding: 18px 18px 8px;
+}
+.fungus-title {
+  margin: 0 0 8px;
+  font-family: 'Marcellus', Georgia, serif;
+  font-size: clamp(20px, 3.6vw, 28px);
+  color: #0e2b1e;
+}
+.fungus-text {
+  margin: 0;
+  line-height: 1.6;
+  color: #2e4738;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 16px 18px;
+}
+.btn {
+  appearance: none;
+  border: 0;
+  background: linear-gradient(180deg, #2e7d32, #246b29);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(36, 107, 41, 0.3);
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.btn:hover { filter: brightness(1.05); }
+.btn:active { transform: translateY(1px); box-shadow: 0 2px 8px rgba(36, 107, 41, 0.28); }
+
+.site-footer {
+  text-align: center;
+  color: #a9cbb2;
+  padding: 16px 12px 26px;
+}
+
+/* Responsive tweaks */
+@media (min-width: 720px) {
+  .content { padding: 22px 22px 8px; }
+  .actions { padding: 16px 22px 22px; }
+}
+
+

@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daylight Motivator</title>
+  <style>
+    :root { --bg:#070b16; --panel:#0f1627; --text:#e9eefc; --muted:#a9b3d2; --line:#202a45; --good:#5eead4; --warn:#fbbf24; --sun:#fb923c; --sun-strong:#f97316; }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: radial-gradient(1400px 900px at 78% 16%, #182657 0%, var(--bg) 62%);
+      color:var(--text);
+    }
+    header{
+      padding:20px 18px 4px;
+      max-width:1100px; margin:0 auto;
+    }
+    h1{margin:0; font-size:22px; letter-spacing:.2px}
+    .sub{margin-top:6px; color:var(--muted); font-size:13px; line-height:1.4}
+    .wrap{max-width:1100px; margin:0 auto; padding:10px 18px 26px; display:grid; gap:14px}
+    .grid{display:grid; grid-template-columns: 360px 1fr; gap:14px}
+    @media (max-width: 980px){ .grid{grid-template-columns:1fr} }
+    .card{
+      background: color-mix(in srgb, var(--panel) 88%, #000 12%);
+      border:1px solid color-mix(in srgb, var(--line) 65%, #000 35%);
+      border-radius:14px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.35);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding:12px 14px; border-bottom:1px solid color-mix(in srgb, var(--line) 65%, #000 35%);
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+    }
+    .card .hd strong{font-size:13px; letter-spacing:.2px}
+    .card .bd{padding:14px}
+    .card .hd .cluster{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+    label{display:block; font-size:12px; color:var(--muted); margin:10px 0 6px}
+    input, select, button{
+      width:100%; padding:10px 10px; border-radius:10px;
+      border:1px solid color-mix(in srgb, var(--line) 75%, #000 25%);
+      background: #0d1324; color:var(--text);
+      outline:none;
+    }
+    input:focus, select:focus{border-color: color-mix(in srgb, var(--good) 55%, var(--line) 45%)}
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px}
+    button{
+      margin-top:12px; cursor:pointer; font-weight:600;
+      background: linear-gradient(135deg, #1a2b63 0%, #0f2246 55%, #0a1c37 100%);
+    }
+    button:hover{filter:brightness(1.06)}
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px; border-radius:999px; font-size:12px;
+      background: rgba(94,234,212,.10); border:1px solid rgba(94,234,212,.25);
+      color: color-mix(in srgb, var(--good) 85%, var(--text) 15%);
+      white-space:nowrap;
+    }
+    canvas{display:block; width:100%; height:420px; background:#0b1020}
+    .stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    @media (max-width: 520px){ .stats{grid-template-columns:1fr} }
+    .stat{
+      padding:12px; border-radius:12px;
+      background: rgba(255,255,255,.03);
+      border:1px solid color-mix(in srgb, var(--line) 55%, #000 45%);
+    }
+    .stat .k{font-size:12px; color:var(--muted)}
+    .stat .v{margin-top:6px; font-size:18px; font-weight:700}
+    .note{margin-top:10px; color:var(--muted); font-size:12px; line-height:1.5}
+    .tableWrap{max-height:360px; overflow:auto; border-radius:12px; border:1px solid color-mix(in srgb, var(--line) 55%, #000 45%)}
+    table{width:100%; border-collapse:collapse; font-size:12px}
+    thead th{
+      position:sticky; top:0;
+      background:#0d1324; color:var(--muted);
+      text-align:left; padding:10px; border-bottom:1px solid color-mix(in srgb, var(--line) 65%, #000 35%);
+    }
+    tbody td{padding:9px 10px; border-bottom:1px solid rgba(255,255,255,.05)}
+    tbody tr:hover{background: rgba(94,234,212,.06)}
+    .small{font-size:12px; color:var(--muted)}
+
+    /* Sunset-first UX */
+    .hero{
+      position:relative;
+      overflow:hidden;
+      background: radial-gradient(120% 120% at 90% 0%, rgba(249,115,22,0.25), rgba(10,16,32,0.2) 45%), linear-gradient(135deg, #0f182f 0%, #0a1223 100%);
+      border:1px solid rgba(251,146,60,0.3);
+    }
+    .hero::after{
+      content:"";
+      position:absolute; inset:-120px -80px auto auto;
+      width:260px; height:260px; border-radius:999px;
+      background:radial-gradient(circle, rgba(251,146,60,0.18) 0%, rgba(10,16,32,0) 70%);
+      filter:blur(16px); opacity:0.8;
+      pointer-events:none;
+    }
+    .heroBody{padding:18px 16px 20px; display:grid; grid-template-columns: 1fr 1fr; gap:16px; align-items:center}
+    @media(max-width:780px){ .heroBody{grid-template-columns:1fr} }
+    .sunsetBlock{
+      display:flex; flex-direction:column; gap:6px;
+    }
+    .eyebrow{font-size:12px; color:color-mix(in srgb, var(--sun) 65%, var(--text) 35%); letter-spacing:.4px; text-transform:uppercase}
+    .big{
+      font-size:44px; font-weight:800; letter-spacing:0.8px;
+      color:var(--text);
+      text-shadow:0 0 30px rgba(251,146,60,0.35);
+    }
+    .heroMeta{display:flex; flex-wrap:wrap; gap:10px; align-items:center; color:var(--muted)}
+    .chip{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:6px 10px; border-radius:999px; font-size:12px;
+      background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08);
+      color:var(--text);
+    }
+    .ghostBtn{
+      width:auto;
+      padding:8px 12px;
+      background: rgba(255,255,255,0.05);
+      border:1px solid rgba(255,255,255,0.10);
+      border-radius:10px;
+      font-weight:600;
+    }
+    .ghostBtn:hover{filter:brightness(1.1)}
+    .controlRow{
+      display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+    }
+    .stripWrap{
+      overflow:hidden;
+      border-radius:12px;
+      border:1px solid color-mix(in srgb, var(--line) 55%, #000 45%);
+      background:rgba(255,255,255,0.02);
+      position:relative;
+    }
+    .strip{
+      display:grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap:1px;
+      background:rgba(255,255,255,0.03);
+    }
+    .strip .day{
+      display:flex; flex-direction:column; gap:6px;
+      padding:12px 10px;
+      background:rgba(11,16,32,0.8);
+      border:none; outline:none; color:var(--text);
+      text-align:left; cursor:pointer;
+      transition:background .18s, transform .18s;
+    }
+    .strip .day:hover{background:rgba(251,146,60,0.12); transform:translateY(-1px)}
+    .strip .day.active{background:rgba(251,146,60,0.18); border-left:3px solid var(--sun);}
+    .strip .label{font-size:12px; color:var(--muted)}
+    .strip .time{font-weight:700; font-size:16px}
+    .strip .delta{font-size:11px; color:var(--muted)}
+    .windowMeta{font-size:12px; color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Daylight Motivator</h1>
+    <div class="sub">
+      Predicts and visualizes sunrise, sunset, and daylight hours through the year for any location.
+      Perfect for winter: watch the curve climb.
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="card hero">
+      <div class="hd">
+        <strong>Sunset spotlight</strong>
+        <div class="controlRow">
+          <button class="ghostBtn" id="prevDay">◀ Prev day</button>
+          <button class="ghostBtn" id="todayBtn">Today</button>
+          <button class="ghostBtn" id="nextDay">Next day ▶</button>
+        </div>
+      </div>
+      <div class="heroBody">
+        <div class="sunsetBlock">
+          <div class="eyebrow" id="heroDate">—</div>
+          <div class="big" id="heroSunset">--:--</div>
+          <div class="heroMeta">
+            <span class="chip">Sunrise <strong id="heroSunrise">--:--</strong></span>
+            <span class="chip">Daylight <strong id="heroDaylight">—</strong></span>
+          </div>
+        </div>
+        <div class="sunsetBlock">
+          <div class="k" style="color:var(--muted); font-size:12px">Change vs yesterday</div>
+          <div class="big" id="heroDelta" style="font-size:28px">—</div>
+          <div class="heroMeta">
+            <span class="chip" id="heroMood">Waiting for data…</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="hd">
+          <strong>Settings</strong>
+          <span class="pill" id="statusPill">Ready</span>
+        </div>
+        <div class="bd">
+          <div class="row">
+            <div>
+              <label>Location preset</label>
+              <select id="preset">
+                <option value="59.9139,10.7522,1">Oslo (59.9139, 10.7522) UTC+1</option>
+                <option value="63.4305,10.3951,1">Trondheim (63.4305, 10.3951) UTC+1</option>
+                <option value="69.6492,18.9553,1">Tromsø (69.6492, 18.9553) UTC+1</option>
+                <option value="60.1699,24.9384,2">Helsinki (60.1699, 24.9384) UTC+2</option>
+                <option value="51.5072,-0.1276,0">London (51.5072, -0.1276) UTC+0</option>
+                <option value="40.7128,-74.0060,-5">New York (40.7128, -74.0060) UTC−5</option>
+                <option value="custom">Custom…</option>
+              </select>
+            </div>
+            <div>
+              <label>Year</label>
+              <input id="year" type="number" min="1900" max="2200" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label>Latitude (°)</label>
+              <input id="lat" type="number" step="0.0001" />
+            </div>
+            <div>
+              <label>Longitude (°)</label>
+              <input id="lon" type="number" step="0.0001" />
+            </div>
+          </div>
+
+          <div class="row3">
+            <div>
+              <label>Timezone offset (hours)</label>
+              <input id="tz" type="number" step="0.25" />
+            </div>
+            <div>
+              <label>Daylight saving (add hours)</label>
+              <input id="dst" type="number" step="0.25" value="0" />
+            </div>
+            <div>
+              <label>Highlight date</label>
+              <input id="highlight" type="date" />
+            </div>
+          </div>
+
+          <button id="runBtn">Generate year</button>
+          <div class="note">
+            Notes:
+            <ul style="margin:8px 0 0 18px; padding:0; color:var(--muted)">
+              <li>Calculations use a standard solar position approximation (NOAA-style). Great for motivation and planning.</li>
+              <li>For DST, you can set +1 during summer if you want “clock time”. (Or keep 0 for solar time.)</li>
+              <li>High latitudes may have polar night / midnight sun days (shown as “—”).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd">
+          <strong>Daylight curve</strong>
+          <span class="small" id="meta"></span>
+        </div>
+        <canvas id="chart" width="1200" height="420"></canvas>
+        <div class="bd">
+          <div class="stats">
+            <div class="stat">
+              <div class="k">Daylight today (highlight date)</div>
+              <div class="v" id="sToday">—</div>
+              <div class="small" id="sToday2"></div>
+            </div>
+            <div class="stat">
+              <div class="k">Winter motivation</div>
+              <div class="v" id="sMotiv">—</div>
+              <div class="small" id="sMotiv2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd">
+        <strong>Next few months of sunsets</strong>
+        <div class="cluster">
+          <button class="ghostBtn" id="stripPrev">◀ Back 2 weeks</button>
+          <span class="pill" id="windowLabel">Window</span>
+          <button class="ghostBtn" id="stripNext">Forward 2 weeks ▶</button>
+        </div>
+      </div>
+      <div class="bd">
+        <div class="stripWrap">
+          <div id="sunsetStrip" class="strip"></div>
+        </div>
+        <div class="small" style="margin-top:8px">Tap a day to move the spotlight. Scroll the window to scan the season.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd">
+        <strong>Daily list</strong>
+        <span class="small">Scroll for all days</span>
+      </div>
+      <div class="bd">
+        <div class="tableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Sunrise</th>
+                <th>Sunset</th>
+                <th>Daylight</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/**
+ * Daylight Motivator
+ * - Sunrise/sunset via common NOAA approximation (solar declination, equation of time)
+ * - Works well for "motivational" accuracy. Not a replacement for official almanacs.
+ */
+
+const el = (id) => document.getElementById(id);
+const state = { data: [], highlightISO: null, viewStart: 0, viewDays: 120 };
+
+function pad2(n){ return String(n).padStart(2,'0'); }
+function fmtHM(minutes) {
+  if (minutes == null || !isFinite(minutes)) return "—";
+  minutes = ((minutes % 1440) + 1440) % 1440;
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  return `${pad2(h)}:${pad2(m)}`;
+}
+function fmtHrs(hours){
+  if (hours == null || !isFinite(hours)) return "—";
+  const h = Math.floor(hours);
+  const m = Math.round((hours - h) * 60);
+  return `${h}h ${pad2(m)}m`;
+}
+function dateToISO(d){
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+}
+function dayOfYear(date){
+  const start = new Date(date.getFullYear(), 0, 1);
+  const diff = (date - start) / 86400000;
+  return Math.floor(diff) + 1; // 1..365/366
+}
+
+// Degrees/radians helpers
+const d2r = (d) => d * Math.PI / 180;
+const r2d = (r) => r * 180 / Math.PI;
+
+/**
+ * Returns { sunriseMinLocal, sunsetMinLocal, daylightHours }
+ * minutes are local "clock" minutes from midnight after applying tz + dst
+ *
+ * Based on NOAA Solar Calculator style approach:
+ * - gamma = 2π/365 * (N - 1 + (hour - 12)/24)
+ * - equation of time (minutes)
+ * - solar declination (radians)
+ * - hour angle for sunrise at -0.833 degrees (refraction + solar radius)
+ */
+function sunTimes(date, latDeg, lonDeg, tzHours, dstHours){
+  const N = dayOfYear(date);
+  const lat = d2r(latDeg);
+  const lon = lonDeg;
+
+  // Use solar noon estimate first (hour=12), good enough
+  const gamma = 2 * Math.PI / 365 * (N - 1 + (12 - 12) / 24);
+
+  const eqTime = 229.18 * (
+      0.000075
+    + 0.001868 * Math.cos(gamma)
+    - 0.032077 * Math.sin(gamma)
+    - 0.014615 * Math.cos(2 * gamma)
+    - 0.040849 * Math.sin(2 * gamma)
+  );
+
+  const decl = (
+      0.006918
+    - 0.399912 * Math.cos(gamma)
+    + 0.070257 * Math.sin(gamma)
+    - 0.006758 * Math.cos(2 * gamma)
+    + 0.000907 * Math.sin(2 * gamma)
+    - 0.002697 * Math.cos(3 * gamma)
+    + 0.00148  * Math.sin(3 * gamma)
+  );
+
+  const solarZenith = d2r(90.833); // sunrise/sunset zenith
+
+  // cos(H) = (cos(Z) - sin(phi) sin(delta)) / (cos(phi) cos(delta))
+  const cosH = (Math.cos(solarZenith) - Math.sin(lat) * Math.sin(decl)) / (Math.cos(lat) * Math.cos(decl));
+
+  if (cosH > 1) {
+    // Sun never rises (polar night)
+    return { sunriseMinLocal: null, sunsetMinLocal: null, daylightHours: 0 };
+  }
+  if (cosH < -1) {
+    // Sun never sets (midnight sun)
+    return { sunriseMinLocal: 0, sunsetMinLocal: 1440, daylightHours: 24 };
+  }
+
+  const H = Math.acos(cosH); // radians
+  const Hdeg = r2d(H);
+
+  // Solar noon (minutes) in local time
+  // NOAA: solarNoon = 720 - 4*lon - eqTime + tz*60
+  const solarNoonMin = 720 - 4 * lon - eqTime + (tzHours + dstHours) * 60;
+
+  const deltaMin = 4 * Hdeg;
+
+  const sunrise = solarNoonMin - deltaMin;
+  const sunset  = solarNoonMin + deltaMin;
+
+  const daylight = (sunset - sunrise) / 60;
+
+  return { sunriseMinLocal: sunrise, sunsetMinLocal: sunset, daylightHours: daylight };
+}
+
+function findSolstices(data){
+  // Approx: shortest and longest daylight in the year
+  let min = null, max = null;
+  for (const row of data){
+    if (row.daylightHours == null) continue;
+    if (min == null || row.daylightHours < min.daylightHours) min = row;
+    if (max == null || row.daylightHours > max.daylightHours) max = row;
+  }
+  return { min, max };
+}
+
+function drawChart(canvas, data, highlightISO){
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+
+  // Clear
+  ctx.clearRect(0,0,w,h);
+
+  // Plot area margins
+  const m = {l:48, r:16, t:18, b:34};
+  const pw = w - m.l - m.r;
+  const ph = h - m.t - m.b;
+
+  // Determine y-range (daylight hours)
+  let ymin = 24, ymax = 0;
+  for (const d of data){
+    if (d.daylightHours == null) continue;
+    ymin = Math.min(ymin, d.daylightHours);
+    ymax = Math.max(ymax, d.daylightHours);
+  }
+  // padding
+  ymin = Math.max(0, ymin - 0.5);
+  ymax = Math.min(24, ymax + 0.5);
+
+  // Background grid
+  ctx.fillStyle = "#0b1020";
+  ctx.fillRect(0,0,w,h);
+
+  ctx.strokeStyle = "rgba(255,255,255,0.08)";
+  ctx.lineWidth = 1;
+
+  // Horizontal grid lines (every 2h)
+  for (let hr = Math.ceil(ymin/2)*2; hr <= ymax; hr += 2){
+    const y = m.t + ph * (1 - (hr - ymin) / (ymax - ymin));
+    ctx.beginPath();
+    ctx.moveTo(m.l, y);
+    ctx.lineTo(w - m.r, y);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(233,238,252,0.6)";
+    ctx.font = "12px ui-sans-serif, system-ui";
+    ctx.fillText(`${hr}h`, 10, y + 4);
+  }
+
+  // Vertical month markers
+  const year = data[0].date.getFullYear();
+  for (let month=0; month<12; month++){
+    const d = new Date(year, month, 1);
+    const idx = data.findIndex(x => x.date.getMonth()===month && x.date.getDate()===1);
+    if (idx < 0) continue;
+    const x = m.l + pw * (idx / (data.length - 1));
+    ctx.beginPath();
+    ctx.moveTo(x, m.t);
+    ctx.lineTo(x, h - m.b);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(233,238,252,0.6)";
+    ctx.font = "12px ui-sans-serif, system-ui";
+    const label = d.toLocaleString(undefined, {month:"short"});
+    ctx.fillText(label, Math.min(x+4, w-40), h - 10);
+  }
+
+  // Line plot
+  ctx.strokeStyle = "rgba(94,234,212,0.9)";
+  ctx.lineWidth = 2;
+
+  const xAt = (i) => m.l + pw * (i / (data.length - 1));
+  const yAt = (hours) => m.t + ph * (1 - (hours - ymin) / (ymax - ymin));
+
+  ctx.beginPath();
+  let started = false;
+  data.forEach((d,i)=>{
+    if (d.daylightHours == null) return;
+    const x = xAt(i);
+    const y = yAt(d.daylightHours);
+    if (!started){ ctx.moveTo(x,y); started = true; }
+    else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+
+  // Highlight marker
+  const hi = data.findIndex(d => dateToISO(d.date) === highlightISO);
+  if (hi >= 0){
+    const d = data[hi];
+    const x = xAt(hi);
+    const y = (d.daylightHours==null) ? null : yAt(d.daylightHours);
+
+    // vertical line
+    ctx.strokeStyle = "rgba(251,191,36,0.6)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, m.t);
+    ctx.lineTo(x, h - m.b);
+    ctx.stroke();
+
+    // dot
+    if (y != null){
+      ctx.fillStyle = "rgba(251,191,36,0.95)";
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+}
+
+function buildTable(data, highlightISO){
+  const tbody = el("tbody");
+  tbody.innerHTML = "";
+  const frag = document.createDocumentFragment();
+
+  for (const row of data){
+    const tr = document.createElement("tr");
+    const iso = dateToISO(row.date);
+    if (iso === highlightISO) tr.style.background = "rgba(251,191,36,0.10)";
+
+    const tdDate = document.createElement("td");
+    tdDate.textContent = row.date.toLocaleDateString(undefined, {weekday:"short", year:"numeric", month:"short", day:"numeric"});
+    const tdRise = document.createElement("td");
+    const tdSet = document.createElement("td");
+    const tdDay = document.createElement("td");
+
+    // Handle polar day/night
+    if (row.daylightHours === 24){
+      tdRise.textContent = "Midnight sun";
+      tdSet.textContent = "Midnight sun";
+      tdDay.textContent = "24h 00m";
+    } else if (row.daylightHours === 0){
+      tdRise.textContent = "Polar night";
+      tdSet.textContent = "Polar night";
+      tdDay.textContent = "0h 00m";
+    } else {
+      tdRise.textContent = fmtHM(row.sunriseMinLocal);
+      tdSet.textContent  = fmtHM(row.sunsetMinLocal);
+      tdDay.textContent  = fmtHrs(row.daylightHours);
+    }
+
+    tr.appendChild(tdDate);
+    tr.appendChild(tdRise);
+    tr.appendChild(tdSet);
+    tr.appendChild(tdDay);
+    frag.appendChild(tr);
+  }
+  tbody.appendChild(frag);
+}
+
+function motivationalCopy(data, highlightISO){
+  const { min, max } = findSolstices(data);
+  const hi = data.findIndex(d => dateToISO(d.date) === highlightISO);
+  const hRow = hi >= 0 ? data[hi] : null;
+
+  // Fallback
+  if (!min || !max || !hRow){
+    el("sToday").textContent = "—";
+    el("sToday2").textContent = "";
+    el("sMotiv").textContent = "—";
+    el("sMotiv2").textContent = "";
+    return;
+  }
+
+  // Today card
+  const daylight = hRow.daylightHours;
+  if (daylight === 24){
+    el("sToday").textContent = "24h 00m";
+    el("sToday2").textContent = "Midnight sun — the sun doesn’t set today.";
+  } else if (daylight === 0){
+    el("sToday").textContent = "0h 00m";
+    el("sToday2").textContent = "Polar night — the sun doesn’t rise today.";
+  } else {
+    el("sToday").textContent = fmtHrs(daylight);
+    el("sToday2").textContent = `Sunrise ${fmtHM(hRow.sunriseMinLocal)} · Sunset ${fmtHM(hRow.sunsetMinLocal)}`;
+  }
+
+  // Motivation
+  const minDay = min.daylightHours;
+  const maxDay = max.daylightHours;
+
+  // Progress since shortest day (handles cases where highlight is before/after min)
+  const deltaFromMin = daylight - minDay;
+  const range = Math.max(0.00001, (maxDay - minDay));
+  const pct = Math.max(0, Math.min(1, deltaFromMin / range));
+
+  // Also compute change vs yesterday
+  const prev = hi > 0 ? data[hi-1] : null;
+  const deltaVsYesterday = (prev && prev.daylightHours!=null && daylight!=null) ? (daylight - prev.daylightHours) : null;
+
+  const minsGained = deltaFromMin * 60;
+  const gainedStr = (minsGained >= 0)
+    ? `+${Math.round(minsGained)} minutes since the darkest day`
+    : `${Math.round(minsGained)} minutes vs darkest day`;
+
+  const dailyDeltaStr = (deltaVsYesterday == null) ? "" :
+    (Math.abs(deltaVsYesterday*60) < 0.5 ? "About the same as yesterday" :
+      (deltaVsYesterday > 0 ? `Up ${Math.round(deltaVsYesterday*60)} min vs yesterday` : `Down ${Math.round(Math.abs(deltaVsYesterday*60))} min vs yesterday`)
+    );
+
+  // Little “you’re on the way” sentence
+  let vibe = "";
+  if (pct < 0.12) vibe = "Early climb — but it’s already turning.";
+  else if (pct < 0.35) vibe = "Noticeable gains. Keep going.";
+  else if (pct < 0.65) vibe = "You’re in the acceleration zone.";
+  else if (pct < 0.9)  vibe = "Spring energy. Long days loading…";
+  else vibe = "Near peak daylight. Soak it in.";
+
+  el("sMotiv").textContent = `${Math.round(pct*100)}% to peak`;
+  el("sMotiv2").textContent = `${gainedStr}. ${dailyDeltaStr ? dailyDeltaStr + ". " : ""}${vibe}`;
+
+  // meta header
+  el("meta").textContent =
+    `Shortest: ${min.date.toLocaleDateString(undefined,{month:"short", day:"numeric"})} (${fmtHrs(minDay)}) · ` +
+    `Longest: ${max.date.toLocaleDateString(undefined,{month:"short", day:"numeric"})} (${fmtHrs(maxDay)})`;
+}
+
+function renderHero(data, highlightISO){
+  const idx = data.findIndex(d => dateToISO(d.date) === highlightISO);
+  if (idx < 0) return;
+  const row = data[idx];
+  const prev = idx > 0 ? data[idx-1] : null;
+
+  const polarNight = row.daylightHours === 0;
+  const midnightSun = row.daylightHours === 24;
+
+  el("heroDate").textContent = row.date.toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric", year:"numeric" });
+  el("heroSunset").textContent = midnightSun ? "☀ Midnight sun" : (polarNight ? "—" : fmtHM(row.sunsetMinLocal));
+  el("heroSunrise").textContent = midnightSun ? "—" : (polarNight ? "—" : fmtHM(row.sunriseMinLocal));
+  el("heroDaylight").textContent = fmtHrs(row.daylightHours);
+
+  const delta = (prev && row.daylightHours!=null && prev.daylightHours!=null) ? (row.daylightHours - prev.daylightHours) : null;
+  const deltaStr = delta == null ? "—" : `${delta >= 0 ? "+" : "-"}${Math.round(Math.abs(delta)*60)} min`;
+  el("heroDelta").textContent = deltaStr;
+
+  let mood = "";
+  if (midnightSun) mood = "Sun never sets. Peak brightness.";
+  else if (polarNight) mood = "Polar night — trust the rebound.";
+  else if (delta == null) mood = "Season snapshot ready.";
+  else if (delta > 0.5/60) mood = "Gaining daylight fast.";
+  else if (delta > 0) mood = "A little brighter than yesterday.";
+  else if (Math.abs(delta) < 0.5/60) mood = "Holding steady.";
+  else mood = "Daylight shrinking — plan the cozy evenings.";
+  el("heroMood").textContent = mood;
+}
+
+function renderStrip(){
+  const data = state.data;
+  if (!data.length) return;
+  const start = Math.max(0, Math.min(state.viewStart, data.length-1));
+  const end = Math.min(data.length, start + state.viewDays);
+  state.viewStart = start;
+
+  const wrap = el("sunsetStrip");
+  wrap.innerHTML = "";
+  const frag = document.createDocumentFragment();
+
+  for (let i=start; i<end; i++){
+    const row = data[i];
+    const iso = dateToISO(row.date);
+    const btn = document.createElement("button");
+    btn.className = "day" + (iso === state.highlightISO ? " active" : "");
+    btn.innerHTML = `
+      <span class="label">${row.date.toLocaleDateString(undefined,{month:"short", day:"numeric"})}</span>
+      <span class="time">${row.daylightHours===24 ? "Midnight" : (row.daylightHours===0 ? "—" : fmtHM(row.sunsetMinLocal))}</span>
+      <span class="delta">${fmtHrs(row.daylightHours)}</span>
+    `;
+    btn.addEventListener("click", ()=>setHighlight(iso));
+    frag.appendChild(btn);
+  }
+  wrap.appendChild(frag);
+
+  const startLabel = data[start].date.toLocaleDateString(undefined,{month:"short", day:"numeric"});
+  const endLabel = data[end-1].date.toLocaleDateString(undefined,{month:"short", day:"numeric"});
+  el("windowLabel").textContent = `${startLabel} – ${endLabel}`;
+}
+
+function setHighlight(iso){
+  state.highlightISO = iso;
+  el("highlight").value = iso;
+  renderAll();
+}
+
+function shiftHighlight(days){
+  if (!state.data.length || !state.highlightISO) return;
+  const idx = state.data.findIndex(d => dateToISO(d.date) === state.highlightISO);
+  if (idx < 0) return;
+  const next = Math.max(0, Math.min(state.data.length-1, idx + days));
+  const nextISO = dateToISO(state.data[next].date);
+  state.viewStart = Math.max(0, Math.min(next - Math.floor(state.viewDays/2), state.data.length - state.viewDays));
+  setHighlight(nextISO);
+}
+
+function shiftWindow(days){
+  state.viewStart = Math.max(0, Math.min(state.viewStart + days, Math.max(0, state.data.length - state.viewDays)));
+  renderStrip();
+}
+
+function renderAll(){
+  if (!state.data.length) return;
+  drawChart(el("chart"), state.data, state.highlightISO);
+  buildTable(state.data, state.highlightISO);
+  motivationalCopy(state.data, state.highlightISO);
+  renderHero(state.data, state.highlightISO);
+  renderStrip();
+}
+
+function generate(){
+  const status = el("statusPill");
+  status.textContent = "Working…";
+
+  const year = parseInt(el("year").value, 10);
+  const lat = parseFloat(el("lat").value);
+  const lon = parseFloat(el("lon").value);
+  const tz  = parseFloat(el("tz").value);
+  const dst = parseFloat(el("dst").value);
+
+  const highlightISO = el("highlight").value || `${year}-01-01`;
+
+  const start = new Date(year, 0, 1);
+  // include Jan 1 of next year so browsing can move past Dec 31
+  const end = new Date(year + 1, 0, 2);
+
+  const data = [];
+  for (let d = new Date(start); d < end; d.setDate(d.getDate()+1)){
+    const dt = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const t = sunTimes(dt, lat, lon, tz, dst);
+    data.push({
+      date: dt,
+      sunriseMinLocal: t.sunriseMinLocal,
+      sunsetMinLocal: t.sunsetMinLocal,
+      daylightHours: t.daylightHours
+    });
+  }
+
+  state.data = data;
+  const hi = data.findIndex(d => dateToISO(d.date) === highlightISO);
+  state.highlightISO = hi >= 0 ? highlightISO : dateToISO(data[0].date);
+  state.viewDays = 120;
+  state.viewStart = Math.max(0, hi - 14);
+
+  renderAll();
+  status.textContent = "Done";
+}
+
+function applyPreset(){
+  const v = el("preset").value;
+  if (v === "custom") return;
+
+  const [lat, lon, tz] = v.split(",").map(Number);
+  el("lat").value = lat.toFixed(4);
+  el("lon").value = lon.toFixed(4);
+  el("tz").value = tz;
+}
+
+// Initialize defaults
+(function init(){
+  const now = new Date();
+  el("year").value = now.getFullYear();
+  el("highlight").value = dateToISO(now);
+
+  // Default to Oslo preset
+  el("preset").value = "59.9139,10.7522,1";
+  applyPreset();
+
+  el("preset").addEventListener("change", applyPreset);
+  el("runBtn").addEventListener("click", generate);
+  el("prevDay").addEventListener("click", ()=>shiftHighlight(-1));
+  el("nextDay").addEventListener("click", ()=>shiftHighlight(1));
+  el("todayBtn").addEventListener("click", ()=>setHighlight(dateToISO(new Date())));
+  el("stripPrev").addEventListener("click", ()=>shiftWindow(-14));
+  el("stripNext").addEventListener("click", ()=>shiftWindow(14));
+
+  // auto-generate at start
+  generate();
+})();
+</script>
+</body>
+</html>

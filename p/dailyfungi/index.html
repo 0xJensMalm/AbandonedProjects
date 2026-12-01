@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Daily Fungi</title>
+    <meta name="description" content="Discover a random fungus each visit.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div id="app">
+      <header class="site-header">
+        <h1 class="title">Daily Fungi</h1>
+        <p class="subtitle">A quiet walk through the fungal forest</p>
+      </header>
+
+      <main>
+        <section class="card" aria-live="polite">
+          <div class="image-wrap">
+            <img id="fungus-image" src="" alt="Fungus photo" loading="lazy" />
+          </div>
+          <div class="content">
+            <h2 id="fungus-title" class="fungus-title">&nbsp;</h2>
+            <p id="fungus-text" class="fungus-text">&nbsp;</p>
+          </div>
+          <div class="actions">
+            <button id="random-btn" class="btn">Show another</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- dataset for local file protocol; served as plain file in data/fungi.json -->
+
+      <footer class="site-footer">
+        <small>Made with 🍄 in the woods</small>
+      </footer>
+    </div>
+
+    <script src="script.js" defer></script>
+  </body>
+</html>
+
+

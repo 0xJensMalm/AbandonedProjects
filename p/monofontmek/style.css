@@ -1,0 +1,57 @@
+/* style.css */
+:root {
+    --frame-color: #000; /* Default frame color */
+    --frame-padding: 10px; /* Padding around the ASCII art */
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+    padding: 0;
+    background-color: #f6fff5; /* Light grey background */
+}
+
+.art-container {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: auto;
+    padding: var(--frame-padding);
+    border: 2px solid var(--frame-color);
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+
+pre {
+    font-family: 'CustomFont', monospace;
+    margin: 0;
+    line-height: 1em;
+    white-space: pre; /* Ensures preformatted text is honored */
+}
+
+.title {
+    font-family: 'MEK-Mono', monospace; /* Using the MEK-Mono font */
+    font-size: 10px; /* Adjusted font size for better visibility */
+    color: #333; /* Text color */
+    text-align: center; /* Center the text */
+    margin-bottom: 5px; /* Space between the title and the art */
+    width: 100%; /* Ensures the title spans the full width of the container */
+}
+
+button#generateButton {
+    font-family: 'MEK-Mono', monospace;
+    font-size: 12px; /* Adjusted font size for aesthetics */
+    padding: 1px 5px; /* Reduced padding for a smaller button */
+    cursor: pointer;
+    outline: none;
+    border: 1px solid #333;
+    background-color: #fff;
+    color: #333;
+    margin-top: 5px; /* Space between the ASCII art and the button */
+    align-self: center; /* Ensure centering even if parent flex properties change */
+}

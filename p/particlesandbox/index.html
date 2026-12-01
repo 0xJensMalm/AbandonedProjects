@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Particle Sandbox - Symmetric Flow</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="sidebar">
+        <h2>Particle Sandbox</h2>
+        
+        <div class="control-section">
+            <h3>Flow Template</h3>
+            <select id="flowTemplate" class="control">
+                <option value="vortex">Vortex</option>
+                <option value="spiral">Spiral</option>
+                <option value="radial">Radial Pulse</option>
+                <option value="waves">Waves</option>
+                <option value="turbulence" selected>Turbulence</option>
+                <option value="rose">Rose Curve</option>
+                <option value="flower">Flower</option>
+            </select>
+        </div>
+
+        <div class="control-section compact">
+            <h3>Saved Flows</h3>
+            <select id="savedFlowsDropdown" class="control">
+                <option value="">-- Load Saved Flow --</option>
+            </select>
+            
+            <div class="save-flow-input">
+                <input type="text" id="flowNameInput" class="control" placeholder="Flow name...">
+                <button id="saveFlowBtn" class="btn-small">Save</button>
+            </div>
+            
+            <div class="button-row">
+                <button id="deleteFlowBtn" class="btn-small secondary">Delete</button>
+                <button id="exportFlowBtn" class="btn-small secondary">Export</button>
+                <label for="importFlowInput" class="btn-small secondary">Import
+                    <input type="file" id="importFlowInput" accept=".json" style="display: none;">
+                </label>
+            </div>
+        </div>
+
+        <div class="control-section">
+            <h3>Symmetry</h3>
+            <label>Symmetry Type</label>
+            <select id="symmetryType" class="control">
+                <option value="radial">Radial</option>
+                <option value="kaleidoscope" selected>Kaleidoscope</option>
+                <option value="mirror">Mirror</option>
+                <option value="none">None</option>
+            </select>
+            
+            <label>Symmetry Count: <span id="symmetryCountValue">8</span></label>
+            <input type="range" id="symmetryCount" class="slider" min="2" max="24" value="8" step="1">
+        </div>
+
+        <div class="control-section">
+            <h3>Particles</h3>
+            <label>Particle Count: <span id="particleCountValue">2000</span></label>
+            <input type="range" id="particleCount" class="slider" min="100" max="5000" value="2000" step="100">
+            
+            <label>Particle Speed: <span id="speedValue">1.0</span></label>
+            <input type="range" id="speed" class="slider" min="0.1" max="5.0" value="1.0" step="0.1">
+            
+            <label>Trail Length: <span id="trailValue">0.05</span></label>
+            <input type="range" id="trail" class="slider" min="0.01" max="0.5" value="0.05" step="0.01">
+        </div>
+
+        <div class="control-section">
+            <h3>Flow Field</h3>
+            <label>Flow Scale: <span id="flowScaleValue">0.01</span></label>
+            <input type="range" id="flowScale" class="slider" min="0.001" max="0.05" value="0.01" step="0.001">
+            
+            <label>Flow Strength: <span id="flowStrengthValue">1.0</span></label>
+            <input type="range" id="flowStrength" class="slider" min="0.1" max="3.0" value="1.0" step="0.1">
+            
+            <label>Noise Time Speed: <span id="noiseTimeValue">0.002</span></label>
+            <input type="range" id="noiseTime" class="slider" min="0.0" max="0.01" value="0.002" step="0.001">
+        </div>
+
+        <div class="control-section">
+            <h3>Appearance</h3>
+            <label>Render Mode</label>
+            <select id="renderMode" class="control">
+                <option value="dots">Dots</option>
+                <option value="lines">Lines</option>
+            </select>
+            
+            <label>Particle Size: <span id="particleSizeValue">2</span></label>
+            <input type="range" id="particleSize" class="slider" min="1" max="10" value="2" step="0.5">
+            
+            <label>Hue Shift Speed: <span id="hueShiftValue">0.5</span></label>
+            <input type="range" id="hueShift" class="slider" min="0.0" max="2.0" value="0.5" step="0.1">
+            
+            <label>Saturation: <span id="saturationValue">80</span></label>
+            <input type="range" id="saturation" class="slider" min="0" max="100" value="80" step="5">
+            
+            <label>Brightness: <span id="brightnessValue">90</span></label>
+            <input type="range" id="brightness" class="slider" min="20" max="100" value="90" step="5">
+        </div>
+
+        <div class="control-section">
+            <h3>Color Effects</h3>
+            <label>Color Mode</label>
+            <select id="colorMode" class="control">
+                <option value="velocity">Velocity Rainbow</option>
+                <option value="radial">Radial Gradient</option>
+                <option value="spiral">Spiral Colors</option>
+                <option value="angle">Angular Spectrum</option>
+                <option value="layered">Layered Zones</option>
+                <option value="psychedelic">Psychedelic</option>
+            </select>
+            
+            <label>Color Intensity: <span id="colorIntensityValue">1.5</span></label>
+            <input type="range" id="colorIntensity" class="slider" min="0.5" max="3.0" value="1.5" step="0.1">
+            
+            <label>Color Variance: <span id="colorVarianceValue">30</span></label>
+            <input type="range" id="colorVariance" class="slider" min="0" max="120" value="30" step="5">
+            
+            <label>
+                <input type="checkbox" id="sizeVariation" checked> Size by Speed
+            </label>
+            
+            <label>
+                <input type="checkbox" id="rainbowTrails" checked> Rainbow Trails
+            </label>
+        </div>
+
+        <div class="control-section">
+            <h3>Actions</h3>
+            <button id="pauseBtn" class="btn">⏸ Pause</button>
+            <button id="clearBtn" class="btn">Clear Canvas</button>
+            <button id="resetBtn" class="btn">Reset Settings</button>
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script src="sketch.js"></script>
+</body>
+</html>

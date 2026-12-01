@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐜 Leafcutter Colony</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="game-container">
+        <header>
+            <h1>🐜 Leafcutter Colony</h1>
+            <div class="stats-bar">
+                <div class="stat">
+                    <span class="stat-label">Food:</span>
+                    <span id="food-display">100</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Leaves:</span>
+                    <span id="leaves-display">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Population:</span>
+                    <span id="population-display">10</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Ventilation:</span>
+                    <span id="ventilation-display">100%</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Day:</span>
+                    <span id="day-display">1</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <div class="colony-view">
+                <canvas id="colony-canvas"></canvas>
+            </div>
+
+            <div class="control-panel">
+                <div class="panel-section">
+                    <h2>Queen's Chamber</h2>
+                    <div class="queen-info">
+                        <p>Production Rate: <span id="queen-rate">1.0x</span></p>
+                        <p>Next Ant: <span id="ant-timer">0s</span></p>
+                    </div>
+                    
+                    <h3>Caste Ratios</h3>
+                    <div class="caste-controls">
+                        <div class="caste-control">
+                            <label>
+                                <span class="caste-icon">🌿</span> Foragers
+                                <span id="forager-count">5</span>
+                            </label>
+                            <input type="range" id="forager-ratio" min="0" max="100" value="50">
+                            <span class="ratio-value" id="forager-ratio-value">50%</span>
+                        </div>
+                        
+                        <div class="caste-control">
+                            <label>
+                                <span class="caste-icon">🍄</span> Fungus Workers
+                                <span id="worker-count">3</span>
+                            </label>
+                            <input type="range" id="worker-ratio" min="0" max="100" value="30">
+                            <span class="ratio-value" id="worker-ratio-value">30%</span>
+                        </div>
+                        
+                        <div class="caste-control">
+                            <label>
+                                <span class="caste-icon">🔨</span> Builders
+                                <span id="builder-count">2</span>
+                            </label>
+                            <input type="range" id="builder-ratio" min="0" max="100" value="20">
+                            <span class="ratio-value" id="builder-ratio-value">20%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h2>Colony Status</h2>
+                    <div class="status-info">
+                        <p>Fungus Farms: <span id="farm-count">1</span></p>
+                        <p>Ventilation Chambers: <span id="vent-count">0</span></p>
+                        <p>Efficiency: <span id="efficiency">100%</span></p>
+                    </div>
+                    <div class="status-warnings" id="warnings"></div>
+                </div>
+
+                <div class="panel-section">
+                    <h2>Build</h2>
+                    <div id="build-mode-indicator" class="build-mode-indicator">
+                        Click to place
+                    </div>
+                    <div class="build-options">
+                        <button class="build-btn" id="build-farm">
+                            🍄 Fungus Farm (2x2)<br>
+                            <small>Cost: 50 food</small>
+                        </button>
+                        <button class="build-btn" id="build-vent">
+                            💨 Ventilation (1x1)<br>
+                            <small>Cost: 30 food</small>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/game.js"></script>
+</body>
+</html>
+

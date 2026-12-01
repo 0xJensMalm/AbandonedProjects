@@ -1,0 +1,263 @@
+/* Basic reset */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+    margin: 0;
+    background: #f8f6ff;
+    color: #2b2b2b;
+    font-family: ui-rounded, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+.app-header {
+    padding: 12px 16px;
+    background: #6346ff;
+    color: white;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+}
+.app-header h1 { margin: 0; font-size: 20px; letter-spacing: 0.5px; }
+
+#game-container {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 16px;
+    padding: 16px;
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+#board-section {
+    position: relative;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 4px 18px rgba(65, 48, 255, 0.12);
+}
+
+.board-wrap {
+    position: relative;
+    width: calc(6 * 72px + 5 * 6px);
+    height: calc(6 * 72px + 5 * 6px);
+    margin: 0 auto;
+}
+
+#board {
+    --cell-size: 72px; /* adjust to taste */
+    width: calc(var(--cell-size) * 6);
+    height: calc(var(--cell-size) * 6);
+    display: grid;
+    grid-template-columns: repeat(6, var(--cell-size));
+    grid-template-rows: repeat(6, var(--cell-size));
+    gap: 6px;
+    position: relative;
+}
+
+#overlay {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+}
+
+.cell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: #f0ecff;
+    border-radius: 10px;
+    border: 2px solid #e1dbff;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.6);
+}
+.cell.source { background: #d9fff0; border-color: #71e3b0; }
+.cell.target { background: #ffe9d9; border-color: #ffb27a; }
+
+.cell .tile {
+    position: absolute;
+    inset: 6px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+/* delete button on tiles */
+.tile .delete-btn {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    background: rgba(0,0,0,0.2);
+    color: #fff;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+}
+.tile .delete-btn:hover { background: rgba(0,0,0,0.35); }
+
+.tile.conveyor { background: #6c8cff; box-shadow: 0 4px 0 #4d68db; }
+.tile.blocker { background: #ff668c; box-shadow: 0 4px 0 #d14e70; }
+/* Pack machine */
+.tile.pack { background: #2bb6a8; box-shadow: 0 4px 0 #1f8e83; position: relative; }
+.tile.pack.head::after { content: 'PACK'; font-weight: 900; font-size: 12px; color: #ffffff; }
+.tile.pack.horizontal { }
+.tile.pack.vertical { }
+
+/* Arrow for conveyor */
+.tile.conveyor::after {
+    content: '';
+    width: 0; height: 0;
+    border-left: 12px solid transparent;
+    border-right: 12px solid transparent;
+    border-bottom: 18px solid #ffffff;
+    transform: rotate(0deg);
+}
+.tile.conveyor.dir-up::after { transform: rotate(0deg); }
+.tile.conveyor.dir-right::after { transform: rotate(90deg); }
+.tile.conveyor.dir-down::after { transform: rotate(180deg); }
+.tile.conveyor.dir-left::after { transform: rotate(270deg); }
+
+.tile.blocker::after {
+    content: 'X';
+    font-size: 22px;
+}
+
+/* Parcel */
+.parcel {
+    position: absolute;
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    background: #ffd36b;
+    border: 3px solid #e6ac2b;
+    box-shadow: 0 6px 0 #e0a226, 0 8px 14px rgba(0,0,0,0.18);
+    transform: translate(0, 0);
+}
+.parcel.placeholder { background: #cfd6ff; border-color: #8e9cff; box-shadow: 0 6px 0 #8896e6, 0 8px 14px rgba(0,0,0,0.18); }
+.parcel::after {
+    content: '';
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 32px; height: 4px;
+    background: #e09b1c;
+    transform: translate(-50%, -50%) rotate(45deg);
+    border-radius: 2px;
+}
+
+#controls {
+    margin: 16px auto 0;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    width: 100%;
+}
+
+/* Push buttons */
+.btn {
+    appearance: none;
+    border: none;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transform: translateY(0);
+    transition: transform 0.02s ease, box-shadow 0.02s ease, filter 0.15s ease;
+}
+.btn:active { transform: translateY(2px); }
+
+.btn-green { background: #3ccf6e; box-shadow: 0 6px 0 #2aa453; }
+.btn-green:active { box-shadow: 0 4px 0 #2aa453; }
+
+.btn-red { background: #ff4e5e; box-shadow: 0 6px 0 #d13a47; }
+.btn-red:active { box-shadow: 0 4px 0 #d13a47; }
+
+.btn-yellow { background: #ffd34d; color: #3b3300; box-shadow: 0 6px 0 #e0b63a; }
+.btn-yellow:active { box-shadow: 0 4px 0 #e0b63a; }
+.btn-icon { font-size: 18px; display: inline-block; line-height: 1; }
+
+#status { margin: 10px auto 0; min-height: 20px; font-weight: 800; color: #4b33c1; text-align: center; }
+
+#sidebar {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 4px 18px rgba(65, 48, 255, 0.12);
+}
+#sidebar h2 { margin: 0 0 12px 0; font-size: 16px; }
+
+.card-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
+
+.card {
+    display: grid;
+    grid-template-columns: 42px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    background: #f4f1ff;
+    border: 2px dashed #d8d0ff;
+    border-radius: 10px;
+    cursor: pointer;
+}
+.card .icon { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; }
+.card.conveyor .icon { background: #6c8cff; }
+.card.blocker .icon { background: #ff668c; }
+/* no turn card */
+.card .label { font-weight: 700; }
+.card .count { font-weight: 900; color: #4b33c1; }
+
+/* Selected panel */
+.selected-panel {
+    margin-top: 12px;
+    padding: 10px;
+    background: #fff7d9;
+    border: 2px solid #ffe29a;
+    border-radius: 10px;
+    display: grid;
+    grid-template-columns: 42px 1fr;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    font-weight: 800;
+}
+.selected-panel .icon { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; background: #d8d0ff; color: #4b33c1; }
+.selected-panel .label { font-weight: 800; }
+
+/* Modal */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: grid; place-items: center; z-index: 20; }
+.modal.hidden { display: none; }
+.modal-content {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 18px;
+    width: min(420px, calc(100% - 32px));
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+.modal-content h3 { margin: 0 0 8px 0; }
+.modal-content p { margin: 0 0 12px 0; }
+
+/* Confetti */
+.confetti {
+    position: absolute;
+    width: 8px;
+    height: 12px;
+    opacity: 0.9;
+    border-radius: 2px;
+    animation: confetti-fall 1200ms ease-in forwards;
+}
+@keyframes confetti-fall {
+    0% { transform: translate(var(--x, 0), -10px) rotate(0deg); }
+    100% { transform: translate(var(--x, 0), 220px) rotate(540deg); opacity: 0; }
+}
+
+/* remove old rotate button styling */
+
+.hint { margin-top: 12px; font-size: 12px; color: #6d6a7c; }
+
+/* Drag target look removed */
+
+/* removed turn tile visuals */
+
