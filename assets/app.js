@@ -56,17 +56,24 @@ async function renderProject() {
   const i = Math.max(0, all.findIndex(p => p.slug === slug)), p = all[i];
   const prev = all[(i - 1 + all.length) % all.length], next = all[(i + 1) % all.length];
   const src = `p/${p.slug}/${p.entry}`;
+  const again = p.cat === "art" ? "redraw" : "restart";
   document.title = `${p.title} — Abandoned Projects`;
   document.getElementById("navs").innerHTML =
     `<a class="pill" href="project.html?p=${prev.slug}" aria-label="Previous: ${esc(prev.title)}">←</a>
      <a class="pill" href="project.html?p=${next.slug}" aria-label="Next: ${esc(next.title)}">→</a>`;
   const [y, m, d] = p.date.split("-");
   const month = new Date(+y, +m - 1, +d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const keys = (p.keys || []).map(([k, what]) => `<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(what)}</dd>`).join("");
   document.getElementById("project").innerHTML = `
-    <div class="stage" style="--c:var(--${p.cat})">
-      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="path">~/${esc(p.slug)} — running</span>
-        <a class="mini" href="${src}" target="_blank" rel="noopener">full screen ↗</a></div>
-      <iframe src="${src}" title="${esc(p.title)}, running live" allow="fullscreen; autoplay; clipboard-write"></iframe>
+    <div class="stage" id="stage" style="--c:var(--${p.cat})">
+      <div class="bar">
+        <button class="mini back" id="exit" type="button">← back</button>
+        <span class="dot"></span><span class="dot"></span>
+        <span class="path">~/${esc(p.slug)} — running</span>
+        <button class="mini" id="again" type="button">↻ ${again}</button>
+        <button class="mini enter" id="enter" type="button">full screen ⤢</button>
+      </div>
+      <div class="view" id="view"><iframe id="frame" src="${src}" title="${esc(p.title)}, running live" allow="fullscreen; autoplay; clipboard-write"></iframe></div>
     </div>
     <div class="side" style="--c:var(--${p.cat})">
       <span class="tag">${CATS[p.cat]}</span>
@@ -78,7 +85,77 @@ async function renderProject() {
         <dt>size</dt><dd>${p.files} files · ${p.lines.toLocaleString("en")} lines</dd>
         <dt>built with</dt><dd>${esc(p.stack.join(", "))}</dd>
       </dl>
+      ${keys ? `<div class="keys"><small>controls · click the sketch first</small><dl>${keys}</dl></div>` : ""}
       ${p.note ? `<div class="note"><small>note to self</small><span>${esc(p.note)}</span></div>` : ""}
       <a class="cta" href="https://github.com/0xJensMalm/${encodeURIComponent(p.repo)}" target="_blank" rel="noopener">view source on GitHub</a>
     </div>`;
+
+  const stage = document.getElementById("stage"), view = document.getElementById("view"), frame = document.getElementById("frame");
+
+  // Size the frame: projects with a design size render at that size and are scaled down to fit,
+  // so side panels and sliders are never cut off.
+  function fit() {
+    const full = stage.classList.contains("full");
+    const W = view.clientWidth;
+    const H = full ? view.clientHeight : Math.max(460, Math.min(innerHeight - 190, Math.round(W * 0.8), 900));
+    view.style.height = full ? "" : H + "px";
+    const f = p.fit;
+    if (!f) { Object.assign(frame.style, { width: "100%", height: "100%", transform: "", left: "", top: "" }); return; }
+    const s = Math.min(1, W / f.w, H / f.h);
+    const fw = f.mode === "fixed" ? f.w : W / s, fh = f.mode === "fixed" ? f.h : H / s;
+    Object.assign(frame.style, {
+      width: fw + "px", height: fh + "px", transform: `scale(${s})`,
+      left: Math.max(0, (W - fw * s) / 2) + "px", top: Math.max(0, (H - fh * s) / 2) + "px",
+    });
+  }
+  new ResizeObserver(fit).observe(view);
+  addEventListener("resize", fit);
+
+  // Send a key press into the piece (same origin), e.g. its own "generate" shortcut.
+  function press(k) {
+    try {
+      const w = frame.contentWindow, d = frame.contentDocument;
+      const code = k.toUpperCase().charCodeAt(0);
+      for (const type of ["keydown", "keyup"]) {
+        const ev = new w.KeyboardEvent(type, { key: k, code: "Key" + k.toUpperCase(), bubbles: true });
+        Object.defineProperty(ev, "keyCode", { get: () => code });
+        Object.defineProperty(ev, "which", { get: () => code });
+        (d.activeElement || d.body || d).dispatchEvent(ev);
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  if (p.startKey) frame.addEventListener("load", () => setTimeout(() => press(p.startKey), 700));
+
+  // Redraw: use the piece's own "new" key if it has one, otherwise reload it for a fresh seed.
+  document.getElementById("again").addEventListener("click", () => {
+    if (!(p.redrawKey && press(p.redrawKey))) {
+      try { frame.contentWindow.location.reload(); } catch (e) { frame.src = src; }
+    }
+    frame.focus();
+  });
+
+  // Full screen: an in-page mode with a back button (plus the browser's real full screen where allowed).
+  let pushed = false;
+  function setFull(on) {
+    stage.classList.toggle("full", on);
+    document.body.classList.toggle("is-full", on);
+    if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    fit(); frame.focus();
+  }
+  document.getElementById("enter").addEventListener("click", () => {
+    setFull(true);
+    try { if (location.hash !== "#full") { location.hash = "full"; pushed = true; } } catch (e) {}
+    try { stage.requestFullscreen && stage.requestFullscreen().catch(() => {}); } catch (e) {}
+  });
+  function leave() {
+    if (pushed) { pushed = false; history.back(); } else { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+    setFull(false);
+  }
+  document.getElementById("exit").addEventListener("click", leave);
+  addEventListener("hashchange", () => { const on = location.hash === "#full"; if (on !== stage.classList.contains("full")) { if (!on) pushed = false; setFull(on); } });
+  addEventListener("keydown", e => { if (e.key === "Escape" && stage.classList.contains("full")) leave(); });
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && stage.classList.contains("full")) leave(); });
+  if (location.hash === "#full") setFull(true);
+  fit();
 }

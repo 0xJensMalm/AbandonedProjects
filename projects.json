@@ -12,7 +12,39 @@
   ],
   "files": 11,
   "lines": 2979,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 1200,
+   "h": 880,
+   "mode": "fill"
+  },
+  "keys": [
+   [
+    "N",
+    "new pattern"
+   ],
+   [
+    "F",
+    "favourite"
+   ],
+   [
+    "G",
+    "gallery"
+   ],
+   [
+    "R",
+    "cycle"
+   ],
+   [
+    "C",
+    "copy seed"
+   ],
+   [
+    "S",
+    "save image"
+   ]
+  ],
+  "redrawKey": "n"
  },
  {
   "slug": "skijump",
@@ -27,7 +59,8 @@
   ],
   "files": 6,
   "lines": 1628,
-  "note": ""
+  "note": "",
+  "keys": []
  },
  {
   "slug": "wikinuggets",
@@ -42,7 +75,8 @@
   ],
   "files": 110,
   "lines": 974,
-  "note": ""
+  "note": "",
+  "keys": []
  },
  {
   "slug": "bio",
@@ -57,7 +91,13 @@
   ],
   "files": 8,
   "lines": 1227,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 1280,
+   "h": 900,
+   "mode": "fill"
+  },
+  "keys": []
  },
  {
   "slug": "mining-corporation-simulator",
@@ -72,7 +112,13 @@
   ],
   "files": 16,
   "lines": 1701,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 1150,
+   "h": 800,
+   "mode": "fill"
+  },
+  "keys": []
  },
  {
   "slug": "animalpopsim",
@@ -87,7 +133,21 @@
   ],
   "files": 19,
   "lines": 3038,
-  "note": ""
+  "note": "",
+  "keys": [
+   [
+    "arrows / Enter",
+    "pick and edit species"
+   ],
+   [
+    "space",
+    "pause"
+   ],
+   [
+    "+ / −",
+    "speed"
+   ]
+  ]
  },
  {
   "slug": "pop-patterns",
@@ -102,7 +162,36 @@
   ],
   "files": 10,
   "lines": 1883,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 1200,
+   "h": 860,
+   "mode": "fill"
+  },
+  "keys": [
+   [
+    "D",
+    "generate"
+   ],
+   [
+    "A",
+    "previous"
+   ],
+   [
+    "S",
+    "shape mode"
+   ],
+   [
+    "C",
+    "colour theme"
+   ],
+   [
+    "V",
+    "signature colours"
+   ]
+  ],
+  "redrawKey": "d",
+  "startKey": "d"
  },
  {
   "slug": "generative-buildings",
@@ -117,7 +206,17 @@
   ],
   "files": 3,
   "lines": 316,
-  "note": ""
+  "note": "",
+  "keys": [
+   [
+    "T",
+    "next theme"
+   ],
+   [
+    "R",
+    "reset"
+   ]
+  ]
  },
  {
   "slug": "fibonaccispherepatterns",
@@ -132,7 +231,34 @@
   ],
   "files": 2,
   "lines": 376,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 1010,
+   "h": 1090,
+   "mode": "fixed"
+  },
+  "keys": [
+   [
+    "drag",
+    "rotate"
+   ],
+   [
+    "X",
+    "next pattern"
+   ],
+   [
+    "C",
+    "colour theme"
+   ],
+   [
+    "S",
+    "strokes on/off"
+   ],
+   [
+    "D",
+    "stroke colour"
+   ]
+  ]
  },
  {
   "slug": "linevectors",
@@ -147,7 +273,13 @@
   ],
   "files": 4,
   "lines": 504,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 1200,
+   "h": 900,
+   "mode": "fill"
+  },
+  "keys": []
  },
  {
   "slug": "chipcores",
@@ -163,7 +295,27 @@
   ],
   "files": 6,
   "lines": 1028,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 700,
+   "h": 920,
+   "mode": "fixed"
+  },
+  "keys": [
+   [
+    "A",
+    "new seed"
+   ],
+   [
+    "C",
+    "next theme"
+   ],
+   [
+    "V / B",
+    "move signature"
+   ]
+  ],
+  "redrawKey": "a"
  },
  {
   "slug": "chromaticgrid",
@@ -179,7 +331,17 @@
   ],
   "files": 7,
   "lines": 571,
-  "note": ""
+  "note": "",
+  "keys": [
+   [
+    "hold A",
+    "pull to centre"
+   ],
+   [
+    "hold D",
+    "push outwards"
+   ]
+  ]
  },
  {
   "slug": "knittinggenerator",
@@ -194,7 +356,13 @@
   ],
   "files": 5,
   "lines": 472,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 820,
+   "h": 820,
+   "mode": "fixed"
+  },
+  "keys": []
  },
  {
   "slug": "rattlesnake",
@@ -210,7 +378,8 @@
   ],
   "files": 21,
   "lines": 1383,
-  "note": ""
+  "note": "",
+  "keys": []
  },
  {
   "slug": "time-is-a-blind-guide",
@@ -225,7 +394,22 @@
   ],
   "files": 10,
   "lines": 571,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 770,
+   "h": 1020,
+   "mode": "fixed"
+  },
+  "keys": [
+   [
+    "Q",
+    "next theme"
+   ],
+   [
+    "E",
+    "next rule"
+   ]
+  ]
  },
  {
   "slug": "fxlinur",
@@ -241,7 +425,8 @@
   ],
   "files": 9,
   "lines": 572,
-  "note": ""
+  "note": "",
+  "keys": []
  },
  {
   "slug": "spinning-fx-contraption",
@@ -257,7 +442,8 @@
   ],
   "files": 7,
   "lines": 258,
-  "note": ""
+  "note": "",
+  "keys": []
  },
  {
   "slug": "connecting-the-dots",
@@ -272,7 +458,13 @@
   ],
   "files": 8,
   "lines": 228,
-  "note": ""
+  "note": "",
+  "keys": [
+   [
+    "S",
+    "record a GIF"
+   ]
+  ]
  },
  {
   "slug": "pixelcongregator",
@@ -287,7 +479,13 @@
   ],
   "files": 3,
   "lines": 722,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 620,
+   "h": 620,
+   "mode": "fixed"
+  },
+  "keys": []
  },
  {
   "slug": "quantum-flux-nebula",
@@ -302,7 +500,8 @@
   ],
   "files": 5,
   "lines": 347,
-  "note": ""
+  "note": "",
+  "keys": []
  },
  {
   "slug": "conway-chaos-boxes",
@@ -317,7 +516,13 @@
   ],
   "files": 2,
   "lines": 329,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 720,
+   "h": 720,
+   "mode": "fixed"
+  },
+  "keys": []
  },
  {
   "slug": "cellular-automata",
@@ -332,7 +537,18 @@
   ],
   "files": 2,
   "lines": 341,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 1020,
+   "h": 720,
+   "mode": "fixed"
+  },
+  "keys": [
+   [
+    "S",
+    "save image"
+   ]
+  ]
  },
  {
   "slug": "genwar",
@@ -347,7 +563,13 @@
   ],
   "files": 2,
   "lines": 280,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 820,
+   "h": 620,
+   "mode": "fixed"
+  },
+  "keys": []
  },
  {
   "slug": "gencity",
@@ -362,7 +584,13 @@
   ],
   "files": 10,
   "lines": 160,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 820,
+   "h": 820,
+   "mode": "fixed"
+  },
+  "keys": []
  },
  {
   "slug": "chromatic-eyeball",
@@ -377,7 +605,18 @@
   ],
   "files": 2,
   "lines": 301,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 1080,
+   "h": 960,
+   "mode": "fixed"
+  },
+  "keys": [
+   [
+    "drag",
+    "rotate"
+   ]
+  ]
  },
  {
   "slug": "cursedsynth",
@@ -392,7 +631,13 @@
   ],
   "files": 5,
   "lines": 309,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 820,
+   "h": 830,
+   "mode": "fixed"
+  },
+  "keys": []
  },
  {
   "slug": "edena",
@@ -407,7 +652,8 @@
   ],
   "files": 3,
   "lines": 117,
-  "note": ""
+  "note": "",
+  "keys": []
  },
  {
   "slug": "fine-art-factory",
@@ -422,7 +668,13 @@
   ],
   "files": 10,
   "lines": 481,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 810,
+   "h": 1140,
+   "mode": "fixed"
+  },
+  "keys": []
  },
  {
   "slug": "chromatic-aberration",
@@ -437,7 +689,8 @@
   ],
   "files": 6,
   "lines": 486,
-  "note": ""
+  "note": "",
+  "keys": []
  },
  {
   "slug": "on-the-spectrum",
@@ -452,7 +705,8 @@
   ],
   "files": 4,
   "lines": 252,
-  "note": ""
+  "note": "",
+  "keys": []
  },
  {
   "slug": "daupadde-game",
@@ -467,7 +721,13 @@
   ],
   "files": 32,
   "lines": 436,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 1130,
+   "h": 810,
+   "mode": "fixed"
+  },
+  "keys": []
  },
  {
   "slug": "alchemist-wheel",
@@ -482,6 +742,12 @@
   ],
   "files": 8,
   "lines": 691,
-  "note": ""
+  "note": "",
+  "fit": {
+   "w": 1070,
+   "h": 800,
+   "mode": "fixed"
+  },
+  "keys": []
  }
 ]
