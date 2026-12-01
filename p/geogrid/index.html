@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GeoGrid</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Cormorant+Garamond:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="artwork-wrapper">
+    <div id="canvas-container"></div>
+    <div id="signature">
+      <span class="sig-title">GeoGrid</span>
+      <span class="sig-hash" id="sigHash"></span>
+      <div class="sig-colors" id="sigColors"></div>
+    </div>
+  </div>
+
+  <div id="controls">
+    <div class="controls-header">
+      <h1>GeoGrid</h1>
+      <button id="toggleControls" class="toggle-btn" title="Toggle controls">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="controls-body">
+      <button id="generate">Generate New</button>
+
+    <div class="control-group">
+      <label>Background</label>
+      <div class="bg-swatches" id="bgSwatches"></div>
+    </div>
+
+    <div class="control-group">
+      <label>Font Color</label>
+      <div class="sig-swatches" id="sigSwatches"></div>
+    </div>
+
+    <div class="control-group">
+      <label>Aspect Ratio</label>
+      <div class="aspect-buttons">
+        <button id="aspectSquare" class="aspect-btn active" title="Square (1:1)">1:1</button>
+        <button id="aspectLandscape" class="aspect-btn" title="Landscape (3:2)">3:2</button>
+        <button id="aspectPortrait" class="aspect-btn" title="Portrait (2:3)">2:3</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label for="theme">Color Theme</label>
+      <div class="theme-row">
+        <select id="theme"></select>
+        <button id="nextTheme" class="icon-btn small" title="Next theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+        <button id="randomTheme" class="icon-btn small" title="Random theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="16 3 21 3 21 8"/>
+            <line x1="4" y1="20" x2="21" y2="3"/>
+            <polyline points="21 16 21 21 16 21"/>
+            <line x1="15" y1="15" x2="21" y2="21"/>
+            <line x1="4" y1="4" x2="9" y2="9"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label for="gridSize">Grid Size: <span id="gridSizeValue">10</span></label>
+      <input type="range" id="gridSize" min="2" max="60" value="10">
+    </div>
+
+    <div class="control-group">
+      <label for="complexity">Pattern Complexity: <span id="complexityValue">2</span></label>
+      <input type="range" id="complexity" min="1" max="5" value="2">
+    </div>
+
+    <div class="control-group">
+      <label>Pattern Mode</label>
+      <div class="mode-buttons">
+        <button id="modeTriangle" class="mode-btn active" title="Triangle mode">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12,4 22,20 2,20"/>
+          </svg>
+        </button>
+        <button id="modeCircle" class="mode-btn" title="Circle mode">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="12" r="10"/>
+          </svg>
+        </button>
+        <button id="modeAlgorithm" class="mode-btn" title="Algorithm mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M2 12 C4 6, 7 6, 9 12 S 13 18, 16 12 S 19 6, 22 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="control-group" id="algoGroup">
+      <label for="algoSelect">Algorithm</label>
+      <select id="algoSelect">
+        <option value="noise">Perlin Noise</option>
+        <option value="wave">Wave</option>
+        <option value="mandelbrot">Mandelbrot</option>
+        <option value="spiral">Spiral</option>
+      </select>
+    </div>
+
+    <div class="bottom-section">
+      <div class="favorites-row">
+        <span class="section-label">Favorites</span>
+        <div class="favorites-actions">
+          <button id="favoriteBtn" class="icon-btn" title="Add to favorites">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+          </button>
+          <button id="galleryBtn" class="icon-btn" title="Open gallery">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"/>
+              <rect x="14" y="3" width="7" height="7"/>
+              <rect x="14" y="14" width="7" height="7"/>
+              <rect x="3" y="14" width="7" height="7"/>
+            </svg>
+          </button>
+          <button id="cycleBtn" class="icon-btn" title="Random favorite">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="23 4 23 10 17 10"/>
+              <polyline points="1 20 1 14 7 14"/>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="import-row">
+        <span class="section-label">Import Seed</span>
+        <input type="text" id="loadHash" placeholder="Paste seed...">
+        <button id="loadBtn" class="icon-btn small" title="Import">→</button>
+      </div>
+
+      <div class="seed-row">
+        <span class="section-label">Current Seed</span>
+        <span class="seed-hash" id="seedHash"></span>
+        <button id="copyHash" class="icon-btn small" title="Copy seed">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="save-section">
+        <button id="save">Download</button>
+        <div id="save-options" class="hidden">
+          <label>Resolution (width × height)</label>
+          <div class="resolution-wrapper">
+            <input type="number" id="resWidth" value="2048" min="256" max="8192" step="1" placeholder="Width">
+            <span class="res-separator">×</span>
+            <input type="number" id="resHeight" value="2048" min="256" max="8192" step="1" placeholder="Height">
+            <button id="confirmSave" title="Export">✓</button>
+            <button id="cancelSave" title="Cancel">✕</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <script src="themes.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script type="module" src="sketch.js"></script>
+</body>
+</html>

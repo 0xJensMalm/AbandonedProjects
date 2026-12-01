@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abandoned Projects</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("ap-theme")||"daylight"}catch(e){}</script>
+</head>
+<body>
+<div class="wrap" style="gap:24px">
+  <div class="topbar">
+    <a class="pill" href="./">← back to the museum</a>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <div class="themes" id="themes" role="group" aria-label="Colour theme"></div>
+      <nav class="navs" id="navs" aria-label="Other projects"></nav>
+    </div>
+  </div>
+  <main class="layout" id="project"></main>
+</div>
+<script src="assets/app.js"></script>
+<script>themePicker(document.getElementById("themes")); renderProject();</script>
+</body>
+</html>

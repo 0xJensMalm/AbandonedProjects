@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Mining Corporation Tycoon</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="css/app.css" rel="stylesheet" />
+</head>
+<body>
+  <div id="app">
+    <!-- One phase (modal) visible at a time -->
+    <header class="topbar">
+      <div class="topnav-row">
+               <!-- Add logo image: /assets/logo. Align well with the rest. -->
+        <div class="brand">Mining Corporation Tycoon v.0.2</div>
+        <nav class="topnav">
+          <a href="#" id="nav-morning">MORNING BRIEF</a>
+          <a href="#" id="nav-shifts">SHIFT MANAGEMENT</a>
+          <a href="#" id="nav-roster">STAFF MANAGEMENT</a>
+          <a href="#" id="nav-warehouse">WAREHOUSE &amp; UPGRADES</a>
+          <a href="#" id="nav-finances">FINANCES</a>
+        </nav>
+      </div>
+      <div class="status-row">
+        <div class="item">Day <span id="hdr-day">1</span></div>
+        <div class="item">Depth: <span id="hdr-depth">20 m</span></div>
+        <div class="item">Cash: $<span id="hdr-cash">0</span></div>
+        <div class="item">Reputation: <span id="hdr-rep">0</span></div>
+        <div class="item">Morale: <span id="hdr-morale">0</span>%</div>
+        <div class="item">Mine Safety: <span id="hdr-safety">0</span>%</div>
+        <div class="item">Iron: <span id="hdr-iron">0</span></div>
+        <div class="item">Copper: <span id="hdr-copper">0</span></div>
+        <div class="item">Gold: <span id="hdr-gold">0</span></div>
+      </div>
+    </header>
+
+    <main id="phase-root">
+      <!-- Phases are injected here -->
+    </main>
+  </div>
+
+  <script src="js/state.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/tech.js"></script>
+  <script src="js/phases/upgrades.js"></script>
+  <script src="js/phases/morningBrief.js"></script>
+  <script src="js/phases/staff.js"></script>
+  <script src="js/phases/roster.js"></script>
+  <script src="js/phases/finances.js"></script>
+  <script src="js/phases/simulateShift.js"></script>
+  <script src="js/phases/shiftReport.js"></script>
+  <script src="js/phases/warehouse.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

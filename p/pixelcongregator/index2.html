@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Congregation</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <!-- If you have additional p5 libraries, like p5.sound, include them here -->
+</head>
+
+<body>
+    <script>
+
+        let bgColor = "black";
+        let frameColor = "teal";
+        let frameSize;
+        let numPixels = 300;
+        let circlePathRadius;
+        let pixelColors = ["#ffb703", "#fb8500"];
+        let pixelSize = 4;
+        let currentState;
+        let pixels = []; // Global pixels array
+        let buttonStartX, buttonStartY; // Global variables for button positions
+        let buttonSize = 50; // Assuming button size is constant
+        let spacing = 20; // Assuming spacing is constant
+
+        let colorThemes = [
+            {
+                name: "Dune",
+                colors: ["#FF9F1C", "#FFBF69", "#FFD07F"],
+            },
+            {
+                name: "Ocean",
+                colors: ["#b2ff9e", "#affc41", "#1dd3b0"],
+            },
+            {
+                name: "Forest",
+                colors: ["#2B7A0B", "#55A630", "#80B918", "#AACC00"],
+            },
+            {
+                name: "Candy",
+                colors: ["#FFC6FF", "#FF61A6", "#FF61A6", "#FFAAFF"],
+            },
+        ];
+        let currentTheme = colorThemes[1]; //
+        function applyTheme(theme) {
+            frameColor = random(theme.colors); // Update the frame color
+
+            // Update pixelColors for consistency with the theme
+            pixelColors = [...theme.colors];
+
+            // Update each pixel's color
+            pixels.forEach((pixel) => {
+                pixel.color = random(pixelColors);
+            });
+        }
+
+        function setup() {
+            createCanvas(min(windowWidth, 600), min(windowHeight, 600));
+            frameSize = min(width, height) * 0.8;
+            circlePathRadius = frameSize / 3;
+
+            // Initialize pixels
+            for (let i = 0; i < numPixels; i++) {
+                let x = random((width - frameSize) / 2 + 10, (width + frameSize) / 2 - 10);
+                let y = random(
+                    (height - frameSize) / 2 + 10,
+                    (height + frameSize) / 2 - 10
+                );
+                let color = random(pixelColors);
+                pixels.push(new Pixel(x, y, color, (TWO_PI / numPixels) * i));
+            }
+
+            currentState = new PixelIdle(pixels); // Start with the PixelIdle state
+            applyTheme(currentTheme);
+        }
+
+        function draw() {
+            background(bgColor);
+            drawFrame();
+            currentState.update();
+            currentState.display();
+            drawButtons();
+        }
+        class Pixel {
+            constructor(x, y, color, offsetAngle) {
+                this.x = x;
+                this.y = y;
+                this.initialX = x;
+                this.initialY = y;
+                this.color = color;
+                this.offsetAngle = offsetAngle;
+                this.movingBack = false; // New flag to indicate the transition back to the initial position
+            }
+
+            // New method to smoothly transition back to the initial position
+            moveToInitial() {
+                this.x = lerp(this.x, this.initialX, 0.1);
+                this.y = lerp(this.y, this.initialY, 0.1);
+                // Check if the pixel is close enough to its initial position to stop the transition
+                if (dist(this.x, this.y, this.initialX, this.initialY) < 1) {
+                    this.x = this.initialX;
+                    this.y = this.initialY;
+                    this.movingBack = false; // Stop the transition
+                }
+            }
+
+            vibrate() {
+                if (!this.movingBack) {
+                    // Only vibrate if not moving back to the initial position
+                    this.x = this.initialX + random(-1, 3);
+                    this.y = this.initialY + random(-1, 3);
+                }
+            }
+
+            moveToTarget(targetX, targetY) {
+                this.x = lerp(this.x, targetX, 0.05);
+                this.y = lerp(this.y, targetY, 0.05);
+            }
+
+            display() {
+                fill(this.color);
+                noStroke();
+                rect(this.x, this.y, pixelSize, pixelSize);
+            }
+        }
+
+        class State {
+            constructor(pixels) {
+                this.pixels = pixels;
+            }
+
+            update() { }
+
+            display() {
+                this.pixels.forEach((pixel) => pixel.display());
+            }
+        }
+
+        class PixelIdle extends State {
+            update() {
+                this.pixels.forEach((pixel) => {
+                    if (pixel.movingBack) {
+                        pixel.moveToInitial(); // Move the pixel back to its initial position smoothly
+                    } else {
+                        pixel.vibrate(); // Allow the pixel to vibrate only if it's not moving back
+                    }
+                });
+            }
+        }
+
+        class CongregatedState extends State {
+            constructor(pixels, pattern) {
+                super(pixels);
+                this.pattern = pattern;
+            }
+
+            update() {
+                this.pixels.forEach((pixel) => {
+                    let { x, y } = this.pattern.getTargetPosition(pixel);
+                    pixel.moveToTarget(x, y);
+                });
+            }
+        }
+
+        class SwirlingVortexPattern {
+            constructor(maxRadius) {
+                this.maxRadius = maxRadius; // Maximum radius of the swirl
+            }
+
+            getTargetPosition(pixel) {
+                // Increase the angle to make the particle swirl
+                pixel.offsetAngle += 0.05;
+
+                // Calculate the radius from the center of the canvas based on the pixel's offset angle
+                let radius = (pixel.offsetAngle % TWO_PI) / TWO_PI * this.maxRadius;
+
+                // Calculate the x and y positions
+                let x = width / 2 + radius * cos(pixel.offsetAngle);
+                let y = height / 2 + radius * sin(pixel.offsetAngle);
+
+                return { x, y };
+            }
+        }
+
+        class InfinityPattern {
+            constructor(size) {
+                this.size = size;
+            }
+
+            getTargetPosition(pixel) {
+                // Map pixel's angle to a point on the infinity symbol
+                let t = map(pixel.offsetAngle, 0, TWO_PI, -PI, PI);
+                let r = (2 / (3 - cos(2 * t)));
+                let x = r * cos(t) * this.size + width / 2;
+                let y = r * sin(2 * t) / 2 * this.size + height / 2;
+                return { x, y };
+            }
+        }
+
+        class GalaxySwirlPattern extends State {
+            constructor(pixels) {
+                super(pixels);
+                this.center = createVector(width / 2, height / 2); // Center of the cross/X
+                this.angleOffset = 0; // Initial angle offset for rotation
+                this.initializePixels(); // Position the pixels initially to form an X
+            }
+
+            initializePixels() {
+                // Position the pixels along two diagonal lines to form an X
+                let totalPixels = this.pixels.length;
+                for (let i = 0; i < totalPixels; i++) {
+                    let pixel = this.pixels[i];
+                    let progress = i / totalPixels;
+                    let angle = PI / 4 + (i % 2) * PI / 2; // Alternate between the two arms of the X
+                    let radius = progress * (min(width, height) / 2 * 0.8);
+
+                    pixel.initialX = this.center.x + cos(angle) * radius;
+                    pixel.initialY = this.center.y + sin(angle) * radius;
+
+                    // Reset the current position to the initial position
+                    pixel.x = pixel.initialX;
+                    pixel.y = pixel.initialY;
+                }
+            }
+
+            update() {
+                this.angleOffset += 0.01; // Increment the angle for rotation
+
+                this.pixels.forEach(pixel => {
+                    let initialAngle = atan2(pixel.initialY - this.center.y, pixel.initialX - this.center.x);
+                    let radius = dist(pixel.initialX, pixel.initialY, this.center.x, this.center.y);
+                    let angle = initialAngle + this.angleOffset;
+
+                    pixel.x = this.center.x + cos(angle) * radius;
+                    pixel.y = this.center.y + sin(angle) * radius;
+                });
+            }
+
+            display() {
+                this.pixels.forEach(pixel => pixel.display());
+            }
+
+            // Method to return pixels to their initial state
+            resetToInitialState() {
+                this.pixels.forEach(pixel => {
+                    pixel.x = pixel.initialX;
+                    pixel.y = pixel.initialY;
+                });
+            }
+        }
+
+
+        function drawFrame() {
+            stroke(frameColor);
+            noFill();
+            rect((width - frameSize) / 2, (height - frameSize) / 2, frameSize, frameSize);
+        }
+
+        function drawButtons() {
+            let startY = height - 60; // Position buttons just above the bottom of the canvas
+            let startX = width / 2 - (buttonSize * 1.5 + spacing * 2); // Adjust startX to fit three buttons
+
+            fill(bgColor); // Set a fill color to ensure visibility
+            stroke(frameColor); // Outline color for buttons and shapes
+
+            // Swirling Vortex Pattern Button
+            let vortexButtonX = startX;
+            rect(vortexButtonX, startY, buttonSize, buttonSize);
+            push();
+            translate(vortexButtonX + buttonSize / 2, startY + buttonSize / 2);
+            noFill();
+            beginShape();
+            for (let t = 0; t < TWO_PI; t += 0.1) {
+                let r = buttonSize / 4 * (1 + sin(5 * t));
+                let x = r * cos(t);
+                let y = r * sin(t);
+                vertex(x, y);
+            }
+            endShape();
+            pop();
+
+            // Random Wandering Pattern Button
+            let wanderingButtonX = vortexButtonX + buttonSize + spacing;
+            rect(wanderingButtonX, startY, buttonSize, buttonSize);
+            push();
+            translate(wanderingButtonX + buttonSize / 2, startY + buttonSize / 2);
+            textSize(18);
+            textAlign(CENTER, CENTER);
+            text('?', 0, 0);
+            pop();
+
+            // Infinity Symbol Button
+            let infinityButtonX = wanderingButtonX + buttonSize + spacing;
+            rect(infinityButtonX, startY, buttonSize, buttonSize);
+            push();
+            translate(infinityButtonX + buttonSize / 2, startY + buttonSize / 2);
+            noFill();
+            beginShape();
+            for (let t = 0; t < TWO_PI; t += 0.1) {
+                let r = (2 / (3 - cos(2 * t)));
+                let x = r * cos(t) * buttonSize / 8;
+                let y = r * sin(2 * t) / 2 * buttonSize / 8;
+                vertex(x, y);
+            }
+            endShape();
+            pop();
+        }
+
+        function updateButtonPositions() {
+            buttonStartY = height - 60; // Position buttons just above the bottom of the canvas
+            buttonStartX = width / 2 - (1.5 * buttonSize + spacing); // Center buttons horizontally
+        }
+
+        function mousePressed() {
+            let buttonSize = 50;
+            let spacing = 20;
+            let startY = height - 60; // This should match the startY in drawButtons()
+            let startX = width / 2 - (1.5 * buttonSize + spacing); // Adjust to center the buttons
+
+            // Swirling Vortex Pattern Button (Leftmost Button)
+            let vortexButtonX = startX;
+            if (mouseX > vortexButtonX && mouseX < vortexButtonX + buttonSize && mouseY > startY && mouseY < startY + buttonSize) {
+                console.log("Swirling Vortex Pattern Activated");
+                currentState = new CongregatedState(pixels, new SwirlingVortexPattern(min(width, height) / 2));
+                return; // Immediately exit the function to prevent other conditions from being checked
+            }
+
+            // Infinity Symbol Button (Middle Button)
+            let infinityButtonX = vortexButtonX + buttonSize + spacing; // Position for the Infinity button
+            if (mouseX > infinityButtonX && mouseX < infinityButtonX + buttonSize && mouseY > startY && mouseY < startY + buttonSize) {
+                console.log("Infinity Pattern Activated");
+                currentState = new CongregatedState(pixels, new InfinityPattern(circlePathRadius)); // Activates the Infinity Pattern
+                return; // Immediately exit the function to prevent other conditions from being checked
+            }
+
+            // Galaxy Swirl Pattern Button (Rightmost Button)
+            let galaxyButtonX = infinityButtonX + buttonSize + spacing; // Position for the Galaxy button
+            if (mouseX > galaxyButtonX && mouseX < galaxyButtonX + buttonSize && mouseY > startY && mouseY < startY + buttonSize) {
+                console.log("Galaxy Swirl Pattern Activated");
+                currentState = new GalaxySwirlPattern(pixels); // Activates the Galaxy Swirl Pattern
+                return; // Immediately exit the function to prevent other conditions from being checked
+            }
+        }
+
+        function mouseReleased() {
+            pixels.forEach((pixel) => (pixel.movingBack = true)); // Initiate the transition for each pixel
+            currentState = new PixelIdle(pixels);
+        }
+
+        function keyPressed() {
+            if (key === "T") {
+                // Change the theme when 'T' is pressed
+                currentTheme = random(colorThemes); // Select a random theme
+                applyTheme(currentTheme);
+            }
+        }
+
+
+    </script>
+
+
+</body>
+
+</html>

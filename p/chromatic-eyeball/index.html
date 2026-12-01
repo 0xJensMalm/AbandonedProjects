@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Orb</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #222;
+        }
+
+        canvas {
+            display: block;
+            width: 700px;
+            height: 700px;
+        }
+
+        #buttons {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .orb-button {
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+
+        .orb-button.blue {
+            background-color: #0000FF;
+        }
+
+        .orb-button.red {
+            background-color: #FF0000;
+        }
+
+        .orb-button.yellow {
+            background-color: #FFFF00;
+        }
+
+        .orb-button.white {
+            background-color: #ffffff;
+            /* White background for the white sphere button */
+            color: #000000;
+            /* Color for any symbol/text you might want to add */
+        }
+
+        .orb-button.black {
+            background-color: #000000;
+            /* White background */
+            color: #ffffff;
+            /* Black color for the symbol */
+            font-size: 30px;
+            /* Adjust the size of the symbol */
+            line-height: 0.4;
+            /* Set line height for better vertical alignment */
+            text-align: center;
+            /* Center the text horizontally */
+            vertical-align: middle;
+            /* Center the content vertically */
+            padding: 2px 0;
+            /* Add some padding at the top and bottom to help with vertical centering */
+            margin-bottom: 25px;
+            /* Increase bottom margin to push the button up */
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+</head>
+
+<body>
+    <div id="buttons">
+        <button class="orb-button blue" id="blueOrb"></button>
+        <button class="orb-button red" id="redOrb"></button>
+        <button class="orb-button yellow" id="yellowOrb"></button>
+        <button class="orb-button white" id="whiteOrb"></button> <!-- White sphere button -->
+        <button class="orb-button black" id="resetOrb">&#x21BB;</button> <!-- Reset button -->
+    </div>
+
+    <script>
+        let mainOrb;
+        let orbs = [];
+
+        class Orb {
+            constructor(x, y, z, size, color = 'white', isMain = false) {
+                this.position = createVector(x, y, z);
+                this.size = size;
+                this.color = color;
+                this.isMain = isMain;
+                // Adjust rotation speeds as needed for the oscillation effect
+                this.rotationSpeed = createVector(0, 0.002, 0); // Slow rotation around Y-axis
+                this.rotationX = 180.9; // Rotate 180 degrees around X-axis to flip the orb
+                this.rotationY = 0;
+                this.rotationZ = 0;
+                this.rotationDirection = 1; // Direction of rotation for oscillation
+            }
+
+            update() {
+                // Oscillate rotation back and forth around the Y-axis
+                this.rotationY += this.rotationSpeed.y * this.rotationDirection;
+                if (this.rotationY > QUARTER_PI || this.rotationY < -QUARTER_PI) {
+                    this.rotationDirection *= -1; // Change direction
+                }
+            }
+
+            display() {
+                push();
+                translate(this.position.x, this.position.y, this.position.z);
+                rotateX(this.rotationX);
+                rotateY(this.rotationY);
+                rotateZ(this.rotationZ);
+                noFill();
+
+                if (this.isMain) {
+                    stroke(255, 255, 242, 100);
+                    sphere(this.size);
+
+                    // Configuration variables for denser wireframe
+                    let denserAreaRadius = this.size * 0.35; // Radius of the base circle for denser wireframe
+                    let numPoints = 350; // Number of points for denser wireframe density
+                    let wireframeHeight = this.size * 0.09; // Height of the denser wireframe from the base circle to the pole
+                    let baseCircleOffset = -this.size * 0.95; // Offset of the base circle from the orb's center
+
+                    // Adjust these for rotation and positioning
+                    let rotationAngleX = HALF_PI * 2; // Rotation around X-axis
+                    let rotationAngleY = 0; // Rotation around Y-axis
+                    let rotationAngleZ = 0; // Rotation around Z-axis
+
+                    // Position and rotate the denser wireframe
+                    translate(0, baseCircleOffset, 0);
+                    rotateX(rotationAngleX);
+                    rotateY(rotationAngleY);
+                    rotateZ(rotationAngleZ);
+
+                    for (let i = 0; i < numPoints; i++) {
+                        let angle = TWO_PI / numPoints * i;
+                        let x = denserAreaRadius * cos(angle);
+                        let z = denserAreaRadius * sin(angle); // Use Z due to X-axis rotation
+
+                        // Draw lines from the base circle towards the pole of the orb
+                        stroke(0, 0, 0); // Black color for the denser wireframe
+                        line(x, 0, z, 0, wireframeHeight, 0); // Lines converge towards the pole
+                    }
+                } else {
+                    if (this.color === 'blue') stroke(0, 0, 255, 100);
+                    else if (this.color === 'red') stroke(255, 0, 0, 100);
+                    else if (this.color === 'yellow') stroke(255, 255, 0, 100);
+                    else if (this.color === 'white') stroke(255);
+                    sphere(this.size);
+                }
+
+                pop();
+            }
+
+
+
+
+
+        }
+        function setup() {
+            createCanvas(700, 700, WEBGL);
+            mainOrb = new Orb(0, 0, 0, 350 * 0.675, 'blue', true); // Mark the main orb as true for isMain
+            orbs.push(mainOrb);
+            setupButtons();
+        }
+
+        function draw() {
+            background(40);
+            orbitControl();
+
+            for (let orb of orbs) {
+                orb.update();
+                orb.display();
+            }
+        }
+
+        function addOrb(color) {
+            let orbColor = color === 'white' ? 'white' : color; // Determine the correct color
+
+            // Create a new orb with the specified color
+            let newOrb = new Orb(0, 0, 0, 0, orbColor); // Use orbColor to set the correct color
+
+            // Push the newOrb to the orbs array
+            orbs.push(newOrb); // Now using newOrb which has the correct color
+
+            const totalOrbs = orbs.length - 1; // Exclude the main orb from the count
+            for (let i = 1; i < orbs.length; i++) { // Start from 1 to skip the main orb
+                const sizeFactor = i / totalOrbs; // Determine the size factor based on the orb's position
+                orbs[i].size = mainOrb.size * sizeFactor; // Set the size relative to the main orb
+            }
+        }
+
+
+        function resetOrbs() {
+            orbs = []; // Clear the existing orbs
+            mainOrb = new Orb(0, 0, 0, 350 * 0.675, 'white', true); // Recreate the main orb with white color and isMain set to true
+            orbs.push(mainOrb); // Add the main orb to the orbs array
+        }
+
+
+        function setupButtons() {
+            document.getElementById('blueOrb').addEventListener('click', () => addOrb('blue'));
+            document.getElementById('redOrb').addEventListener('click', () => addOrb('red'));
+            document.getElementById('yellowOrb').addEventListener('click', () => addOrb('yellow'));
+            document.getElementById('whiteOrb').addEventListener('click', () => addOrb('white')); // Event for white orb
+            document.getElementById('resetOrb').addEventListener('click', resetOrbs);
+        }
+    </script>
+</body>
+
+</html>

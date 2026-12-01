@@ -1,0 +1,41 @@
+body, html {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    height: 100vh; /* Use viewport height to ensure full height */
+    background-color: #f0f0f0;
+}
+
+#sidebar {
+    width: 200px;
+    background-color: #333;
+    color: #fff;
+    padding: 20px;
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+}
+
+#canvas-container {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #222;
+    position: relative;
+}
+
+#canvas-container::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 200px;
+    background-color: #333;
+    box-shadow: -2px 0 5px rgba(0, 0, 0, 0.1);
+}
+
+canvas {
+    max-width: 100%;
+    max-height: 100vh;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+}

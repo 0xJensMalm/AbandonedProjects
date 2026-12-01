@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PopSim (ASCII Web)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="title">PopSim</div>
+    </header>
+    <main class="layout two-col">
+      <div class="col-left">
+        <section class="panel panel-controls">
+          <h3>Controls</h3>
+          <div class="ctrls" id="sim-ctrls">
+            <button id="btn-pause" class="btn">Pause</button>
+            <span class="sep"></span>
+            <button id="btn-1x" class="btn">1x</button>
+            <button id="btn-2x" class="btn">2x</button>
+            <button id="btn-5x" class="btn">5x</button>
+          </div>
+        </section>
+
+        <section class="panel panel-stats">
+          <h3>Stats</h3>
+          <pre id="stats"></pre>
+        </section>
+
+        <section class="panel panel-species">
+          <h3>Species</h3>
+          <div id="species-input" class="sp-inputbar">
+            <span class="fg-grass">Enter: Input 10</span>
+          </div>
+          <pre id="species-list" class="sp-pre"></pre>
+          <pre id="species-info" class="sp-pre"></pre>
+        </section>
+
+        <section class="panel panel-log">
+          <h3>Log</h3>
+          <pre id="log"></pre>
+        </section>
+      </div>
+
+      <section class="panel panel-viz">
+        <div class="tabs">
+          <button class="tab active" id="tab-mix">Mix</button>
+          <button class="tab" id="tab-graph">Graph</button>
+        </div>
+        <pre id="viz"></pre>
+      </section>
+    </main>
+
+  <footer class="hint">Tip: click anywhere on the page to focus, then use the keyboard. No server required — just open this file.</footer>
+  </div>
+
+  <script src="sim.js"></script>
+  <script src="ui.js"></script>
+  <script src="controls.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

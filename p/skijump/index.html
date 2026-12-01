@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ski Jump 2D</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="ui-overlay">
+            <div id="score-display">
+                <span>Distance: <span id="distance">0</span>m</span>
+                <span>Style: <span id="style">0</span></span>
+            </div>
+            
+            <div id="controls-panel">
+                <button id="startBtn">Start</button>
+                <button id="pauseBtn" disabled>Pause</button>
+                <button id="resetBtn">Reset</button>
+            </div>
+        </div>
+        
+        <div id="start-screen">
+            <h1>🎿 Ski Jump 2D</h1>
+            <div class="instructions">
+                <h3>Controls:</h3>
+                <p>⬆️ <strong>Up:</strong> Rise up (stand tall)</p>
+                <p>⬇️ <strong>Down:</strong> Sit down (crouch)</p>
+                <p>⬅️ <strong>Left:</strong> Lean back</p>
+                <p>➡️ <strong>Right:</strong> Lean forward</p>
+                <p><strong>Space:</strong> Pause/Resume</p>
+            </div>
+            <button id="playBtn">Play Game</button>
+        </div>
+        
+        <div id="result-screen" class="hidden">
+            <h2>Jump Complete!</h2>
+            <p>Distance: <span id="final-distance">0</span>m</p>
+            <p>Style Points: <span id="final-style">0</span></p>
+            <p>Total Score: <span id="final-score">0</span></p>
+            <button id="retryBtn">Try Again</button>
+        </div>
+        
+        <div id="pause-screen" class="hidden">
+            <h2>Paused</h2>
+            <p>Press Space or click Resume to continue</p>
+            <button id="resumeBtn">Resume</button>
+        </div>
+    </div>
+    
+    <script src="config.js"></script>
+    <script src="track.js"></script>
+    <script src="renderer.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
