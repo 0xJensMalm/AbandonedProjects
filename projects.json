@@ -26,6 +26,45 @@
     "stack": ["HTML", "CSS", "JS"]
   },
   {
+    "slug": "lastlight",
+    "title": "The Clearing",
+    "cat": "game",
+    "date": "2026-10-30",
+    "blurb": "Survival and automation in a hand-inked forest clearing: scavenge and build by day, and hope your systems hold when strangers come at night.",
+    "entry": "index.html",
+    "stack": ["vanilla JS", "WebGL"],
+    "files": 75,
+    "lines": 13735,
+    "note": "",
+    "fit": {"w": 1280, "h": 860, "mode": "fill"}
+  },
+  {
+    "slug": "nordavind",
+    "title": "Nordavind",
+    "cat": "game",
+    "date": "2026-09-26",
+    "blurb": "The winter skrei fishery in Vestfjorden: plan a route, read the weather, fish and get home before the debt does.",
+    "entry": "nordavind.html",
+    "stack": ["vanilla JS", "WebGL"],
+    "files": 12,
+    "lines": 9028,
+    "note": "",
+    "fit": {"w": 1280, "h": 860, "mode": "fill"}
+  },
+  {
+    "slug": "mining-tycoon-2026",
+    "title": "Sølvdalen Mining Co.",
+    "cat": "game",
+    "date": "2026-07-16",
+    "blurb": "Run a mine in a Norwegian valley in 1926: plan the dig, set the wage, read the morning paper and sell ore when Kristiania pays well.",
+    "entry": "index.html",
+    "stack": ["vanilla JS", "Canvas"],
+    "files": 8,
+    "lines": 2187,
+    "note": "",
+    "fit": {"w": 1280, "h": 860, "mode": "fill"}
+  },
+  {
     "slug": "geogrid",
     "title": "GeoGrid",
     "repo": "GeoGrid",

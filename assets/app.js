@@ -35,14 +35,12 @@ const host = url => new URL(url).host;
 async function renderIndex() {
   const all = await load();
   const cats = document.getElementById("cats"), groups = document.getElementById("groups");
-  document.getElementById("count").textContent = all.filter(p => !p.url).length;
-  document.getElementById("live").textContent = all.filter(p => p.url).length;
   cats.innerHTML = Object.entries(CATS).map(([k, label]) =>
     `<a href="#${k}" style="--c:var(--${k})">${label} <span>${all.filter(p => p.cat === k).length}</span></a>`).join("");
   groups.innerHTML = Object.entries(CATS).map(([k, label]) => {
     const list = all.filter(p => p.cat === k);
     return `<section class="group" id="${k}" style="--c:var(--${k})">
-      <div class="group-head"><h2>${label}</h2><span class="rule"></span><span>${list.length} window${list.length > 1 ? "s" : ""}</span></div>
+      <div class="group-head"><h2>${label}</h2><span class="rule"></span></div>
       <div class="grid">${list.map(p => `
         <a class="win" href="project.html?p=${p.slug}" title="${esc(p.title)}: ${esc(p.blurb)}">
           <div class="bar"><span class="dot"></span><span class="dot"></span>

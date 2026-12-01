@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sølvdalen Mining Co. — 1926</title>
+<style>
+  :root {
+    --bg: #14161c;
+    --panel: #1e222c;
+    --panel2: #262b38;
+    --border: #363d4e;
+    --text: #d8dce8;
+    --dim: #8890a4;
+    --accent: #f2b437;
+    --green: #6fce6f;
+    --red: #e06060;
+    --ink: #1c160e;
+    --paper: #f2e8d0;
+    --paper2: #e8dcc0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Courier New", ui-monospace, monospace;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ============ TOP BARS ============ */
+  #topbar {
+    height: 42px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 14px;
+    flex-shrink: 0;
+  }
+  #topbar .brand { color: var(--accent); font-weight: bold; letter-spacing: 1px; white-space: nowrap; }
+  #topbar .stat { display: flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--dim); }
+  #topbar .stat b { color: var(--text); font-size: 14px; }
+  #topbar .spacer { flex: 1; }
+  #toolbar {
+    height: 46px;
+    background: var(--panel2);
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 20;
+  }
+  .tb-sep { width: 1px; height: 26px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
+  .btn {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 5px 10px;
+    cursor: pointer;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn:disabled { opacity: 0.4; cursor: default; border-color: var(--border); }
+  .btn.primary { background: #6a4a12; border-color: var(--accent); color: #ffe9b0; font-weight: bold; }
+  .btn.primary:hover { background: #8a6018; }
+  .btn.active { background: #4a3a10; border-color: var(--accent); color: var(--accent); }
+  .wage-ctl { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .wage-ctl input[type=range] { width: 90px; accent-color: var(--accent); }
+  .wage-ctl b { color: var(--accent); min-width: 56px; }
+  .wage-ctl .exp { color: var(--dim); font-size: 11px; }
+
+  /* dropdown panels under the toolbar */
+  .panel-drop {
+    position: absolute;
+    top: 46px;
+    right: 10px;
+    width: 340px;
+    max-height: 60vh;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 0 0 5px 5px;
+    padding: 12px;
+    display: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .panel-drop.show { display: block; }
+  .panel-drop h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); margin-bottom: 8px; }
+  .panel-drop .row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 12px; }
+  .panel-drop .row .price { color: var(--dim); }
+  .miner-row {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 5px 8px;
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+  .miner-row .nm { display: flex; justify-content: space-between; }
+  .miner-row .nm b { color: #fff; }
+  .miner-row .st { color: var(--dim); font-size: 11px; display: flex; gap: 8px; margin-top: 2px; }
+  .bar { display: inline-block; width: 40px; height: 6px; background: #111; border-radius: 2px; vertical-align: middle; overflow: hidden; }
+  .bar i { display: block; height: 100%; }
+  .status-injured { color: var(--red); }
+  .status-working { color: var(--green); }
+  .upgrade-row {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+  .upgrade-row .desc { color: var(--dim); font-size: 11px; margin: 3px 0 6px; }
+  .upgrade-row .owned { color: var(--green); font-weight: bold; }
+
+  /* ============ CANVAS ============ */
+  #main { flex: 1; display: flex; min-height: 0; }
+  #canvasWrap { flex: 1; position: relative; min-width: 0; }
+  #gameCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #toast {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(20, 22, 28, 0.92);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 4px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    max-width: 70%;
+    text-align: center;
+  }
+
+  /* ============ NEWSPAPER ============ */
+  #paperOverlay {
+    position: fixed;
+    inset: 0;
+    background: #2a251c url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="%232a251c"/><rect width="1" height="1" x="1" y="2" fill="%23342e22"/></svg>');
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    z-index: 100;
+    padding: 4vh 16px;
+  }
+  #paperOverlay.show { display: flex; }
+  #paper {
+    background: var(--paper);
+    background-image: linear-gradient(105deg, rgba(120,90,40,0.10), rgba(0,0,0,0) 30%, rgba(0,0,0,0) 70%, rgba(120,90,40,0.14)),
+                      radial-gradient(ellipse at 30% 10%, rgba(255,250,230,0.5), rgba(0,0,0,0) 60%);
+    color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif;
+    width: 840px;
+    max-width: 94vw;
+    padding: 34px 44px 30px;
+    box-shadow: 0 12px 50px rgba(0,0,0,0.7), 0 0 0 1px rgba(0,0,0,0.4);
+    margin-bottom: 6vh;
+  }
+  #paper .masthead {
+    text-align: center;
+    border-bottom: 3.5px double var(--ink);
+    padding-bottom: 8px;
+  }
+  #paper .masthead .over { display: flex; justify-content: space-between; font-size: 11px; font-style: italic; letter-spacing: 0.5px; border-bottom: 1px solid var(--ink); padding-bottom: 3px; margin-bottom: 6px; }
+  #paper .masthead h1 {
+    font-size: 46px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    font-variant: small-caps;
+    line-height: 1;
+  }
+  #paper .masthead .under { display: flex; justify-content: space-between; font-size: 12px; border-top: 1px solid var(--ink); margin-top: 7px; padding-top: 4px; letter-spacing: 1px; }
+  #paper .headline {
+    text-align: center;
+    font-size: 34px;
+    font-weight: 900;
+    line-height: 1.08;
+    margin: 20px 30px 6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  #paper .subhead { text-align: center; font-style: italic; font-size: 16px; margin: 0 60px 16px; line-height: 1.35; }
+  #paper .rule { border: none; border-top: 1px solid var(--ink); margin: 12px 0; }
+  #paper .cols {
+    column-count: 2;
+    column-gap: 30px;
+    column-rule: 1px solid rgba(28,22,14,0.45);
+    text-align: justify;
+    font-size: 13.5px;
+    line-height: 1.45;
+    hyphens: auto;
+  }
+  #paper .cols p { margin-bottom: 9px; text-indent: 1.4em; }
+  #paper .cols p.lead { text-indent: 0; }
+  #paper .cols p.lead::first-letter {
+    font-size: 42px;
+    font-weight: 900;
+    float: left;
+    line-height: 0.85;
+    padding: 3px 6px 0 0;
+  }
+  #paper .sect { break-inside: avoid; }
+  #paper h4.colhead {
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    text-align: center;
+    border-top: 3px double var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 4px 0;
+    margin: 8px 0;
+    break-inside: avoid;
+    font-weight: 900;
+  }
+  #paper table.ledger { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 4px 0 10px; break-inside: avoid; }
+  #paper table.ledger td, #paper table.ledger th { padding: 2.5px 4px; }
+  #paper table.ledger th { border-bottom: 1px solid var(--ink); font-variant: small-caps; letter-spacing: 1px; text-align: left; font-size: 12px; }
+  #paper table.ledger td.r, #paper table.ledger th.r { text-align: right; }
+  #paper table.ledger tr.total td { border-top: 1px solid var(--ink); font-weight: bold; }
+  #paper .up { color: #205a20; font-weight: bold; }
+  #paper .down { color: #7a1a10; font-weight: bold; }
+  #paper .notice {
+    border: 2px solid var(--ink);
+    padding: 8px 12px;
+    margin: 8px 0;
+    text-align: center;
+    break-inside: avoid;
+    background: var(--paper2);
+  }
+  #paper .notice .n-title { font-weight: 900; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; margin-bottom: 3px; }
+  #paper .notice .n-body { font-size: 12px; font-style: italic; line-height: 1.35; }
+  #paper .advert {
+    border: 1px solid var(--ink);
+    padding: 7px 10px;
+    margin: 8px 0;
+    text-align: center;
+    font-size: 12px;
+    break-inside: avoid;
+  }
+  #paper .advert b { text-transform: uppercase; letter-spacing: 1px; }
+  #paper .paper-actions { text-align: center; margin-top: 22px; border-top: 3.5px double var(--ink); padding-top: 16px; }
+  .paper-btn {
+    font-family: Georgia, serif;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: var(--paper);
+    color: var(--ink);
+    border: 2.5px solid var(--ink);
+    padding: 10px 34px;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .paper-btn:hover { background: var(--ink); color: var(--paper); }
+  .paper-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+</style>
+</head>
+<body>
+  <div id="topbar">
+    <span class="brand">SØLVDALEN MINING CO.</span>
+    <div class="stat">Day <b id="dayLabel">1</b> — <span id="dateLabel">Monday, 14 June 1926</span></div>
+    <div class="stat">Funds <b id="moneyLabel">0 kr</b></div>
+    <div class="stat">🕐 <b id="clockLabel">--:--</b></div>
+    <div class="stat" id="phaseLabel">Planning</div>
+    <div class="spacer"></div>
+    <div id="speedControls" style="display:none; gap:4px;">
+      <button class="btn speed-btn" data-speed="1">1x</button>
+      <button class="btn speed-btn" data-speed="2">2x</button>
+      <button class="btn speed-btn" data-speed="4">4x</button>
+      <button class="btn speed-btn" data-speed="8">8x</button>
+      <button class="btn" id="endShiftBtn">End shift</button>
+    </div>
+    <button class="btn primary" id="startShiftBtn">▶ Start shift</button>
+  </div>
+  <div id="toolbar">
+    <button class="btn tool-btn active" data-tool="pan" title="Drag to move the view (1)">✋ Pan</button>
+    <button class="btn tool-btn" data-tool="plan" title="Mark blocks for digging (2)">⛏ Dig plan</button>
+    <button class="btn tool-btn" data-tool="erase" title="Remove plans / structures (3)">✖ Erase</button>
+    <div class="tb-sep"></div>
+    <span style="color:var(--dim); font-size:11px; letter-spacing:1px;">BUILD:</span>
+    <button class="btn tool-btn" data-tool="ladder" title="Workers climb ladders out of shafts (4)">🪜 Ladder <span id="ladderCost"></span></button>
+    <button class="btn tool-btn" data-tool="lamp" title="Light speeds mining and prevents accidents (5)">💡 Lamp <span id="lampCost"></span></button>
+    <button class="btn" id="upgradesBtn">⚒ Upgrades</button>
+    <div class="tb-sep"></div>
+    <div class="wage-ctl">
+      <span style="color:var(--dim); font-size:11px; letter-spacing:1px;">WAGE:</span>
+      <input type="range" id="wageSlider" min="5" max="30" step="1" value="12">
+      <b id="wageValue">12 kr/h</b>
+      <span class="exp" id="wageHint">—</span>
+    </div>
+    <div class="spacer" style="flex:1"></div>
+    <button class="btn" id="warehouseBtn">📦 Warehouse <b id="warehouseValue"></b></button>
+    <button class="btn" id="crewBtn">👷 Crew</button>
+
+    <div class="panel-drop" id="warehousePanel">
+      <h3>Warehouse — today's prices
+        <button class="btn" id="sellAllBtn" style="float:right; font-size:11px; padding:2px 8px;">Sell all</button></h3>
+      <div id="storageList"><span style="color:var(--dim)">Empty</span></div>
+    </div>
+    <div class="panel-drop" id="crewPanel">
+      <h3>Town workforce</h3>
+      <div id="roster"></div>
+    </div>
+    <div class="panel-drop" id="upgradesPanel">
+      <h3>Company upgrades</h3>
+      <div id="upgradesList"></div>
+    </div>
+  </div>
+  <div id="main">
+    <div id="canvasWrap">
+      <canvas id="gameCanvas"></canvas>
+      <div id="toast"></div>
+    </div>
+  </div>
+  <div id="paperOverlay">
+    <div id="paper"></div>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/workers.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

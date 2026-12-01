@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nordavind — Skreifiske in Vestfjorden</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <canvas id="gl" aria-label="Animated sea and coastline"></canvas>
+    <canvas
+      id="ov"
+      aria-label="Nordavind, a Norwegian fishing boat, and weather effects"
+    ></canvas>
+    <header class="topbar">
+      <div>
+        <div class="brand">
+          <span class="sr-only">NORDAVIND</span
+          ><svg
+            class="pixel-heading"
+            width="153"
+            height="21"
+            viewBox="0 0 51 7"
+            aria-hidden="true"
+          >
+            <path
+              d="M0 0h1v1h-1zM4 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM4 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM6 3h1v1h-1zM10 3h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM12 1h1v1h-1zM16 1h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM12 6h1v1h-1zM16 6h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM18 1h1v1h-1zM22 1h1v1h-1zM18 2h1v1h-1zM22 2h1v1h-1zM18 3h1v1h-1zM22 3h1v1h-1zM18 4h1v1h-1zM22 4h1v1h-1zM18 5h1v1h-1zM22 5h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM24 1h1v1h-1zM28 1h1v1h-1zM24 2h1v1h-1zM28 2h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM27 3h1v1h-1zM28 3h1v1h-1zM24 4h1v1h-1zM28 4h1v1h-1zM24 5h1v1h-1zM28 5h1v1h-1zM24 6h1v1h-1zM28 6h1v1h-1zM30 0h1v1h-1zM34 0h1v1h-1zM30 1h1v1h-1zM34 1h1v1h-1zM30 2h1v1h-1zM34 2h1v1h-1zM30 3h1v1h-1zM34 3h1v1h-1zM30 4h1v1h-1zM34 4h1v1h-1zM31 5h1v1h-1zM33 5h1v1h-1zM32 6h1v1h-1zM36 0h1v1h-1zM37 0h1v1h-1zM38 0h1v1h-1zM37 1h1v1h-1zM37 2h1v1h-1zM37 3h1v1h-1zM37 4h1v1h-1zM37 5h1v1h-1zM36 6h1v1h-1zM37 6h1v1h-1zM38 6h1v1h-1zM40 0h1v1h-1zM44 0h1v1h-1zM40 1h1v1h-1zM41 1h1v1h-1zM44 1h1v1h-1zM40 2h1v1h-1zM42 2h1v1h-1zM44 2h1v1h-1zM40 3h1v1h-1zM43 3h1v1h-1zM44 3h1v1h-1zM40 4h1v1h-1zM44 4h1v1h-1zM40 5h1v1h-1zM44 5h1v1h-1zM40 6h1v1h-1zM44 6h1v1h-1zM46 0h1v1h-1zM47 0h1v1h-1zM48 0h1v1h-1zM49 0h1v1h-1zM46 1h1v1h-1zM50 1h1v1h-1zM46 2h1v1h-1zM50 2h1v1h-1zM46 3h1v1h-1zM50 3h1v1h-1zM46 4h1v1h-1zM50 4h1v1h-1zM46 5h1v1h-1zM50 5h1v1h-1zM46 6h1v1h-1zM47 6h1v1h-1zM48 6h1v1h-1zM49 6h1v1h-1z"
+              fill="currentColor"
+            />
+          </svg>
+        </div>
+        <div class="brandnote">VESTFJORDEN · SKREIFISKE</div>
+      </div>
+      <div class="top-actions">
+        <div class="clock">
+          <div id="calendar">DAY 1 · 16:00</div>
+          <div id="dayphase">Afternoon</div>
+        </div>
+        <button id="buoySound" aria-pressed="false">Sound off</button
+        ><button id="pause" aria-pressed="false">Pause [P]</button
+        ><button
+          id="settings"
+          aria-label="Dev tools"
+          aria-expanded="false"
+          aria-controls="tools"
+        >
+          Dev
+        </button>
+      </div>
+    </header>
+    <dialog id="chartPanel" class="panel" aria-label="Navigation chart">
+      <div class="panel-heading">
+        <div>
+          <small id="chartEyebrow">LOFOTFISKET · FARVANN OG FISKEGRUNNER</small>
+          <h2>Vestfjorden</h2>
+        </div>
+        <button id="closeChart" aria-label="Close navigation chart">×</button>
+      </div>
+      <p class="chart-help" id="chartHelp">
+        Ballstad er hjemmehavn. Velg et merke for vær, rykter og kurs.
+      </p>
+      <div class="chart-table">
+        <svg
+          id="chart"
+          viewBox="0 0 900 570"
+          role="group"
+          aria-label="Fishing chart of Vestfjorden"
+        >
+          <g id="chartArt"></g>
+          <polyline id="activeCourse" />
+          <polyline id="previewCourse" />
+          <g id="chartLines"></g>
+          <g id="chartNodes"></g>
+          <circle id="mapBoatHalo" r="11" fill="#a84a3025" />
+          <circle
+            id="mapBoat"
+            r="4"
+            fill="#a13e26"
+            stroke="#f3dfab"
+            stroke-width="1.5"
+          />
+        </svg>
+        <section id="coursePopup" hidden aria-label="Passage preview">
+          <div class="panel-heading">
+            <div>
+              <small id="courseKind"></small>
+              <h3 id="courseName"></h3>
+            </div>
+            <button id="dismissCourse" aria-label="Dismiss passage preview">
+              ×
+            </button>
+          </div>
+          <section class="passage-block">
+            <h4 id="sailingTitle">SEILAS</h4>
+            <dl id="sailingData" class="passage-data"></dl>
+            <p id="planNote" class="plan-note"></p>
+            <p id="planWarning" role="status" hidden></p>
+          </section>
+          <section class="passage-block">
+            <h4 id="forecastTitle">VÆR LANGS LEIA</h4>
+            <dl id="weatherData" class="passage-data weather-data"></dl>
+            <p id="forecastNote" class="plan-note"></p>
+          </section>
+          <section class="passage-block voice-block">
+            <h4 id="voiceTitle">KAIPRAT</h4>
+            <blockquote id="courseQuote"></blockquote>
+            <small id="quoteSpeaker"></small>
+          </section>
+          <button id="confirmCourse" class="primary">Confirm course</button>
+        </section>
+      </div>
+      <footer class="chart-footer">
+        <span id="chartLegend">⚓ Havn · ◇ Fiskegrunn · × Utsatt farvann</span
+        ><span id="chartDisclaimer">Spillkart · ikke til navigasjon</span>
+      </footer>
+      <p id="routeDetail"></p>
+      <div class="chart-source">
+        <a
+          href="https://www.kartverket.no/api-og-data/kartgrunnlag-fastlands-norge"
+          target="_blank"
+          rel="noopener"
+          >© Kartverket · N250</a
+        >
+        ·
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noopener"
+          >CC BY 4.0</a
+        >
+        · <span id="sourceNote">Forenklet kystlinje og terreng</span>
+      </div>
+    </dialog>
+    <dialog id="introDialog" aria-labelledby="introTitle">
+      <div class="intro-sheet">
+        <span class="intro-overline">LOFOTFISKET · VESTFJORDEN</span>
+        <h1 id="introTitle">Nordavind</h1>
+        <div class="intro-rule">✦</div>
+        <div id="introText"></div>
+        <button id="acceptKeys">TA IMOT NØKLENE →</button
+        ><small id="introFoot">BALLSTAD · SEN VINTER</small>
+      </div>
+    </dialog>
+    <section id="helm" aria-label="Nordavind ship dashboard">
+      <div class="dashboard-ribbon">
+        <div class="ribbon-status">
+          <b id="location">Ballstad</b><span id="status">Moored</span>
+        </div>
+        <div class="ribbon-guidance">
+          <strong id="seamanship"></strong><span id="handlingHint"></span>
+        </div>
+        <div class="times">
+          <button data-rate="1" class="active">1×</button
+          ><button data-rate="4">4×</button><button data-rate="12">12×</button>
+        </div>
+      </div>
+      <nav id="dashboardTabs" aria-label="Ship sections">
+        <button data-section="handlingPanel" aria-pressed="true">Helm</button
+        ><button data-section="coursePanel" aria-pressed="false">Course</button
+        ><button data-section="storagePanel" aria-pressed="false">Hold</button
+        ><button data-section="fishingPanel" aria-pressed="false">
+          Fishing</button
+        ><button data-section="conditionPanel" aria-pressed="false">
+          Crew / ship
+        </button>
+      </nav>
+      <div class="dashboard-grid">
+        <section
+          id="handlingPanel"
+          class="rpg-panel selected"
+          aria-labelledby="handlingTitle"
+        >
+          <h2 id="handlingTitle">
+            <span class="sr-only">HANDLING</span
+            ><svg
+              class="pixel-heading"
+              width="90"
+              height="14"
+              viewBox="0 0 45 7"
+              aria-hidden="true"
+            >
+              <path
+                d="M0 0h1v1h-1zM4 0h1v1h-1zM0 1h1v1h-1zM4 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM6 6h1v1h-1zM10 6h1v1h-1zM12 0h1v1h-1zM16 0h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM16 1h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM12 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM12 5h1v1h-1zM16 5h1v1h-1zM12 6h1v1h-1zM16 6h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM18 1h1v1h-1zM22 1h1v1h-1zM18 2h1v1h-1zM22 2h1v1h-1zM18 3h1v1h-1zM22 3h1v1h-1zM18 4h1v1h-1zM22 4h1v1h-1zM18 5h1v1h-1zM22 5h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM24 0h1v1h-1zM24 1h1v1h-1zM24 2h1v1h-1zM24 3h1v1h-1zM24 4h1v1h-1zM24 5h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM30 0h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM31 1h1v1h-1zM31 2h1v1h-1zM31 3h1v1h-1zM31 4h1v1h-1zM31 5h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM34 0h1v1h-1zM38 0h1v1h-1zM34 1h1v1h-1zM35 1h1v1h-1zM38 1h1v1h-1zM34 2h1v1h-1zM36 2h1v1h-1zM38 2h1v1h-1zM34 3h1v1h-1zM37 3h1v1h-1zM38 3h1v1h-1zM34 4h1v1h-1zM38 4h1v1h-1zM34 5h1v1h-1zM38 5h1v1h-1zM34 6h1v1h-1zM38 6h1v1h-1zM41 0h1v1h-1zM42 0h1v1h-1zM43 0h1v1h-1zM44 0h1v1h-1zM40 1h1v1h-1zM40 2h1v1h-1zM40 3h1v1h-1zM42 3h1v1h-1zM43 3h1v1h-1zM44 3h1v1h-1zM40 4h1v1h-1zM44 4h1v1h-1zM40 5h1v1h-1zM44 5h1v1h-1zM41 6h1v1h-1zM42 6h1v1h-1zM43 6h1v1h-1zM44 6h1v1h-1z"
+                fill="currentColor"
+              />
+            </svg>
+          </h2>
+          <div class="handling-instruments">
+            <div class="engine-lever">
+              <button id="throttleUp" aria-label="Increase throttle">▲</button>
+              <div
+                id="throttle"
+                role="slider"
+                tabindex="0"
+                aria-label="Throttle"
+                aria-orientation="vertical"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              >
+                <div class="throttle-track"></div>
+                <div id="throttleKnob"></div>
+              </div>
+              <button id="throttleDown" aria-label="Decrease throttle">
+                ▼
+              </button>
+            </div>
+            <div class="engine-readouts">
+              <div class="engine-order">
+                <span class="small-label">ENGINE ORDER</span
+                ><strong id="throttleValue">IDLE</strong
+                ><span class="small-label" id="leverRange">STOP / AHEAD</span
+                ><button id="stop">Idle [Space]</button>
+              </div>
+              <div class="instrument-row">
+                <span>Speed</span
+                ><strong><span id="speed">0.0</span> <small>kn</small></strong>
+              </div>
+              <div class="instrument-row">
+                <span>Fuel tank</span
+                ><strong id="fuelGauge">180 / 180 L</strong>
+              </div>
+              <div class="instrument-row">
+                <span>Consumption</span><strong id="fuelBurn">0.0 L/h</strong>
+              </div>
+              <div
+                class="instrument-row"
+                title="Estimated load from throttle and sea conditions. Engine wear is not simulated yet."
+              >
+                <span>Engine stress <small>est.</small></span
+                ><strong id="engineStress">Idle</strong>
+              </div>
+            </div>
+            <div class="fuel-column">
+              <span aria-hidden="true">F</span>
+              <div
+                id="fuelTank"
+                class="fuel-tank"
+                role="meter"
+                aria-label="Fuel tank"
+                aria-valuemin="0"
+                aria-valuemax="180"
+                aria-valuenow="180"
+              >
+                <i></i>
+              </div>
+              <span aria-hidden="true">E</span>
+            </div>
+          </div>
+        </section>
+        <section
+          id="coursePanel"
+          class="rpg-panel"
+          aria-labelledby="courseTitle"
+        >
+          <h2 id="courseTitle">
+            <span class="sr-only">COURSE</span
+            ><svg
+              class="pixel-heading"
+              width="70"
+              height="14"
+              viewBox="0 0 35 7"
+              aria-hidden="true"
+            >
+              <path
+                d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM6 3h1v1h-1zM10 3h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM12 0h1v1h-1zM16 0h1v1h-1zM12 1h1v1h-1zM16 1h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM12 3h1v1h-1zM16 3h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM12 5h1v1h-1zM16 5h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM18 1h1v1h-1zM22 1h1v1h-1zM18 2h1v1h-1zM22 2h1v1h-1zM18 3h1v1h-1zM19 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM18 5h1v1h-1zM21 5h1v1h-1zM18 6h1v1h-1zM22 6h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM24 1h1v1h-1zM24 2h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM27 3h1v1h-1zM28 4h1v1h-1zM28 5h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM30 0h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM33 0h1v1h-1zM34 0h1v1h-1zM30 1h1v1h-1zM30 2h1v1h-1zM30 3h1v1h-1zM31 3h1v1h-1zM32 3h1v1h-1zM33 3h1v1h-1zM30 4h1v1h-1zM30 5h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM33 6h1v1h-1zM34 6h1v1h-1z"
+                fill="currentColor"
+              />
+            </svg>
+          </h2>
+          <div class="course-order">
+            <span class="small-label" id="courseLabel">MOORED AT</span
+            ><strong id="courseDestination">Ballstad</strong>
+          </div>
+          <div class="navigation-instruments">
+            <div
+              class="compass"
+              role="img"
+              id="compass"
+              aria-label="Compass, no course set"
+            >
+              <svg
+                viewBox="0 0 72 72"
+                aria-hidden="true"
+                shape-rendering="crispEdges"
+              >
+                <path
+                  d="M23 9H49L63 23V49L49 63H23L9 49V23Z"
+                  fill="#0b1014"
+                  stroke="#82795d"
+                  stroke-width="2"
+                />
+                <path
+                  d="M36 13V19M36 53V59M13 36H19M53 36H59"
+                  stroke="#bcac81"
+                />
+                <text x="36" y="7" text-anchor="middle">N</text>
+                <text x="36" y="71" text-anchor="middle">S</text>
+                <text x="4" y="39" text-anchor="middle">W</text>
+                <text x="68" y="39" text-anchor="middle">E</text>
+                <g id="compassNeedle">
+                  <path d="M36 20L42 41L36 37L30 41Z" fill="#dac18c" />
+                  <path d="M36 37L39 40L36 52L33 40Z" fill="#895b43" />
+                </g>
+                <rect x="34" y="34" width="4" height="4" fill="#ece0b2" /></svg
+              ><span id="courseBearing">—</span>
+            </div>
+            <button
+              id="chartToggle"
+              class="mini-map"
+              aria-label="Expand navigation chart"
+              aria-expanded="false"
+              aria-controls="chartPanel"
+            >
+              <svg
+                id="miniMap"
+                viewBox="340 244 130 84"
+                preserveAspectRatio="xMidYMid slice"
+                aria-hidden="true"
+              >
+                <g id="miniArt"></g>
+                <polyline
+                  id="miniCourse"
+                  fill="none"
+                  stroke="#a43c25"
+                  stroke-width="2"
+                />
+                <circle
+                  id="miniBoat"
+                  cx="405"
+                  cy="286"
+                  r="4"
+                  fill="#942e20"
+                  stroke="#f4e2bc"
+                  stroke-width="1.5"
+                /></svg
+              ><span>LOCAL VIEW · CHART [M]</span>
+            </button>
+          </div>
+          <div class="course-action-area">
+            <div id="courseDistanceMini" class="course-distance">
+              Choose a course on the chart.
+            </div>
+            <div
+              id="approachGauge"
+              hidden
+              aria-label="Position relative to marker"
+            >
+              <span id="approachBoat"></span>
+            </div>
+            <button
+              id="contextAction"
+              aria-keyshortcuts="E Enter"
+              hidden
+              disabled
+            >
+              Take station
+            </button>
+          </div>
+        </section>
+        <section
+          id="storagePanel"
+          class="rpg-panel"
+          aria-labelledby="storageTitle"
+        >
+          <h2 id="storageTitle">
+            <span class="sr-only">STORAGE</span
+            ><svg
+              class="pixel-heading"
+              width="82"
+              height="14"
+              viewBox="0 0 41 7"
+              aria-hidden="true"
+            >
+              <path
+                d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM0 1h1v1h-1zM0 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM8 1h1v1h-1zM8 2h1v1h-1zM8 3h1v1h-1zM8 4h1v1h-1zM8 5h1v1h-1zM8 6h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM12 1h1v1h-1zM16 1h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM12 3h1v1h-1zM16 3h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM12 5h1v1h-1zM16 5h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM18 1h1v1h-1zM22 1h1v1h-1zM18 2h1v1h-1zM22 2h1v1h-1zM18 3h1v1h-1zM19 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM18 5h1v1h-1zM21 5h1v1h-1zM18 6h1v1h-1zM22 6h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM24 1h1v1h-1zM28 1h1v1h-1zM24 2h1v1h-1zM28 2h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM27 3h1v1h-1zM28 3h1v1h-1zM24 4h1v1h-1zM28 4h1v1h-1zM24 5h1v1h-1zM28 5h1v1h-1zM24 6h1v1h-1zM28 6h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM33 0h1v1h-1zM34 0h1v1h-1zM30 1h1v1h-1zM30 2h1v1h-1zM30 3h1v1h-1zM32 3h1v1h-1zM33 3h1v1h-1zM34 3h1v1h-1zM30 4h1v1h-1zM34 4h1v1h-1zM30 5h1v1h-1zM34 5h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM33 6h1v1h-1zM34 6h1v1h-1zM36 0h1v1h-1zM37 0h1v1h-1zM38 0h1v1h-1zM39 0h1v1h-1zM40 0h1v1h-1zM36 1h1v1h-1zM36 2h1v1h-1zM36 3h1v1h-1zM37 3h1v1h-1zM38 3h1v1h-1zM39 3h1v1h-1zM36 4h1v1h-1zM36 5h1v1h-1zM36 6h1v1h-1zM37 6h1v1h-1zM38 6h1v1h-1zM39 6h1v1h-1zM40 6h1v1h-1z"
+                fill="currentColor"
+              />
+            </svg>
+          </h2>
+          <div class="instrument-row storage-summary">
+            <span>Catch aboard</span><strong id="holdWeight">0 / 240 kg</strong>
+          </div>
+          <div id="holdGrid" aria-label="Fish hold capacity"></div>
+          <div class="hold-legend">
+            <span>● Common</span><span>◆ Uncommon</span><span>✦ Rare</span>
+          </div>
+          <div
+            class="instrument-row temperature-row"
+            title="Cooling-status estimate, not a refrigeration simulation."
+          >
+            <span>Temperature <small>est.</small></span
+            ><strong id="holdTemperature">2°C</strong>
+          </div>
+          <p id="holdValue">Hold empty</p>
+          <button id="sellCatch">Land catch</button>
+        </section>
+        <section
+          id="fishingPanel"
+          class="rpg-panel"
+          aria-labelledby="fishingTitle"
+        >
+          <h2 id="fishingTitle">
+            <span class="sr-only">FISHING</span
+            ><svg
+              class="pixel-heading"
+              width="74"
+              height="14"
+              viewBox="0 0 37 7"
+              aria-hidden="true"
+            >
+              <path
+                d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM7 1h1v1h-1zM7 2h1v1h-1zM7 3h1v1h-1zM7 4h1v1h-1zM7 5h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM10 1h1v1h-1zM10 2h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM14 4h1v1h-1zM14 5h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM16 0h1v1h-1zM20 0h1v1h-1zM16 1h1v1h-1zM20 1h1v1h-1zM16 2h1v1h-1zM20 2h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM19 3h1v1h-1zM20 3h1v1h-1zM16 4h1v1h-1zM20 4h1v1h-1zM16 5h1v1h-1zM20 5h1v1h-1zM16 6h1v1h-1zM20 6h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM23 1h1v1h-1zM23 2h1v1h-1zM23 3h1v1h-1zM23 4h1v1h-1zM23 5h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM26 0h1v1h-1zM30 0h1v1h-1zM26 1h1v1h-1zM27 1h1v1h-1zM30 1h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM30 2h1v1h-1zM26 3h1v1h-1zM29 3h1v1h-1zM30 3h1v1h-1zM26 4h1v1h-1zM30 4h1v1h-1zM26 5h1v1h-1zM30 5h1v1h-1zM26 6h1v1h-1zM30 6h1v1h-1zM33 0h1v1h-1zM34 0h1v1h-1zM35 0h1v1h-1zM36 0h1v1h-1zM32 1h1v1h-1zM32 2h1v1h-1zM32 3h1v1h-1zM34 3h1v1h-1zM35 3h1v1h-1zM36 3h1v1h-1zM32 4h1v1h-1zM36 4h1v1h-1zM32 5h1v1h-1zM36 5h1v1h-1zM33 6h1v1h-1zM34 6h1v1h-1zM35 6h1v1h-1zM36 6h1v1h-1z"
+                fill="currentColor"
+              />
+            </svg>
+          </h2>
+          <div id="lineCards"></div>
+          <p id="lineInfo"></p>
+          <progress
+            id="fishingProgress"
+            max="1"
+            value="0"
+            hidden
+            aria-label="Crew work progress"
+          ></progress>
+          <div class="fishing-actions">
+            <button id="lineAction" class="primary">Set line · 15m</button
+            ><button id="waitHour">Wait 1h</button>
+          </div>
+        </section>
+        <section
+          id="conditionPanel"
+          class="rpg-panel"
+          aria-labelledby="conditionTitle"
+          title="Nordavind — vessel and crew"
+        >
+          <h2 id="conditionTitle">
+            <span class="sr-only">SHIP &amp; CREW</span
+            ><svg
+              class="pixel-heading"
+              width="118"
+              height="14"
+              viewBox="0 0 59 7"
+              aria-hidden="true"
+            >
+              <path
+                d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM0 1h1v1h-1zM0 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM6 0h1v1h-1zM10 0h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM6 6h1v1h-1zM10 6h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM13 1h1v1h-1zM13 2h1v1h-1zM13 3h1v1h-1zM13 4h1v1h-1zM13 5h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM16 1h1v1h-1zM20 1h1v1h-1zM16 2h1v1h-1zM20 2h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM19 3h1v1h-1zM16 4h1v1h-1zM16 5h1v1h-1zM16 6h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM26 1h1v1h-1zM29 1h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM27 3h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM30 4h1v1h-1zM26 5h1v1h-1zM29 5h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM37 0h1v1h-1zM38 0h1v1h-1zM39 0h1v1h-1zM40 0h1v1h-1zM36 1h1v1h-1zM36 2h1v1h-1zM36 3h1v1h-1zM36 4h1v1h-1zM36 5h1v1h-1zM37 6h1v1h-1zM38 6h1v1h-1zM39 6h1v1h-1zM40 6h1v1h-1zM42 0h1v1h-1zM43 0h1v1h-1zM44 0h1v1h-1zM45 0h1v1h-1zM42 1h1v1h-1zM46 1h1v1h-1zM42 2h1v1h-1zM46 2h1v1h-1zM42 3h1v1h-1zM43 3h1v1h-1zM44 3h1v1h-1zM45 3h1v1h-1zM42 4h1v1h-1zM44 4h1v1h-1zM42 5h1v1h-1zM45 5h1v1h-1zM42 6h1v1h-1zM46 6h1v1h-1zM48 0h1v1h-1zM49 0h1v1h-1zM50 0h1v1h-1zM51 0h1v1h-1zM52 0h1v1h-1zM48 1h1v1h-1zM48 2h1v1h-1zM48 3h1v1h-1zM49 3h1v1h-1zM50 3h1v1h-1zM51 3h1v1h-1zM48 4h1v1h-1zM48 5h1v1h-1zM48 6h1v1h-1zM49 6h1v1h-1zM50 6h1v1h-1zM51 6h1v1h-1zM52 6h1v1h-1zM54 0h1v1h-1zM58 0h1v1h-1zM54 1h1v1h-1zM58 1h1v1h-1zM54 2h1v1h-1zM58 2h1v1h-1zM54 3h1v1h-1zM56 3h1v1h-1zM58 3h1v1h-1zM54 4h1v1h-1zM56 4h1v1h-1zM58 4h1v1h-1zM54 5h1v1h-1zM56 5h1v1h-1zM58 5h1v1h-1zM55 6h1v1h-1zM57 6h1v1h-1z"
+                fill="currentColor"
+              />
+            </svg>
+          </h2>
+          <div class="condition-stat">
+            <div><span>Hull</span><strong id="hullGauge">100%</strong></div>
+            <div
+              class="segment-bar"
+              id="hullBar"
+              role="meter"
+              aria-label="Hull condition"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <i></i>
+            </div>
+          </div>
+          <div
+            class="condition-stat"
+            title="Engine condition is held at 100% for now. Wear is not simulated."
+          >
+            <div><span>Engine</span><strong id="engineGauge">100%</strong></div>
+            <div
+              class="segment-bar"
+              id="engineBar"
+              role="meter"
+              aria-label="Engine condition, wear not simulated"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="100"
+            >
+              <i></i>
+            </div>
+          </div>
+          <div class="condition-stat">
+            <div>
+              <span>Crew health</span><strong id="crewGauge">100%</strong>
+            </div>
+            <div
+              class="segment-bar"
+              id="crewBar"
+              role="meter"
+              aria-label="Crew health"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <i></i>
+            </div>
+          </div>
+          <div class="condition-stat">
+            <div>
+              <span>Provisions</span><strong id="supplyGauge">4.0 days</strong>
+            </div>
+            <div
+              class="segment-bar"
+              id="supplyBar"
+              role="meter"
+              aria-label="Provisions remaining"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <i></i>
+            </div>
+          </div>
+          <button
+            id="harbourToggle"
+            aria-controls="harbourPanel"
+            aria-expanded="false"
+          >
+            Harbour / Ledger
+          </button>
+        </section>
+      </div>
+      <div class="dashboard-footer">
+        <span id="conditions"></span
+        ><span id="resourceWarning" role="status"></span
+        ><span>Cash <b id="cash">0 kr</b></span
+        ><span id="timeNote"></span>
+      </div>
+    </section>
+
+    <aside
+      id="harbourPanel"
+      class="panel"
+      hidden
+      aria-label="Harbour and ledger"
+    >
+      <h3 id="harbourLocation">Nordavind / Ballstad</h3>
+      <div class="account-row">
+        <span>Cash available</span><strong id="accountCash"></strong>
+      </div>
+      <div class="account-row debt">
+        <span>Outstanding loan</span><strong id="accountDebt"></strong>
+      </div>
+      <p class="ledger-note">
+        During Lofotfisket, Nordavind earns her keep one landing at a time. The
+        fiskemottak buys your catch. Cash covers the bills; shortfalls add to
+        your debt. Bring the crew home.
+      </p>
+      <p id="harbourAdvice"></p>
+      <div class="service">
+        <button id="service-fuel"></button><small id="credit-fuel"></small>
+      </div>
+      <div class="service">
+        <button id="service-supplies"></button
+        ><small id="credit-supplies"></small>
+      </div>
+      <div class="service">
+        <button id="service-repair"></button><small id="credit-repair"></small>
+      </div>
+      <div class="service">
+        <button id="service-rest"></button><small id="credit-rest"></small>
+      </div>
+      <div class="service">
+        <button id="service-repay"></button><small id="credit-repay"></small>
+      </div>
+    </aside>
+    <aside id="tools" class="panel" hidden aria-label="Dev tools">
+      <div class="eyebrow">Dev tools</div>
+      <label for="language"
+        >Language
+        <select id="language">
+          <option value="nb">Norsk</option>
+          <option value="en">English</option>
+        </select></label
+      ><button id="replayIntro">Read opening</button>
+      <label
+        >Dither
+        <select id="mode">
+          <option value="0">Stable grain</option>
+          <option value="1">Static noise</option>
+          <option value="2">Bayer 8×8</option>
+          <option value="3">Animated grain</option>
+        </select></label
+      >
+      <p>
+        Live graphics tuning. Rain controls multiply the current weather
+        defaults. Reset restores the agreed graphics defaults. Changes last
+        until reload.
+      </p>
+      <div id="graphicsControls"></div>
+      <p id="renderResolution"></p>
+      <div class="graphics-actions">
+        <button id="copyGraphics">Copy settings</button
+        ><button id="resetGraphics">Reset graphics</button>
+      </div>
+      <p id="graphicsFeedback" aria-live="polite">
+        Copy your settings and paste them into our chat.
+      </p>
+      <details class="graphics-group">
+        <summary>Settings report</summary>
+        <textarea
+          id="graphicsReport"
+          readonly
+          aria-label="Current graphics settings"
+          spellcheck="false"
+        ></textarea>
+      </details>
+      <div class="eyebrow">Preview conditions</div>
+      <label for="skyWeather"
+        >Sky
+        <select id="skyWeather">
+          <option value="overcast">Overcast</option>
+          <option value="clear">Clear</option>
+        </select></label
+      >
+      <label
+        >Passage sea conditions <input id="autoSea" type="checkbox" checked
+      /></label>
+      <label
+        >Sea conditions
+        <select id="weather">
+          <option value="calm">1 · Light swell</option>
+          <option value="slight">2 · Slight sea</option>
+          <option value="rain">3 · Moderate sea</option>
+          <option value="rough">4 · Rough sea</option>
+          <option value="heavy">5 · Heavy sea</option>
+        </select></label
+      >
+      <div class="time-control">
+        <label for="timeOfDay"
+          >Time of day
+          <output id="previewTime" for="timeOfDay">16:00</output></label
+        >
+        <input
+          id="timeOfDay"
+          type="range"
+          min="0"
+          max="1439"
+          step="1"
+          value="960"
+          aria-label="Time of day"
+        />
+        <div class="time-presets">
+          <button data-hour="6.25">Sunrise</button
+          ><button data-hour="12">Noon</button
+          ><button data-hour="17.75">Sunset</button
+          ><button data-hour="0">Night</button>
+        </div>
+        <label>Hold time of day <input id="holdTime" type="checkbox" /></label>
+      </div>
+      <label>Sea foam <input id="foam" type="checkbox" checked /></label>
+      <label
+        >Fixed camera <input id="fixedCamera" type="checkbox" checked
+      /></label>
+      <label>Deck lights <input id="lights" type="checkbox" checked /></label>
+      <button id="previewBolt">Lightning flash</button>
+      <p>
+        Lighting previews leave fishing time unchanged. Uncheck “Hold time of
+        day” to return to voyage time. Clear skies suppress rain and lightning;
+        swell stays the same.
+      </p>
+      <div class="test-controls">
+        <div class="eyebrow">Voyage testing</div>
+        <p>
+          These change the live boat. Use offshore to test recovery. Lighting
+          preview must be unheld.
+        </p>
+        <label for="testFuel"
+          >Fuel / L <output id="testFuelValue" for="testFuel"></output
+          ><input
+            id="testFuel"
+            type="range"
+            min="0"
+            max="180"
+            step="1"
+            value="180" /></label
+        ><label for="testHull"
+          >Hull / % <output id="testHullValue" for="testHull"></output
+          ><input
+            id="testHull"
+            type="range"
+            min="1"
+            max="100"
+            step="1"
+            value="100" /></label
+        ><label for="testSupplies"
+          >Provisions / days
+          <output id="testSuppliesValue" for="testSupplies"></output
+          ><input
+            id="testSupplies"
+            type="range"
+            min="0"
+            max="4"
+            step=".25"
+            value="4"
+        /></label>
+      </div>
+    </aside>
+    <dialog id="recoveryDialog" aria-labelledby="recoveryTitle">
+      <div class="recovery-copy">
+        <div class="eyebrow">NORDAVIND / RESCUE &amp; RECOVERY</div>
+        <h2 id="recoveryTitle"></h2>
+        <p id="recoveryStory"></p>
+        <div id="recoveryDetails"></div>
+        <button id="recoveryReturn" class="primary" disabled>
+          Return to harbour
+        </button>
+      </div>
+    </dialog>
+    <div id="crewToast" hidden aria-live="polite"></div>
+    <div id="impactShade"></div>
+    <div id="pause-banner" hidden>PAUSED</div>
+    <dialog id="catchDialog" aria-labelledby="catchTitle">
+      <div class="eyebrow" id="catchEyebrow"></div>
+      <h2 id="catchTitle">What came up?</h2>
+      <p id="catchSummary"></p>
+      <div id="catchStage" aria-live="polite"></div>
+      <div id="catchRows"></div>
+      <div class="catch-total">
+        <span id="catchWeight"></span><span id="catchValue"></span>
+      </div>
+      <p id="catchNote"></p>
+    </dialog>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

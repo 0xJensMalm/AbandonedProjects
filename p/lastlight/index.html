@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Clearing</title>
+<link rel="stylesheet" href="src/ui/ui.css">
+<link rel="stylesheet" href="src/ui/expeditions.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="paint"></canvas>
+<canvas id="sky"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wobble" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3"/></filter></svg>
+<div id="strip" class="panel">
+  <div id="dial"></div>
+  <div class="speed" role="group" aria-label="Game speed"><button data-speed="0" data-ic="pause" title="Pause (Space)"></button><button data-speed="1" data-ic="play" title="Normal (1)"></button><button data-speed="2" data-ic="ff" title="Fast (2)"></button><button data-speed="3" data-ic="fff" title="Superfast (3)"></button></div>
+  <div id="inv"></div>
+</div>
+<div id="side"><button id="tasktag" hidden></button><div id="people"></div><div id="flags"></div></div>
+<div id="drop" class="panel" hidden></div>
+<div id="slips"></div>
+<div id="belt" class="panel">
+  <button id="build" data-ic="build" data-label="Build" data-key="B"></button>
+  <button id="workbtn" data-ic="work" data-label="Work" data-key="K"></button>
+  <button id="lens" data-ic="eye" data-label="Lens" data-key="P"></button>
+  <button id="notes" data-ic="book" data-label="Book" data-key="N"></button>
+  <button id="radiobtn" data-ic="radio" data-label="Radio" data-key="O"></button>
+  <span class="sep"></span>
+  <button id="trips" data-ic="map" data-label="Trips"></button>
+  <button id="morebtn" data-ic="more" data-label="More"></button>
+  <button id="devbtn" data-ic="gear" data-label="Dev" data-key="F2"></button>
+</div>
+<div id="lensmenu" class="panel" hidden></div>
+<div id="more" class="panel" hidden></div>
+<div id="tools" class="panel" hidden></div>
+<aside id="devbar" class="panel flat" aria-label="Dev tools" hidden></aside>
+<div id="ctx" hidden></div>
+<div id="iteminfo" class="panel" hidden></div>
+<div id="veil"><div class="vin"><p class="tag">Night</p><div id="veilclock">00:00</div><p class="vsub">Everyone is asleep. The night passes quickly unless something happens.</p><button class="act ghostbtn" data-wake>Wake him</button></div></div>
+<div id="bedtime" class="panel" hidden></div>
+<div id="journey" class="panel" role="dialog" aria-label="The first trip" hidden></div>
+<div id="wake" class="panel" hidden></div>
+<div id="report" class="panel flat" hidden></div>
+<div id="book" class="panel" hidden></div>
+<div id="radiopage" class="panel" role="dialog" aria-label="The radio" hidden></div>
+<div id="workpage" class="panel" hidden></div>
+<div id="talk" role="dialog" aria-live="polite" hidden></div>
+<div id="tradepage" class="panel" role="dialog" aria-label="Trade" hidden></div>
+<div id="intro" role="dialog" aria-label="Before" hidden></div>
+<div id="inspector" class="panel" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
