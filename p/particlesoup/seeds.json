@@ -1,0 +1,40 @@
+{
+  "Bipartite #2": {
+    "species": 4,
+    "world": {
+      "particleCount": 2000,
+      "timeScale": 0.8,
+      "friction": 0.2,
+      "forceRange": 70,
+      "repelDist": 20,
+      "wrap": true,
+      "longRange": 0.4
+    },
+    "matrix": [
+      [
+        0.2,
+        -0.8,
+        0.8,
+        -0.8
+      ],
+      [
+        -0.8,
+        0.2,
+        -0.8,
+        0.8
+      ],
+      [
+        0.8,
+        -0.8,
+        0.2,
+        -0.8
+      ],
+      [
+        -0.8,
+        0.8,
+        -0.8,
+        0.2
+      ]
+    ]
+  }
+}

@@ -131,6 +131,20 @@
     "note": ""
   },
   {
+    "slug": "particlesoup",
+    "title": "ParticleSoup",
+    "cat": "sim",
+    "date": "2026-05-09",
+    "blurb": "Particle Life on the GPU: up to eight species pull and push on each other through an editable matrix, in 2D or 3D, with ambient sound driven by the swarm. Needs a browser with WebGPU.",
+    "entry": "index.html",
+    "stack": ["WebGPU", "Web Audio"],
+    "files": 9,
+    "lines": 5591,
+    "note": "",
+    "fit": {"w": 1440, "h": 900, "mode": "fill"},
+    "keys": [["space", "pause"], ["W A S D", "pan"], ["R", "respawn particles"], ["F", "recentre camera"], ["← / →", "time scale"], ["↑ / ↓", "friction"]]
+  },
+  {
     "slug": "bio",
     "title": "BioSim",
     "repo": "Bio",
