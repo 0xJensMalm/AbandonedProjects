@@ -122,25 +122,35 @@ const toon=mat(TV,`varying vec3 vC,vN,vW;varying float vI;uniform vec3 uL,uSunC,
 void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float l=dot(n,uL),w=fwidth(l)+.01;l=smoothstep(.12-w,.12+w,l)*shade(vW+n*.12);
  vec3 c=vC*mix(uAmb,uSunC,l);float f=1.-exp(-distance(vW,cameraPosition)/uHaze);
  gl_FragColor=vec4(mix(c,uHor,f*.92),mix(mix(vI,.56,.85*smoothstep(260.,900.,distance(vW,cameraPosition))),.87,f*.85));}`);
-/* Hills and mountains: flat paint in three tones that follow the light, with haze at their feet. Their id sits next to the sky's, so they get a softer line than ships. */
-const landOf=()=>mat(TV.replace('vN=mat3(modelMatrix)*normal','vec3 s2=vec3(dot(modelMatrix[0],modelMatrix[0]),dot(modelMatrix[1],modelMatrix[1]),dot(modelMatrix[2],modelMatrix[2]));vN=mat3(modelMatrix)*(normal/s2)'),`varying vec3 vC,vN,vW;varying float vI;uniform vec3 uL,uSunC,uAmb,uHor,uTop,uSunD,uCs;uniform float uHaze,uSn,uSunV,uStorm;uniform vec3 uLo,uHi;${WGLSL.slice(WGLSL.indexOf('float h1'))}
-void main(){if(vW.y<-3.)discard;vec3 n=normalize(vN);float d=distance(vW,cameraPosition),nz=ns(vW.xz*.035+vW.y*.03),fine=ns(vec2(dot(vW.xz,normalize(vec2(-n.z,n.x)+1e-4))*.10,vW.y*.018));
- float l=dot(n,uL)+(nz-.5)*.16+(fine-.5)*.20*(1.-n.y),w=fwidth(l)*.8+.012;float tone=smoothstep(.16-w,.16+w,l)*.55+smoothstep(.52-w,.52+w,l)*.45;
- float hh=vW.y+(nz-.5)*46.+(fine-.5)*22.;float gr=smoothstep(-2.,2.,46.-hh)*smoothstep(.50,.56,n.y+(fine-.5)*.2);vec3 rock=mix(uHi,uLo,.18);vec3 c=mix(rock,uLo,gr);c=mix(c,uLo*vec3(.86,.94,.86),gr*step(.60,nz));
- float sn=step(vC.r*400.,hh+n.y*60.)*step(.42,n.y+(fine-.5)*.35)*uSn;c=mix(c,vec3(.86,.89,.93),sn);c=mix(c,rock*.82,1.-smoothstep(2.,5.,vW.y+(fine-.5)*3.));
- vec3 v=normalize(vW-cameraPosition);float az=pow(max(dot(normalize(v.xz),normalize(uSunD.xz)),0.),5.)*uSunV;
- vec3 sky=mix(uTop,uHor,.45),amb=mix(uAmb,sky,.30),air=mix(uHor*uTop,uTop,.45)*.86;air=mix(air,uHor*uSunC*.80,az*.40);air=mix(air,uCs*.80,uStorm*.60);c*=mix(amb*.86,uSunC*.88,tone);
- // cool air between here and there, thicker low down and in bad weather
- float f=1.-exp(-d/(uHaze*mix(.62,.80,uStorm)));f=min(f*.82+.16*exp(-max(vW.y,0.)/38.)*smoothstep(150.,900.,d),.80);
- gl_FragColor=vec4(mix(c,air,f),mix(.835+.006*sn,.872,f));}`,{uniforms:{uLo:{value:new THREE.Color()},uHi:{value:new THREE.Color()},uSn:{value:1}}});
-const startMat=landOf(),coastMat=landOf(),endMat=landOf();
+/* Hills and mountains: one flat tone in the light, one in the shade, pen lines in the gullies, and cooler, simpler colour with distance.
+   When the light goes they go with it, to near black at night. Their id sits next to the sky's, so they get a softer line than ships. */
+const landOf=()=>mat(TV.replace('vN=mat3(modelMatrix)*normal','vec3 s2=vec3(dot(modelMatrix[0],modelMatrix[0]),dot(modelMatrix[1],modelMatrix[1]),dot(modelMatrix[2],modelMatrix[2]));vN=mat3(modelMatrix)*(normal/s2)'),`varying vec3 vC,vN,vW;varying float vI;uniform vec3 uL,uSunC,uAmb,uHor,uTop,uSunD,uCs;uniform float uHaze,uSn,uFace,uSunV,uStorm,uNight;uniform vec3 uLo,uHi;${WGLSL.slice(WGLSL.indexOf('float h1'))}
+void main(){if(vW.y<-3.)discard;vec3 n=normalize(vN);float d=distance(vW,cameraPosition),rag=ns(vW.xz*.09+vW.y*.07)-.5;
+ // the light comes a little from the side, so there is always a lit plane and a shaded one
+ vec3 L=normalize(vec3(.80,.36,.40*uFace));float l=dot(n,L)+rag*.05,w=fwidth(l)*.7+.008,lit=smoothstep(.37-w,.37+w,l);
+ float far=1.-exp(-d/uHaze);
+ // grass at the foot, bare rock above, snow in the high places
+ float edge=26.+vC.b*60.+rag*10.-vC.g*14.,fw=fwidth(vW.y-edge)*.8+.3,rock=smoothstep(-fw,fw,vW.y-edge);
+ vec3 stone=uHi*vec3(.78,.78,.86),grass=uLo*vec3(.80,.90,.74),c=mix(grass,stone,rock);
+ float se=vC.r*430.+rag*18.-vC.g*18.,sw=fwidth(vW.y-se)*.8+.3,sn=smoothstep(-sw,sw,vW.y-se)*rock*uSn;c=mix(c,vec3(.93,.95,.98),sn);
+ c=mix(c,stone*.62,1.-smoothstep(3.,4.,vW.y+rag*3.));
+ vec3 shade=c*mix(mix(uAmb,uTop,.35)*.78,mix(uAmb,vec3(.78,.80,.94),.5)*.92,sn),sun=c*uSunC*.94;c=mix(shade,sun,lit*(1.-.55*uStorm));
+ // pen lines, fading out with distance
+ float gw=fwidth(vC.g)*1.1+.01,pen=smoothstep(.52-gw,.52+gw,vC.g)*(1.-smoothstep(500.,1500.,d));c=mix(c,shade*.52,pen*.8);
+ vec3 v=normalize(vW-cameraPosition);float az=pow(max(dot(normalize(v.xz),normalize(uSunD.xz)),0.),4.)*uSunV;
+ vec3 air=mix(uTop*.80,uHor*uTop,.35);air=mix(air,uHor*uSunC*.72,az*.35);air=mix(air,uCs*.72,uStorm*.7);
+ float f=min(far*.95+.10*exp(-max(vW.y,0.)/30.)*smoothstep(200.,900.,d),.78);c=mix(c,air,f);
+ // dusk, then night: a dark cut-out against the sky, the far ones a shade lighter
+ float dark=max(uNight,.55*(1.-smoothstep(.10,.27,uSunD.y)));c=mix(c,mix(vec3(.022,.032,.070),uTop*.42,far*.8)+vec3(.020,.028,.045)*lit*(1.-far),dark*.96);
+ gl_FragColor=vec4(c,mix(.835+.006*sn*(1.-dark),.872,f));}`,{uniforms:{uLo:{value:new THREE.Color()},uHi:{value:new THREE.Color()},uSn:{value:1},uFace:{value:1}}});
+const startMat=landOf(),coastMat=landOf(),endMat=landOf();startMat.uniforms.uFace.value=-1; // the first peaks are seen from the other side
 
 const lampMat=mat(TV,`varying vec3 vC,vN,vW;varying float vI;uniform vec3 uHor,uAmb;uniform float uLamp,uHaze;
 void main(){float f=1.-exp(-distance(vW,cameraPosition)/uHaze);gl_FragColor=vec4(mix(mix(vC*uAmb*1.2,vec3(1.,.83,.42),uLamp),uHor,f*.8*(1.-uLamp*.7)),mix(mix(vI,.56,.85*smoothstep(260.,900.,distance(vW,cameraPosition))),.87,f*.85));}`);
 /* A harbour seen from outside: roofs and walls melt into one skyline, two flat tones deep, with lamps coming on. */
-const townOf=lamp=>mat(TV,`varying vec3 vC,vN,vW;varying float vI;uniform vec3 uL,uSunC,uAmb,uHor,uTop,uCs,uSunD;uniform float uHaze,uLamp,uSunV;
+const townOf=lamp=>mat(TV,`varying vec3 vC,vN,vW;varying float vI;uniform vec3 uL,uSunC,uAmb,uHor,uTop,uCs,uSunD;uniform float uHaze,uLamp,uSunV,uNight;
 void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float d=distance(vW,cameraPosition),l=smoothstep(.10,.14,dot(n,uL));
  vec3 air=mix(uHor,uTop,.34),deep=mix(uTop,uAmb,.5)*.62,c=mix(deep,vC*mix(uAmb,uSunC,l),.34);c=mix(c,mix(deep,vC,.3)*uSunC*1.15,l*.30);
- float f=1.-exp(-d/(uHaze*.8));f=clamp(f+.42*exp(-max(vW.y,0.)/9.),0.,.93);c=mix(c,air,f);
+ float f=1.-exp(-d/(uHaze*.8));f=clamp(f+.42*exp(-max(vW.y,0.)/9.),0.,.93);c=mix(c,air,f)*(1.-.62*uNight);
  ${lamp?'c=mix(c*.93,vec3(1.,.84,.46),uLamp*(1.-f*.5));':''}gl_FragColor=vec4(c,.852);}`);
 const townMat=townOf(false),townLamp=townOf(true);

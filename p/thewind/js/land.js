@@ -1,16 +1,23 @@
 /* ---------- Land ---------- */
-/* Ridged noise gives real ridges and gullies. kind 0: peaks, 1: rounded hills, 2: a flat-topped headland with cliffs. */
+/* Mountains the way a clear-line comic draws them: a few big planes, lit or in shade, with pen lines down the gullies.
+   kind 0: peaks, 1: rounded hills, 2: a flat-topped headland with cliffs. The colour slot carries r: where snow starts, g: how deep in a gully, b: rock or grass. */
 const vn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),h=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};let u=x-i,v=z-j;u=u*u*(3-2*u);v=v*v*(3-2*v);return mix(mix(h(i,j),h(i+1,j),u),mix(h(i,j+1),h(i+1,j+1),u),v)};
-function mountain(sd,w,h,snow,kind=0){const N=kind==1?72:104,g=new THREE.PlaneGeometry(2,2,N,N);g.rotateX(-Math.PI/2);const P=g.attributes.position,Y=[],c=[];let top=0;
-  const ridge=(x,z,f,o)=>{let y=0,a=.56,wt=1;for(let k=0;k<o;k++){let n=1-Math.abs(2*vn(x*f+sd*3.7+k*9,z*f+sd*1.9-k*5)-1);n*=n;y+=a*n*wt;wt=clamp(n*1.7);f*=2.05;a*=.48}return y};
-  for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),q=Math.hypot(x,z)*(1+.35*(vn(x*2.2+sd,z*2.2)-.5)),rim=1-smooth(.62,.97,Math.max(Math.abs(x),Math.abs(z)));let y;
-    if(kind==2){const e=q+.10*(ridge(x,z,3.2,3)-.5);y=(1-smooth(.52,.80,e))*(.80+.16*vn(x*3+sd,z*3))+.10*(1-smooth(.7,1,e))}
-    else if(kind==1)y=Math.pow(1-smooth(.1,1,q),1.1)*(.20+.38*vn(x*2.1+sd,z*2.1)+.72*ridge(x,z,1.5,4));
-    else y=Math.pow(1-smooth(-.05,1,q),1.05)*(.22+1.05*ridge(x,z,1.35,5));
-    y*=rim;Y.push(y);top=Math.max(top,y)}
-  for(let i=0;i<P.count;i++){P.setXYZ(i,P.getX(i)*w,(Y[i]/top-.03)*h,P.getZ(i)*w);c.push(snow,0,0)}
-  g.computeVertexNormals();g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('aId',new THREE.Float32BufferAttribute(new Float32Array(P.count),1));return g}
-const MT=[mountain(11,260,330,.42),mountain(23,300,260,.44),mountain(37,240,380,.4),mountain(51,330,220,.46)],LOW=[mountain(61,290,130,2,1),mountain(77,330,95,2,1),mountain(83,250,150,2,1)],STAD=mountain(97,430,250,2,2);
+function mountain(sd,w,h,snow,kind=0){const N=kind==1?80:120,M=N+1,g=new THREE.PlaneGeometry(2,2,N,N);g.rotateX(-Math.PI/2);const P=g.attributes.position,Y=new Float32Array(P.count);let top=0;
+  const fold=(x,z)=>1-Math.abs(2*vn(x,z)-1),ridge=(x,z,f,o)=>{let y=0,a=.6,wt=1;for(let k=0;k<o;k++){const n=fold(x*f+sd*3.7+k*9,z*f+sd*1.9-k*5);y+=a*n*wt;wt=clamp(n*1.4);f*=2.1;a*=.42}return y};
+  // peaks: a handful of pyramids, each with a few sharp spurs, standing shoulder to shoulder
+  seed=sd*131+7;const cones=[...Array(6)].map((_,i)=>{const a=rnd()*6.28,r=i?.18+rnd()*.38:0;return{x:Math.cos(a)*r,z:Math.sin(a)*r,h:i?.42+rnd()*.42:1,r:i?.34+rnd()*.20:.66,n:3+Math.floor(rnd()*3),p:rnd()*6.28,s:.16+rnd()*.12}});
+  for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),q=Math.hypot(x,z)*(1+.35*(vn(x*2.2+sd,z*2.2)-.5)),rim=1-smooth(.66,.97,Math.max(Math.abs(x),Math.abs(z)));let y;
+    if(kind==2){const e=q+.12*(ridge(x,z,3,2)-.5);y=(1-smooth(.50,.74,e))*(.84+.12*vn(x*3+sd,z*3))+.12*(1-smooth(.62,1,e))}
+    else if(kind==1)y=Math.pow(1-smooth(.1,1,q),1.1)*(.20+.36*vn(x*2.1+sd,z*2.1)+.62*ridge(x,z,1.6,3));
+    else{y=0;for(const c of cones){const dx=x-c.x+.05*(vn(x*5+sd,z*5)-.5),dz=z-c.z+.05*(vn(x*5,z*5+sd)-.5),d=Math.hypot(dx,dz),t=Math.atan2(dz,dx),sp=1-c.s*2*(Math.abs(Math.sin((t+c.p+d*.9)*c.n/2))),u=clamp(1-d/(c.r*(1.12*sp+.22)));y=Math.max(y,c.h*(.62*u+.38*u*u))}
+      y=y*(.86+.24*ridge(x,z,3.1,2))+.05*(1-smooth(.3,1,q))}
+    Y[i]=y*rim;top=Math.max(top,Y[i])}
+  // a blurred copy gives the big planes; the difference finds the gullies
+  const blur=(A,r)=>{const B=new Float32Array(A.length),C=new Float32Array(A.length);for(const[S,D,a,b]of[[A,B,1,M],[B,C,M,1]])for(let j=0;j<M;j++)for(let i=0;i<M;i++){let t=0,n=0;for(let k=-r;k<=r;k++)if(i+k>=0&&i+k<M){t+=S[(i+k)*a+j*b];n++}D[i*a+j*b]=t/n}return C};
+  const B1=blur(Y,kind==1?4:1),B4=blur(Y,4),c=[];for(let i=0;i<P.count;i++)P.setXYZ(i,P.getX(i)*w,(B1[i]/top-.03)*h,P.getZ(i)*w);g.computeVertexNormals();
+  for(let i=0;i<P.count;i++){P.setY(i,(Y[i]/top-.03)*h);c.push(snow,clamp((B4[i]-Y[i])/top*14),vn(P.getX(i)/w*3.3+sd,P.getZ(i)/w*3.3))}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('aId',new THREE.Float32BufferAttribute(new Float32Array(P.count),1));return g}
+const MT=[mountain(11,260,300,.42),mountain(23,300,260,.44),mountain(37,250,330,.4),mountain(51,330,220,.46)],LOW=[mountain(61,290,130,2,1),mountain(77,330,95,2,1),mountain(83,250,150,2,1)],STAD=mountain(97,430,250,2,2);
 const land=(g,x,z,r=0,s=1,p=scene,mt=coastMat)=>{const m=new THREE.Mesh(g,mt);m.position.set(x,0,z);m.rotation.y=r;m.scale.setScalar(s);p.add(m);return m};
 const lofoten=new THREE.Group();scene.add(lofoten);[[0,-330,250,1],[1,-60,560,1.15],[2,330,430,1],[3,640,330,1],[2,-640,480,1.2],[0,700,720,1.4],[1,-420,-60,.7]].forEach(([i,x,z,s],k)=>land(MT[i],x,z,k*1.3,s,lofoten,startMat));
 const coast=[...Array(9)].map((_,i)=>{const m=land(LOW[i%3],0,0,i*2.1,1+((i*7)%5)*.12);m.slot=i;return m}),stad=land(STAD,0,0,.4,1);
@@ -20,6 +27,10 @@ function house(k,x,z,w,h,d,col,roof,id,gable=true,pitch=.62){k.box(x,h/2,z,w,h,d
 {const k=new Kit();[[-150,70,0],[-138,78,1],[-164,82,1],[-126,66,0]].forEach(([x,z,c],i)=>{k.box(x,1,z,11,3,11,'#6b4a30',.44);const q=new Kit();house(q,x,z,8,5,9,c?'#c94a35':'#e2b23a','#5b5f66',.5+c*.06);for(let j=1;j<q.p.length;j+=3)q.p[j]+=2.5;for(const a of'pnci')k[a].push(...q[a]);k.box(x-1.8,5,z+4.55,1.3,1.5,.2,'#fdf8ea',.8).box(x+1.8,5,z+4.55,1.3,1.5,.2,'#fdf8ea',.8)});var cabins=k.mesh();lofoten.add(cabins)}
 {const k=new Kit(),c='#e2bd82';for(const[x,z,s]of[[-150,40,1],[-215,95,1.5]]){k.box(x,3*s,z,30*s,18*s,20*s,'#b98d5c',.42);for(const u of[-13,13])k.add(new THREE.CylinderGeometry(5*s,5.8*s,20*s,14),c,.50,new THREE.Matrix4().setPosition(x+u*s,18*s,z)).add(new THREE.CylinderGeometry(5.5*s,5.5*s,1.6*s,14),'#cfa468',.58,new THREE.Matrix4().setPosition(x+u*s,28*s,z));k.box(x,17*s,z,22*s,14*s,4*s,c,.54);for(let i=-3;i<=3;i++)k.box(x+i*3*s,25*s,z+1.5*s,1.6*s,2.4*s,1.2*s,c,.62)}
  for(let i=0;i<9;i++)k.box(-108+i*9.5,3.5+i%3,86+(i%2)*10,8,7+i%3*2,8,i%2?'#fbf4e2':'#f0dcb2',.48+(i%3)*.05).box(-108+i*9.5,3.4,81.8+(i%2)*10,1.6,3,.3,'#5b412c',.66);var fort=k.mesh();lofoten.add(fort)}
+/* The hillside a town climbs: rises from behind the quay, so the upper houses stand on something. */
+function hillside(rise,wide){const g=new THREE.PlaneGeometry(2,1,60,40);g.rotateX(-Math.PI/2);const P=g.attributes.position,c=[];
+  for(let i=0;i<P.count;i++){const u=P.getX(i),v=.5-P.getZ(i),z=-46-v*210,r=(-60-z)/95,edge=1-smooth(.55,1,Math.abs(u));P.setXYZ(i,u*wide,(6+rise*(r<1?r:1+.25*Math.sin((r-1)*2.2))+6*(vn(u*5+3,v*4)-.5)*smooth(.1,.5,v))*edge*(1-smooth(.85,1,v))-1,z);c.push(9,0,.75)}
+  g.computeVertexNormals();g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('aId',new THREE.Float32BufferAttribute(new Float32Array(P.count),1));return g}
 /* ---------- Harbours. Each builder returns one group, facing +z, with its quay near z = 11. ---------- */
 const put=(k,q,y=0)=>{for(let j=1;j<q.p.length;j+=3)q.p[j]+=y;for(const a of'pnci')for(const v of q[a])k[a].push(v)};
 const quay=(k,col,post,w=330)=>{k.box(0,.6,-6,w,4,34,col,.42);for(let i=-26;i<=26;i++)k.rod([i*w/55,-3,11.4],[i*w/55,3.6,11.4],.5,.5,post,.50,6)};
@@ -31,7 +42,7 @@ const TOWNS={
    for(let r=0;r<3;r++)for(const u of[-2.9,0,2.9])if(!(r==0&&u==0))q.box(x+u,3+r*3.5,3.08,1.5,2,.25,'#eef3f0',.82),((i*7+r*3+u*5|0)%4?lit:k).box(x+u,5.6+r*3.5,3.2,1.0,1.5,.2,'#33505e',.66);q.box(x,2,3.1,1.9,4,.25,'#3b2c22',.60).box(x,h+2.4,3.1,1.3,1.6,.25,'#3b2c22',.66);put(k,q,2.6)});
   for(const x of[-96,-108]){k.box(x,16,-52,8,34,8,'#d9d2c0',.52);k.add(new THREE.ConeGeometry(6.5,17,4),'#4d6b62',.72,new THREE.Matrix4().makeRotationY(Math.PI/4).setPosition(x,41,-52))}
   seed=5;for(let i=0;i<46;i++){const x=(rnd()-.5)*290,r=rnd(),q=new Kit();house(q,x,-60-r*95,9,7,10,['#f5efdf','#e8b445','#c94a35','#f0d9a0'][i%4],'#a5573a',.46+(i%3)*.05);const y=6+r*48;lit.box(x-2,3.6+y,-54.9-r*95,1.3,1.7,.2,'#33505e',.66).box(x+2,3.6+y,-54.9-r*95,1.3,1.7,.2,'#33505e',.66);q.box(x,-8,-60-r*95,9,16,9.5,'#8f8a80',.40);put(k,q,y)}
-  moored(k,['#23566b','#7a4522']);g.add(k.mesh(townMat),lit.mesh(townLamp));land(LOW[2],-60,-330,0,1.5,g,endMat);land(MT[1],220,-560,1,1.2,g,endMat);land(LOW[0],-420,-240,2,1.6,g,endMat);land(LOW[1],400,-190,1,1.4,g,endMat)},
+  moored(k,['#23566b','#7a4522']);g.add(k.mesh(townMat),lit.mesh(townLamp));land(hillside(48,250),0,0,0,1,g,endMat);land(MT[3],-60,-370,.6,1.15,g,endMat).scale.y=.85;land(MT[1],220,-560,1,1.2,g,endMat);land(LOW[0],-420,-240,2,1.6,g,endMat);land(LOW[1],400,-190,1,1.4,g,endMat)},
  amsterdam(g){const k=new Kit(),lit=new Kit(),C=['#9c4a34','#5f3b32','#c98a4c','#8a3f2e','#e6d6ae','#74473a','#b35a3a','#4f4440','#d6a45c','#9c4a34','#e6d6ae','#6b3f33','#b35a3a','#8a3f2e'];
   quay(k,'#a08d78','#5b412c');
   // tall narrow houses with stepped or bell gables, white trim and hoist beams
@@ -51,7 +62,7 @@ const TOWNS={
   // church with a baroque belfry
   k.box(48,18,-50,11,40,11,'#e7d3a4',.52).box(48,38,-50,13,1.6,13,'#fbf4e2',.80).box(48,43,-50,8,9,8,'#e7d3a4',.58);k.add(new THREE.SphereGeometry(5,12,8),'#d9683a',.72,new THREE.Matrix4().makeScale(1,1.1,1).setPosition(48,48,-50)).add(new THREE.ConeGeometry(1.4,7,8),'#4a3a30',.78,new THREE.Matrix4().setPosition(48,56,-50)).box(30,14,-52,26,24,14,'#f0dfb4',.48).box(30,27,-52,28,1.4,16,'#d9683a',.72);
   seed=6;for(let i=0;i<60;i++){const x=(rnd()-.5)*300,r=rnd(),z=-60-r*105,q=new Kit(),y=6+r*52;house(q,x,z,10,7,10,C[i%7],i%3?'#d9683a':'#c4552e',.46+(i%3)*.05,true,.28);q.box(x,-8,z,10,16,9.5,'#9aa06a',.40);put(k,q,y);lit.box(x-2.2,3.6+y,z+5.1,1.2,1.9,.2,'#33505e',.66).box(x+2.2,3.6+y,z+5.1,1.2,1.9,.2,'#33505e',.66);if(i%2){const c=new Kit();c.ball(x+8,7,z+4,2.2,7,2.2,'#4e7f42',.60,8);put(k,c,y-3)}}
-  moored(k,['#23566b','#b5402f','#7a4522']);g.add(k.mesh(townMat),lit.mesh(townLamp));land(LOW[2],-60,-330,0,1.5,g,endMat);land(MT[1],220,-600,1,1.2,g,endMat).scale.y=.8;land(LOW[0],-420,-240,2,1.6,g,endMat);land(LOW[1],400,-190,1,1.4,g,endMat)},
+  moored(k,['#23566b','#b5402f','#7a4522']);g.add(k.mesh(townMat),lit.mesh(townLamp));land(hillside(48,250),0,0,0,1,g,endMat);land(MT[3],-60,-370,.6,1.15,g,endMat).scale.y=.85;land(MT[1],220,-600,1,1.2,g,endMat).scale.y=.8;land(LOW[0],-420,-240,2,1.6,g,endMat);land(LOW[1],400,-190,1,1.4,g,endMat)},
  calicut(g){const k=new Kit(),lit=new Kit(),W=['#fbf4e2','#f3dcae','#fbf4e2','#e9c58f'];
   k.box(0,-1.6,-24,520,5,76,'#f2dca6',.42);k.box(0,1.3,8,46,1.2,26,'#9a7146',.52);for(let i=-3;i<=3;i++)for(const z of[8,20])k.rod([i*7,-4,z],[i*7,3.2,z],.45,.45,'#5b412c',.56,6);
   const palm=(x,z,h,l,s=1)=>{const y=1;let a=[x,y,z];for(let i=1;i<=5;i++){const b=[x+l*Math.pow(i/5,2),y+h*i/5,z];k.rod(a,b,.55-.06*i,.50-.06*i,'#a27a4c',.62,6);a=b}for(let i=0;i<9;i++){const t=i*.7+x,R=(6.2+(i%3))*s,dx=Math.cos(t),dz=Math.sin(t),m=[a[0]+dx*R*.55,a[1]+1.7,a[2]+dz*R*.55],e=[a[0]+dx*R,a[1]-1.6,a[2]+dz*R],w=[-dz*1.15,0,dx*1.15];k.tri([...a,m[0]+w[0],m[1]-.5,m[2]+w[2],...m,...a,...m,m[0]-w[0],m[1]-.5,m[2]-w[2],m[0]+w[0],m[1]-.5,m[2]+w[2],...e,...m,...m,...e,m[0]-w[0],m[1]-.5,m[2]-w[2]],i%2?'#4f9a3f':'#6cb04a',.72)}k.ball(a[0],a[1]-.5,a[2],.9,.7,.9,'#7a4a22',.66,6)};
