@@ -87,6 +87,11 @@ button { font: inherit; color: inherit; }
 .mini { min-height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--card); border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
 .mini:hover { border-color: var(--ink); }
 .stage .back { display: none; font-weight: 700; }
+/* "wide" projects: the piece gets the full width, details go below */
+.layout.wide .stage { flex: 1 1 100%; }
+.layout.wide .side { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px 24px; align-items: start; }
+.layout.wide .side h1, .layout.wide .side .tag { grid-column: 1 / -1; justify-self: start; }
+.wrap:has(.layout.wide) { max-width: 1440px; }
 /* full-screen mode */
 .stage.full { position: fixed; inset: 0; z-index: 50; border: 0; display: flex; flex-direction: column; box-shadow: none; }
 .stage.full .view { flex: 1; min-height: 0; }

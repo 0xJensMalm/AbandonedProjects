@@ -142,6 +142,106 @@ export function drawCellForMode(pattern, size, colors, p5, row = 0, col = 0) {
   }
 }
 
+// Draw the whole grid on a 2D context. In triangle and circle mode every cell is the
+// same, so one cell is drawn once and stamped, which keeps big grids fast.
+export function drawGrid(ctx, pattern, rows, cols, size, offX, offY, colors) {
+  if (pattern.mode === 'algorithm') return drawShapes(ctx, pattern, rows, cols, size, offX, offY, colors);
+
+  const m = ctx.getTransform(), scale = m.a;
+  const n = pattern.gridRes - 1;
+  const px = n * Math.max(1, Math.ceil((size * scale) / n)); // whole pixels per sub-cell: no seams
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = px;
+  drawShapes(tile.getContext('2d'), pattern, 1, 1, px, 0, 0, colors);
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const at = (origin, off, i) => Math.round(origin + (off + i * size) * scale); // cells share exact pixel edges
+  for (let row = 0; row < rows; row++) {
+    const y = at(m.f, offY, row), h = at(m.f, offY, row + 1) - y;
+    for (let col = 0; col < cols; col++) {
+      const x = at(m.e, offX, col);
+      ctx.drawImage(tile, x, y, at(m.e, offX, col + 1) - x, h);
+    }
+  }
+  ctx.restore();
+}
+
+// Shapes are collected per colour and filled together.
+function drawShapes(ctx, pattern, rows, cols, size, offX, offY, colors) {
+  const flats = colors.map(() => []); // triangles and squares, as lists of points
+  const arcs = colors.map(() => []);
+  let count = 0;
+  const poly = (colorIndex, pts) => { flats[colorIndex % colors.length].push(pts); count++; };
+
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const ox = offX + col * size, oy = offY + row * size;
+      if (pattern.mode === 'triangle') {
+        for (const { vertices: [a, b, c], colorIndex } of pattern.triangles) {
+          poly(colorIndex, [ox + a.x * size, oy + a.y * size, ox + b.x * size, oy + b.y * size, ox + c.x * size, oy + c.y * size]);
+        }
+      } else if (pattern.mode === 'circle') {
+        for (const cell of pattern.cells) {
+          const x = ox + cell.x * size, y = oy + cell.y * size, w = cell.w * size;
+          poly(cell.bgColorIndex, [x, y, x + w, y, x + w, y + w, x, y + w]);
+          const right = cell.corner === 1 || cell.corner === 2, low = cell.corner >= 2;
+          arcs[cell.arcColorIndex % colors.length].push([x + (right ? w : 0), y + (low ? w : 0), w, cell.corner * Math.PI / 2]);
+        }
+      } else {
+        // Rows and columns can be ahead of the pattern while a slider moves
+        const cell = pattern.cells[(row % pattern.gridRows) * pattern.gridCols + (col % pattern.gridCols)];
+        const n = pattern.gridRes - 1, u = size / n;
+        for (let r = 0, i = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const x0 = ox + c * u, y0 = oy + r * u, x1 = x0 + u, y1 = y0 + u;
+            const c1 = cell.colors[i++], c2 = cell.colors[i++];
+            if (cell.diagDirection) {
+              poly(c1, [x0, y0, x1, y0, x1, y1]);
+              poly(c2, [x0, y0, x1, y1, x0, y1]);
+            } else {
+              poly(c1, [x0, y0, x1, y0, x0, y1]);
+              poly(c2, [x1, y0, x1, y1, x0, y1]);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  ctx.save();
+  // A hair of the same colour around each shape hides the seams between neighbours
+  ctx.lineWidth = 0.6;
+  const seams = count < 30000;
+  const CHUNK = 60; // short paths fill much faster than very long ones
+  flats.forEach((list, k) => {
+    ctx.fillStyle = ctx.strokeStyle = colors[k];
+    for (let i = 0; i < list.length; i += CHUNK) {
+      ctx.beginPath();
+      for (const p of list.slice(i, i + CHUNK)) {
+        ctx.moveTo(p[0], p[1]);
+        for (let j = 2; j < p.length; j += 2) ctx.lineTo(p[j], p[j + 1]);
+        ctx.closePath();
+      }
+      ctx.fill();
+      if (seams) ctx.stroke();
+    }
+  });
+  arcs.forEach((list, k) => {
+    ctx.fillStyle = colors[k];
+    for (let i = 0; i < list.length; i += CHUNK) {
+      ctx.beginPath();
+      for (const [cx, cy, r, start] of list.slice(i, i + CHUNK)) {
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, start + Math.PI / 2);
+        ctx.closePath();
+      }
+      ctx.fill();
+    }
+  });
+  ctx.restore();
+}
+
 // Draw triangle cell
 function drawTriangleCell(pattern, size, colors, p5) {
   p5.noStroke();

@@ -10,6 +10,7 @@ import {
   loadFavorites,
   getThemeColors,
   seedTokenToRandomValue,
+  randomizeLook,
 } from './state.js';
 
 import { 
@@ -23,7 +24,7 @@ import {
 
 import { initGallery, updateFavoriteButton } from './gallery.js';
 import { initExport, exportHighRes } from './export.js';
-import { generatePatternForMode, drawCellForMode } from './modes.js';
+import { generatePatternForMode, drawGrid } from './modes.js';
 
 // p5.js instance mode would be cleaner, but keeping global mode for compatibility
 window.setup = async function() {
@@ -34,9 +35,8 @@ window.setup = async function() {
   await loadFavorites();
   
   // Check URL for hash parameter
-  if (loadHashFromUrl()) {
-    recalcGridDims();
-  }
+  if (!loadHashFromUrl()) randomizeLook();
+  recalcGridDims();
   
   // Create canvas
   const { w, h } = getCanvasSizeForAspect();
@@ -52,7 +52,7 @@ window.setup = async function() {
   // Initialize controls with callbacks
   initControls({
     generate: generatePattern,
-    redraw: () => redraw(),
+    redraw: redrawSoon,
     resize: resizeToAspect,
     exportFn: exportHighRes,
   });
@@ -74,9 +74,14 @@ window.setup = async function() {
   updateHashDisplay();
   syncHashToUrl();
   updateFavoriteButton();
+  resizeToAspect();
+  redraw();
 };
 
 window.draw = function() {
+  // p5 can call draw while setup is still loading the favorites
+  if (!state.pattern) return;
+  
   const colors = getThemeColors();
   
   // Canvas background
@@ -97,15 +102,7 @@ window.draw = function() {
   const offsetX = (width - gridW) / 2;
   const offsetY = (height - gridH) / 2;
   
-  // Draw cells
-  for (let row = 0; row < state.gridRows; row++) {
-    for (let col = 0; col < state.gridCols; col++) {
-      push();
-      translate(offsetX + col * cellSize, offsetY + row * cellSize);
-      drawCell(cellSize, colors, row, col);
-      pop();
-    }
-  }
+  drawGrid(drawingContext, state.pattern, state.gridRows, state.gridCols, cellSize, offsetX, offsetY, colors);
   
   updateSignature();
   syncSignatureLayout();
@@ -197,41 +194,33 @@ function computeAlgorithmField(algo, gridRows, gridCols, complexity, seedVal) {
   return field;
 }
 
-function drawCell(size, colors, row = 0, col = 0) {
-  const p5 = {
-    noStroke,
-    fill,
-    beginShape,
-    endShape,
-    vertex,
-    rect,
-    arc,
-    CLOSE,
-    PIE,
-    HALF_PI,
-    PI,
-    TWO_PI,
-  };
-
-  drawCellForMode(state.pattern, size, colors, p5, row, col);
+// Slider drags fire faster than the screen updates: draw at most once per frame.
+let redrawQueued = false;
+function redrawSoon() {
+  if (redrawQueued) return;
+  redrawQueued = true;
+  requestAnimationFrame(() => {
+    redrawQueued = false;
+    redraw();
+  });
 }
 
 // Canvas sizing
+// The largest canvas that fits beside (or above) the controls, with room for the signature
 function getCanvasSizeForAspect() {
-  const baseH = Math.floor(windowHeight * 0.70);
-  
-  if (state.aspectMode === 'landscape') {
-    return { w: Math.floor(baseH * 1.5), h: baseH };
-  }
-  if (state.aspectMode === 'portrait') {
-    return { w: Math.floor(baseH * (2 / 3)), h: baseH };
-  }
-  return { w: baseH, h: baseH };
+  const wrapper = document.getElementById('artwork-wrapper');
+  const css = getComputedStyle(wrapper);
+  const availW = wrapper.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+  const narrow = window.innerWidth <= 760;
+  const availH = (narrow ? window.innerHeight * 0.78 : window.innerHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom)) - 52;
+  const ratio = state.aspectMode === 'landscape' ? 3 / 2 : state.aspectMode === 'portrait' ? 2 / 3 : 1;
+  const h = Math.max(120, Math.min(availH, availW / ratio));
+  return { w: Math.floor(h * ratio), h: Math.floor(h) };
 }
 
 function resizeToAspect() {
   const { w, h } = getCanvasSizeForAspect();
-  resizeCanvas(w, h);
+  if (w !== width || h !== height) resizeCanvas(w, h, true);
 }
 
 window.windowResized = function() {
@@ -245,7 +234,6 @@ function syncSignatureLayout() {
   const signature = document.getElementById('signature');
   if (!wrapper || !signature || !state.canvasEl) return;
   
-  const wRect = wrapper.getBoundingClientRect();
   const cRect = state.canvasEl.getBoundingClientRect();
   
   // Align signature width to canvas width
@@ -254,15 +242,12 @@ function syncSignatureLayout() {
   signature.style.maxWidth = `${cw}px`;
   signature.style.justifyContent = 'space-between';
   
-  // Place signature halfway between canvas bottom and wrapper bottom
-  const freeSpace = wRect.bottom - cRect.bottom;
-  const sigH = signature.getBoundingClientRect().height;
-  
-  let mt = (freeSpace - sigH) / 2;
-  if (!isFinite(mt)) return;
-  
-  // Clamp so it never collapses too tight
-  mt = Math.max(18, mt);
-  
+  // On screen it sits right under the artwork. In an export (fixed wrapper) it goes
+  // halfway between the artwork and the bottom edge.
+  let mt = 18;
+  if (wrapper.style.position === 'fixed') {
+    const free = wrapper.getBoundingClientRect().bottom - cRect.bottom;
+    mt = Math.max(18, (free - signature.getBoundingClientRect().height) / 2);
+  }
   signature.style.marginTop = `${Math.round(mt)}px`;
 }

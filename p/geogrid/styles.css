@@ -849,69 +849,134 @@ button#generate:hover {
   background: rgba(180, 80, 80, 0.2);
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-  #controls {
-    top: auto;
-    bottom: 0;
-    right: 0;
-    left: 0;
-    width: auto;
-    padding: 14px;
+/* Page layout: artwork on the left, controls docked on the right. The artwork
+   is sized to the space that is left, so the two never overlap. */
+body {
+  align-items: stretch;
+  min-height: 0;
+  height: 100vh;
+  height: 100dvh;
+}
+
+#artwork-wrapper {
+  flex: 1;
+  min-width: 0;
+  padding: 28px 32px 20px;
+}
+
+#controls {
+  position: relative;
+  top: 0;
+  right: 0;
+  flex: none;
+  width: 272px;
+  height: 100%;
+  overflow-y: auto;
+  border-width: 0 0 0 1px;
+  box-shadow: none;
+}
+
+#controls button#generate {
+  flex: none;
+}
+
+#controls.collapsed {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: auto;
+  height: auto;
+  padding: 8px;
+  border-width: 1px;
+}
+
+#controls.collapsed h1,
+#controls.collapsed #generate {
+  display: none;
+}
+
+/* Narrow: artwork first, controls below, and the page scrolls */
+@media (max-width: 760px) {
+  body {
+    flex-direction: column;
+    justify-content: flex-start;
+    height: auto;
+    min-height: 100dvh;
+    overflow: auto;
   }
 
-  #controls.collapsed {
-    padding: 10px 14px;
-  }
-
-  .controls-header {
+  #artwork-wrapper {
+    flex: none;
     width: 100%;
-    margin-bottom: 12px;
-    padding-bottom: 10px;
+    padding: 16px 16px 12px;
   }
 
-  #controls.collapsed .controls-header {
-    margin-bottom: 0;
-    padding-bottom: 0;
-  }
-
-  .controls-body {
-    display: flex;
-    flex-wrap: wrap;
+  #signature {
     gap: 12px;
   }
 
-  #controls.collapsed .controls-body {
-    display: none;
+  .sig-title,
+  .sig-hash {
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
   }
 
-  .control-group {
-    flex: 1;
-    min-width: 130px;
-    margin-bottom: 0;
-  }
-
-  .controls-body > button {
-    flex: 1;
-    min-width: 100px;
-  }
-
-  .toggle-btn {
-    flex-shrink: 0;
-    width: 32px;
-    height: 32px;
-  }
-
-  .bottom-section {
+  #controls,
+  #controls.collapsed {
+    position: static;
     width: 100%;
+    height: auto;
+    padding: 14px 16px 20px;
+    border-width: 1px 0 0;
   }
 
-  #save-section {
-    width: 100%;
+  #controls.collapsed h1 {
+    display: block;
   }
 
-  .modal-content {
-    width: 95%;
-    max-height: 70vh;
+  #controls.collapsed #generate {
+    display: block;
+    margin: 12px 0 0;
+  }
+
+  .toggle-btn,
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .mode-btn,
+  .aspect-btn,
+  .favorites-actions .icon-btn {
+    height: 44px;
+  }
+
+  .bg-swatch,
+  .sig-swatch {
+    width: 34px;
+    height: 34px;
+  }
+
+  select,
+  input[type="text"],
+  .resolution-wrapper input[type="number"] {
+    font-size: 16px !important;
+  }
+
+  .import-row,
+  .seed-row {
+    grid-template-columns: 68px minmax(0, 1fr) 40px;
+  }
+
+  .import-row input[type="text"],
+  .seed-hash,
+  .import-row .icon-btn.small,
+  .seed-row .icon-btn.small {
+    height: 40px;
+  }
+
+  .import-row .icon-btn.small,
+  .seed-row .icon-btn.small {
+    width: 40px;
   }
 }

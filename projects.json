@@ -62,7 +62,8 @@
     "files": 12,
     "lines": 9028,
     "note": "",
-    "fit": {"w": 1280, "h": 860, "mode": "fill"}
+    "wide": true,
+    "keys": [["M", "open the chart and set a course"], ["W S / up down", "throttle"], ["hold E", "work the lines, come alongside"], ["Space", "engine idle"], ["P", "pause"]]
   },
   {
     "slug": "mining-tycoon-2026",
@@ -89,7 +90,7 @@
     "files": 11,
     "lines": 2979,
     "note": "",
-    "fit": {"w": 1200, "h": 880, "mode": "fill"},
+    "wide": true,
     "keys": [["N", "new pattern"], ["F", "favourite"], ["G", "gallery"], ["R", "cycle"], ["C", "copy seed"], ["S", "save image"]],
     "redrawKey": "n"
   },

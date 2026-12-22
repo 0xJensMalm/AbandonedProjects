@@ -112,6 +112,7 @@ function setupGridSlider() {
     state.gridSize = parseInt(e.target.value);
     if (gridValue) gridValue.textContent = state.gridSize;
     recalcGridDims();
+    if (state.mode === 'algorithm') onGenerate?.();
     onRedraw?.();
   });
 }
@@ -132,6 +133,7 @@ function setupAspectButtons() {
     state.aspectMode = mode;
     updateAspectUI();
     recalcGridDims();
+    if (state.mode === 'algorithm') onGenerate?.();
     onResize?.();
     refreshThemeUI();
     syncHashToUrl();
@@ -339,8 +341,13 @@ function setupToggleControls() {
   const toggleBtn = document.getElementById('toggleControls');
   const controls = document.getElementById('controls');
   
+  // On narrow screens the settings start folded under the artwork
+  if (window.innerWidth <= 760) controls?.classList.add('collapsed');
+
   toggleBtn?.addEventListener('click', () => {
     controls?.classList.toggle('collapsed');
+    onResize?.();
+    onRedraw?.();
   });
 }
 

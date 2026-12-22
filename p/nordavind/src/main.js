@@ -330,6 +330,17 @@ function main() {
         Math.round(clamp(value, G.approach ? -0.35 : 0, 1) * 20) / 20;
     updateHUD();
   }
+  // The engine only answers once a course is set. Asking for more throttle
+  // before that opens the chart, instead of doing nothing.
+  function pushThrottle(value) {
+    const blocked = G.paused || G.recovery || G.work || G.reveal;
+    if (G.destination === null && !blocked && value > G.throttle) {
+      if (!$("chartPanel").open) toggleChart();
+      return false;
+    }
+    setThrottle(value);
+    return true;
+  }
   $("pause").onclick = togglePause;
   let chartSelection = null;
   $("chartArt").innerHTML =
@@ -731,10 +742,14 @@ function main() {
     const rect = throttle.getBoundingClientRect(),
       fraction = clamp(1 - (e.clientY - rect.top) / rect.height, 0, 1),
       min = G.approach ? -0.35 : 0;
-    setThrottle(min + fraction * (1 - min));
+    return pushThrottle(min + fraction * (1 - min));
   }
   throttle.onpointerdown = (e) => {
     if (throttle.getAttribute("aria-disabled") === "true") return;
+    if (G.destination === null) {
+      pushThrottle(1);
+      return;
+    }
     draggingThrottle = true;
     throttle.setPointerCapture(e.pointerId);
     throttle.focus();
@@ -758,7 +773,7 @@ function main() {
       ].includes(e.key)
     ) {
       e.preventDefault();
-      setThrottle(
+      pushThrottle(
         e.key === "Home"
           ? 0
           : e.key === "End"
@@ -769,7 +784,7 @@ function main() {
     }
   };
   $("stop").onclick = () => setThrottle(0);
-  $("throttleUp").onclick = () => setThrottle(G.throttle + 0.05);
+  $("throttleUp").onclick = () => pushThrottle(G.throttle + 0.05);
   $("throttleDown").onclick = () => setThrottle(G.throttle - 0.05);
   $("lineAction").onclick = () => {
     if (startLineWork(G)) {
@@ -1160,9 +1175,10 @@ function main() {
     } else if (k === "m" && !e.repeat) {
       e.preventDefault();
       toggleChart();
-    } else if (k === "arrowup" || k === "arrowdown") {
+    } else if (["arrowup", "arrowdown", "w", "s"].includes(k)) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       e.preventDefault();
-      setThrottle(G.throttle + (k === "arrowup" ? 0.05 : -0.05));
+      pushThrottle(G.throttle + (k === "arrowup" || k === "w" ? 0.05 : -0.05));
     } else if (k === " " && !e.target.matches('button,[role="button"]')) {
       e.preventDefault();
       setThrottle(0);
@@ -1174,8 +1190,16 @@ function main() {
     }),
   );
   ovc.addEventListener("pointerdown", () => document.activeElement?.blur());
+  // Pause while the tab is hidden, and carry on when the player comes back.
+  let pausedByTab = false;
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && !G.paused) togglePause();
+    if (document.hidden && !G.paused) {
+      togglePause();
+      pausedByTab = G.paused;
+    } else if (!document.hidden && pausedByTab) {
+      pausedByTab = false;
+      if (G.paused) togglePause();
+    }
     updateAudio();
   });
   $("buoySound").onclick = async () => {
@@ -1344,16 +1368,13 @@ function main() {
       "aria-valuetext",
       percent === 0 ? t("Engine idle") : percent + t(" percent ahead"),
     );
-    throttle.setAttribute(
-      "aria-disabled",
-      String(blocked || G.destination === null),
-    );
+    throttle.setAttribute("aria-disabled", String(!!blocked));
     throttle.style.setProperty(
       "--throttle",
       G.approach ? (G.throttle + 0.35) / 1.35 : G.throttle,
     );
     $("throttleUp").disabled =
-      blocked || G.destination === null || G.throttle >= 1;
+      blocked || (G.destination !== null && G.throttle >= 1);
     $("throttleDown").disabled =
       blocked ||
       G.destination === null ||

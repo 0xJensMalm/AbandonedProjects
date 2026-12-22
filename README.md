@@ -18,6 +18,7 @@ Plain HTML/CSS/JS, no build step. Served by GitHub Pages from the `main` branch.
 - **Add a "why it stopped" note:** fill in `"note"` for a project in `projects.json`. Empty notes are hidden.
 - **Rename or re-describe:** edit `title` / `blurb` in `projects.json`.
 - **Hide a project:** remove its entry from `projects.json`.
+- **Give a piece more room:** `"wide": true` in `projects.json` puts it at full width with the details below. Use it for pieces with their own responsive layout, instead of `fit`, which scales the whole piece down.
 - **Add a live site:** an entry with `"cat": "live"` and a `url` (no `p/` folder needed; the page frames the site itself). Add `repo` only if the source is public. Thumbnail goes in `thumbs/<slug>.webp` as usual.
 - **Add sliders to a piece:** in its `index.html`, load `../../assets/tweak.js` before any other script. In the sketch, wrap a value in `P("name", value)`, computing the random value first so the seed still draws the same piece. Then list the slider in the project's `params` in `projects.json`: `{"k": "name", "label": "…", "min": …, "max": …, "step": …}` plus `"labels": [...]` for a choice such as a palette index. The page reloads the piece with `?seed=…&name=value`; redraw picks a new seed and keeps the values that were set.
 - **After changing `style.css` or `app.js`:** raise the `?v=` number in `index.html` and `project.html`, so visitors do not get an old cached copy.

@@ -35,6 +35,15 @@ export function initState() {
   state.seed = createSeedToken();
 }
 
+// First view without a shared link: a random mix that reads well at a glance.
+export function randomizeLook() {
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  state.themeId = pick(window.THEME_LIST).id;
+  state.mode = pick(['triangle', 'circle']);
+  state.complexity = pick([2, 3, 4]);
+  state.gridSize = pick([4, 5, 6, 8]);
+}
+
 export function createSeedToken() {
   const now = new Date();
   const dd = String(now.getDate()).padStart(2, '0');

@@ -86,6 +86,7 @@ async function renderProject() {
   const [y, m, d] = (p.date || "").split("-");
   const month = p.date ? new Date(+y, +m - 1, +d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
   const keys = (p.keys || []).map(([k, what]) => `<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(what)}</dd>`).join("");
+  document.getElementById("project").classList.toggle("wide", !!p.wide);
   document.getElementById("project").innerHTML = `
     <div class="stage" id="stage" style="--c:var(--${p.cat})">
       <div class="bar">
@@ -128,7 +129,8 @@ async function renderProject() {
   function fit() {
     const full = stage.classList.contains("full");
     const W = view.clientWidth;
-    const H = full ? view.clientHeight : Math.max(460, Math.min(innerHeight - 190, Math.round(W * 0.8), 900));
+    const H = full ? view.clientHeight : p.wide ? Math.max(520, Math.min(innerHeight - 170, 900))
+      : Math.max(460, Math.min(innerHeight - 190, Math.round(W * 0.8), 900));
     view.style.height = full ? "" : H + "px";
     const f = p.fit;
     if (!f) { Object.assign(frame.style, { width: "100%", height: "100%", transform: "", left: "", top: "" }); return; }
@@ -140,6 +142,8 @@ async function renderProject() {
     });
   }
   new ResizeObserver(fit).observe(view);
+  // Keys go to the piece right away, without a click on it first.
+  frame.addEventListener("load", () => { if (!p.url && document.activeElement === document.body) frame.focus({ preventScroll: true }); });
   addEventListener("resize", fit);
 
   // Send a key press into the piece (same origin), e.g. its own "generate" shortcut.
