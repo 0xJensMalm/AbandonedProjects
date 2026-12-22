@@ -1,5 +1,19 @@
 [
   {
+    "slug": "thewind",
+    "title": "The Wind",
+    "cat": "game",
+    "date": "2026-12-22",
+    "blurb": "A three-minute voyage drawn like a clear-line comic: pick a trade route and a cargo, trim the sails and surf the big waves home ahead of your rival.",
+    "entry": "index.html",
+    "stack": ["three.js", "Web Audio"],
+    "files": 44,
+    "lines": 972,
+    "note": "",
+    "wide": true,
+    "keys": [["A D / left right", "steer"], ["W S / up down", "trim the sail"], ["Esc / Space", "pause"], ["M", "sound"], ["P", "dev panel"]]
+  },
+  {
     "slug": "oya",
     "title": "Øya",
     "cat": "game",

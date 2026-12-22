@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Wind</title>
+<meta name="claude:search" content="The Wind: a short 3D sailing game drawn like a clear-line adventure comic. Choose one of four historic trade routes on illustrated maps (Lofoten to Bergen, Flekkefjord to Amsterdam, Kristiansund to Bilbao, Muscat to Calicut), pick a cargo, sail the gaff-rigged ketch The Wind through calm, storm and clearing, and race one rival. Lasts about three minutes.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"><canvas id="c" aria-label="Sailing view"></canvas>
+<div id="hud" hidden>
+  <div id="track"><i></i><span></span><span style="left:63%"></span><span class="end" style="left:100%"></span><b class="r"></b><b class="me"></b></div>
+  <div id="cap" class="box" aria-live="polite"></div>
+  <div id="stat"></div>
+  <div id="choice" class="box" hidden>
+    <p></p>
+    <div class="two"><button class="card" id="inside"></button><button class="card" id="outside"></button></div><div id="timer"></div>
+  </div>
+  <svg id="dial" viewBox="-56 -56 112 112" aria-hidden="true">
+    <circle r="52" fill="#fffdf4" stroke="#16181d" stroke-width="2.5"/>
+    <g id="dm"><path d="M0-52l7 13h-14z" fill="#d8412f" stroke="#16181d" stroke-width="2"/></g>
+    <path d="M0-26C10-14 9 12 6 24H-6C-9 12-10-14 0-26z" fill="#c98b4b" stroke="#16181d" stroke-width="2.5"/>
+    <g id="dy"><path d="M0-6Q5 12 0 34" fill="none" stroke="#16181d" stroke-width="5" stroke-linecap="round"/></g>
+    <g id="dv" style="display:none"><path d="M0-51l8 12q-4-4-8 0t-8 0z" fill="#19b5c9" stroke="#16181d" stroke-width="2"/></g>
+    <g id="dw"><path d="M0-27l-8-12h5v-12h6v12h5z" fill="#3f9ad0" stroke="#16181d" stroke-width="2"/></g>
+  </svg>
+  <div class="zone" id="zoneL" style="left:0"></div><div class="zone" id="zoneR" style="right:0"></div>
+  <div class="joy" id="joyL"><em>Steer</em><s></s></div><div class="joy" id="joyR"><em>Trim the sail</em><s></s></div>
+  <div class="ctl" id="helm" role="slider" tabindex="0" aria-label="Steer" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><em>Steer <b>A</b><b>D</b></em><s></s></div>
+  <div class="ctl" id="brace" role="slider" tabindex="0" aria-label="Trim the sail" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><em>Trim the sail <b>S</b><b>W</b></em><u></u><s></s></div>
+</div>
+<div id="tools"><button id="pause" aria-label="Pause" aria-pressed="false" title="Pause (Esc)" hidden><svg viewBox="0 0 26 26" fill="#16181d"><path class="off" d="M6 4h5v18H6zM15 4h5v18h-5z"/><path class="on" d="M7 3l15 10L7 23z"/></svg></button><button id="sound" aria-label="Sound" aria-pressed="true" title="Sound (M)"><svg viewBox="0 0 26 26" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h4l6-5v16l-6-5H3z" fill="#16181d"/><path class="on" d="M17 9.5q3 3.5 0 7M20 6q6 7 0 14"/><path class="off" d="M17 9.5l6 7M23 9.5l-6 7"/></svg></button></div>
+<div id="paused" role="dialog" aria-label="Paused" hidden><div class="box"><h2>Paused</h2><button class="go" id="resume">Sail on</button><button class="alt" id="quit">Choose another route</button></div></div>
+<button id="devb" aria-expanded="false" aria-controls="dev">Dev</button><div id="dev" hidden></div>
+<div id="title"><h1 class="mark" aria-label="The Wind"></h1>
+  <div id="menu"><div id="routes"></div><button class="nav" id="prev" aria-label="Previous route">&#9664;</button><button class="nav" id="next" aria-label="Next route">&#9654;</button><span id="rn" class="box" aria-live="polite"></span></div>
+</div>
+<div class="scr" id="end" hidden>
+  <div><h1 class="mark" aria-label="The Wind"></h1></div>
+  <div class="panel box"><h2 id="endhead"></h2><table id="ledger"></table><p class="note" id="best"></p><button class="go" id="again">Sail again</button></div>
+</div>
+<div class="scr" id="fail" hidden><p class="box panel">This browser could not start the 3D view. Try a current version of Safari or Chrome.</p></div>
+</div>
+<script src="three.min.js"></script>
+<script src="js/base.js"></script>
+<script src="js/routes.js"></script>
+<script src="js/sea.js"></script>
+<script src="js/ships.js"></script>
+<script src="js/land.js"></script>
+<script src="js/effects.js"></script>
+<script src="sound/list.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/dev.js"></script>
+<script src="js/start.js"></script>
+</body>
+</html>
