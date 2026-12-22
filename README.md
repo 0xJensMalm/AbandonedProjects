@@ -6,9 +6,9 @@ Plain HTML/CSS/JS, no build step. Served by GitHub Pages from the `main` branch.
 
 ## Layout
 
-- `index.html` – the museum: all projects as little windows, grouped by category, with a colour-theme picker
+- `index.html` – the museum: a grid of thumbnails with live sites in their own row, a sort toggle (last updated or categories) and a colour-theme picker
 - `project.html?p=<slug>` – one project running live in a frame, with stats, a note and, for some generative pieces, sliders
-- `projects.json` – the list the pages read (title, category, date, blurb, stats, note, sliders); one project per block
+- `projects.json` – the list the pages read (title, category, date, blurb, stats, note, sliders); one project per block. The pages sort by `date` themselves
 - `p/<slug>/` – a snapshot copy of each project's browser files (the original repos are untouched)
 - `thumbs/<slug>.webp` – 640×640 screenshots
 - `assets/` – shared CSS (themes live at the top of `style.css`) and JS; `tweak.js` is the slider helper the pieces load
@@ -20,6 +20,7 @@ Plain HTML/CSS/JS, no build step. Served by GitHub Pages from the `main` branch.
 - **Hide a project:** remove its entry from `projects.json`.
 - **Add a live site:** an entry with `"cat": "live"` and a `url` (no `p/` folder needed; the page frames the site itself). Add `repo` only if the source is public. Thumbnail goes in `thumbs/<slug>.webp` as usual.
 - **Add sliders to a piece:** in its `index.html`, load `../../assets/tweak.js` before any other script. In the sketch, wrap a value in `P("name", value)`, computing the random value first so the seed still draws the same piece. Then list the slider in the project's `params` in `projects.json`: `{"k": "name", "label": "…", "min": …, "max": …, "step": …}` plus `"labels": [...]` for a choice such as a palette index. The page reloads the piece with `?seed=…&name=value`; redraw picks a new seed and keeps the values that were set.
+- **After changing `style.css` or `app.js`:** raise the `?v=` number in `index.html` and `project.html`, so visitors do not get an old cached copy.
 - **Add a theme:** add a `[data-theme="name"]` block in `assets/style.css` and an entry in `THEMES` in `assets/app.js`.
 - **Refresh a project after changing its repo:** copy its browser files into `p/<slug>/` again and retake the screenshot.
 

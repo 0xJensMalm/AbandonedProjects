@@ -8,29 +8,29 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem("ap-theme")||"daylight"}catch(e){}</script>
+<link rel="stylesheet" href="assets/style.css?v=2">
+<script src="assets/app.js?v=2"></script>
 </head>
 <body>
-<div class="wrap">
-  <div class="topbar">
-    <span style="color:var(--muted)">~/abandoned</span>
-    <div class="themes" id="themes" role="group" aria-label="Colour theme"></div>
-  </div>
-
-  <header class="hero">
-    <h1 class="sr-only">Jens's Abandoned tech demos</h1>
-<div class="banner" aria-hidden="true"><span>J E N S ' S</span> <span>A B A N D O N E D</span> <span>T E C H</span> <span>D E M O S</span></div>
-    <nav class="cats" id="cats" aria-label="Categories"></nav>
+<div class="wrap index">
+  <header class="topbar">
+    <h1 class="title">Jens's Abandoned tech demos</h1>
+    <div class="tools">
+      <div class="sort" id="sort" role="group" aria-label="Sort by">
+        <span>sort by</span>
+        <button type="button" data-sort="updated" aria-pressed="true">last updated</button>
+        <button type="button" data-sort="category" aria-pressed="false">categories</button>
+      </div>
+      <div class="themes" id="themes" role="group" aria-label="Colour theme"></div>
+    </div>
   </header>
 
-  <main id="groups" style="display:flex;flex-direction:column;gap:40px"></main>
+  <main id="groups"></main>
 
   <footer class="foot">
     <a href="https://github.com/0xJensMalm">github.com/0xJensMalm</a>
   </footer>
 </div>
-<script src="assets/app.js"></script>
 <script>themePicker(document.getElementById("themes")); renderIndex();</script>
 </body>
 </html>
