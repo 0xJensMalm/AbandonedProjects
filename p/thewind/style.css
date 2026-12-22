@@ -11,7 +11,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,[role=slider]:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 /* heads-up display */
 #hud{position:absolute;inset:0;pointer-events:none}
-#track{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 236px));height:44px}
+#track{position:absolute;top:14px;left:96px;right:176px;max-width:520px;margin:auto;height:44px}
 #track i{position:absolute;left:0;right:0;top:12px;height:0;border-top:3px dashed var(--ink)}
 #track span{position:absolute;top:20px;font-size:16px;transform:translateX(-50%);text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 4px #fff}
 #track span:first-of-type{transform:none}#track span.end{transform:translateX(-100%)}
@@ -54,22 +54,33 @@ button:focus-visible,input:focus-visible,[role=slider]:focus-visible{outline:3px
 .scr{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:22px 18px;overflow:auto;pointer-events:none}
 .scr>*{pointer-events:auto;width:min(620px,100%);margin-inline:auto}
 .mark svg{display:block;height:clamp(52px,8.4cqw,104px);max-width:100%;overflow:visible;fill:#ffd21f;stroke:var(--ink);stroke-width:7;stroke-linejoin:round;paint-order:stroke}
-/* the menu: one card for each route, along the bottom */
+/* the menu: a row of closed cards along the bottom. One opens at a time. */
 #title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;padding-top:20px}
 #title h1{padding:0 max(18px,4cqw)}
-#menu{pointer-events:auto;position:relative;padding-bottom:16px}
-#routes{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 max(48px,calc(50cqw - 480px))}#routes::-webkit-scrollbar{display:none}
-.rc{flex:none;scroll-snap-align:center;width:min(960px,calc(100cqw - 96px));height:min(372px,58cqh);display:grid;grid-template-columns:auto 1fr;background:var(--paper);border:3px solid var(--ink)}
-.rc .map{border-right:3px solid var(--ink);background:#7fbfb6;overflow:hidden;min-height:0;aspect-ratio:420/340;height:100%}.rc svg{display:block;width:100%;height:100%}
-.rc .info{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:12px 16px 14px;min-height:0}
-.rc h2{font-size:27px}.rc p{margin:0}.rc .nm{font-size:17px;margin-top:-4px}.rc .ab{font-size:17px;line-height:1.22}
-.fc{display:grid;grid-template-columns:repeat(4,1fr);border-block:2px solid var(--ink);text-align:center;font-size:15px;line-height:1.15;padding:5px 0}
-.fc>div+div{border-left:1.5px dashed var(--ink)}.fc svg{width:42px;height:42px;margin:0 auto}.fc span{display:block}.fc b{font:400 17px/1.1 "Lilita One",sans-serif;display:flex;justify-content:center;align-items:center;gap:4px}.fc b svg{width:17px;height:17px;margin:0}
-.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cg button{background:#fff;border:2.5px solid var(--ink);padding:5px 9px 6px;text-align:left;font-size:15px;line-height:1.15;min-height:44px}.cg b{display:block;font:400 17px/1.1 "Lilita One",sans-serif}.cg span{display:block}.cg button[aria-pressed=true]{background:#ffd84d}
-.rc .go{margin:0;min-height:48px;font-size:23px;flex:none}
-.nav{position:absolute;top:calc(50% - 34px);width:44px;height:60px;background:var(--cap);border:3px solid var(--ink);font:400 26px/1 "Lilita One",sans-serif;padding:0;z-index:2}#prev{left:0;border-left:0}#next{right:0;border-right:0}
-#rn{display:block;text-align:center;width:fit-content;margin:8px auto 0;padding:0 10px;font-size:16px}
-@container (max-aspect-ratio:1/1){#title{padding-top:62px}.mark svg{margin:0 auto;height:clamp(46px,12cqw,90px)}.rc{grid-template-columns:none;grid-template-rows:minmax(0,1fr) auto;height:min(800px,78cqh);width:calc(100cqw - 32px)}.rc .map{height:auto;width:auto;aspect-ratio:auto;border-right:0;border-bottom:3px solid var(--ink)}.nav{top:12%}#routes{padding:0 16px}}
+#menu{pointer-events:none;padding:0 max(16px,calc(50cqw - 640px)) 18px}
+#routes{display:flex;gap:12px;align-items:flex-end}
+.rc{pointer-events:auto;flex:1 1 0;background:var(--paper);border:3px solid var(--ink);transition:flex-grow .45s ease;overflow:hidden}
+.rc.open{flex-grow:6.4}
+.hd{position:relative;display:block;width:100%;min-height:78px;background:none;border:0;padding:9px 40px 9px 14px;text-align:left}
+.hd h2{font-size:21px;line-height:1.05}.hd .nm{display:block;font-size:15px;line-height:1.15;margin-top:3px}
+.hd i{position:absolute;right:14px;top:50%;width:13px;height:13px;margin-top:-4px;border:solid var(--ink);border-width:3.5px 0 0 3.5px;transform:rotate(45deg);transition:transform .3s}.open .hd i{transform:rotate(225deg);margin-top:-11px}
+.hd:hover{background:#ffd84d}.open .hd:hover{background:none}
+.any .rc:not(.open) .nm{display:none}.any .rc:not(.open) .hd{padding:9px 12px}.any .rc:not(.open) .hd i{display:none}.any .rc:not(.open) h2{font-size:18px}
+.bd{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s ease}.open .bd{grid-template-rows:1fr}
+.in{min-height:0;overflow:hidden;display:grid;grid-template-columns:auto 1fr;visibility:hidden;transition:visibility .45s}.open .in{visibility:visible}
+.rc .map{border:solid var(--ink);border-width:3px 3px 0 0;background:#7fbfb6;overflow:hidden;height:min(300px,46cqh);aspect-ratio:420/340}.rc svg{display:block;width:100%;height:100%}
+.rc .info{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:10px 16px 14px;min-width:0;border-top:3px solid var(--ink)}
+.rc p{margin:0}.rc .ab{font-size:16px;line-height:1.2}
+.fc{display:grid;grid-template-columns:repeat(4,1fr);border-block:2px solid var(--ink);text-align:center;font-size:15px;line-height:1.1;padding:4px 0}
+.fc>div+div{border-left:1.5px dashed var(--ink)}.fc svg{width:34px;height:34px;margin:0 auto}.fc span{display:block}.fc b{font:400 16px/1.1 "Lilita One",sans-serif;display:flex;justify-content:center;align-items:center;gap:4px}.fc b svg{width:16px;height:16px;margin:0}
+.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cg button{background:#fff;border:2.5px solid var(--ink);padding:4px 8px 5px;text-align:left;font-size:15px;line-height:1.1;min-height:44px}.cg b{display:block;font:400 16px/1.1 "Lilita One",sans-serif}.cg span{display:block}.cg button[aria-pressed=true]{background:#ffd84d}
+.rc .go{margin:0;min-height:46px;font-size:22px;flex:none}
+@media (prefers-reduced-motion:reduce){.rc,.bd,.in,.hd i{transition:none}}
+@container (max-width:1320px) and (min-height:521px){.hd h2{font-size:19px}.hd .nm{font-size:14px}.any .rc:not(.open) h2{font-size:15px}.any .rc:not(.open) .hd{padding:9px 9px}.rc.open{flex-grow:5.6}}
+/* narrow and upright screens: the cards lie on top of each other */
+@container (max-width:1020px) and (min-height:521px){#menu{padding-inline:max(16px,calc(50cqw - 340px))}#routes{flex-direction:column;align-items:stretch;gap:8px}.rc,.rc.open{flex:none}.hd{min-height:50px;padding-block:6px}.hd h2,.any .rc:not(.open) h2{font-size:20px}.hd .nm{margin-top:1px}.any .rc:not(.open) .hd{padding:6px 14px}.any .rc:not(.open) .hd i{display:block}}
+@container (max-aspect-ratio:1/1){#title{padding-top:62px}.mark svg{margin:0 auto;height:clamp(46px,12cqw,90px)}}
+@container (max-width:620px) and (min-height:521px){.in{grid-template-columns:none}.rc .map{width:100%;height:min(210px,24cqh);aspect-ratio:auto;border-right:0}.rc .info{gap:8px;padding:9px 12px 12px}}
 .panel{padding:14px;margin-top:16px}
 .panel h2{font-size:21px;margin-bottom:9px}
 #cargo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -90,4 +101,10 @@ button:focus-visible,input:focus-visible,[role=slider]:focus-visible{outline:3px
 .touch #dial{width:88px;height:88px;bottom:10px}
 .ctl em b{display:inline-block;font:inherit;background:var(--paper);border:2px solid var(--ink);padding:0 6px;margin:0 1px;line-height:1.15;text-shadow:none}
 @container (max-height:520px){#choice{bottom:auto;top:62px;width:min(520px,60cqw);padding:9px}#choice .card{font-size:15px}#end{justify-content:center;gap:4px}#end .panel{margin-top:6px}.go{min-height:46px;margin-top:8px}.panel h2{font-size:18px;margin-bottom:6px}.mark svg{height:clamp(30px,6cqw,52px)}#ledger{font-size:17px}#ledger td{padding:2px 0}.note{margin-top:4px}}
-@container (max-height:520px) and (min-aspect-ratio:1/1){#title{padding-top:7px}#title .mark svg{height:36px}#menu{padding-bottom:6px}#rn{display:none}#routes{padding:0 46px}.rc{height:min(calc(100cqh - 62px),38cqw);width:calc(100cqw - 92px);}.rc .info{padding:6px 10px 8px;gap:3px}.rc h2{font-size:19px}.rc .nm{font-size:14px;margin:0;line-height:1.1}.rc .ab{font-size:14px;line-height:1.1}.fc{font-size:13px;padding:2px 0;line-height:1.05}.fc svg{width:26px;height:26px}.fc b{font-size:14px}.fc b svg{width:13px;height:13px}.cg{gap:5px}.cg button{font-size:13px;padding:3px 6px;line-height:1.05}.cg b{font-size:14px}.rc .go{min-height:40px;font-size:19px}}
+/* a phone on its side: the open card takes the whole row */
+@container (max-height:520px) and (min-aspect-ratio:1/1){#title{padding-top:7px}#title .mark svg{height:36px}#menu{padding:0 12px 8px}#routes{gap:8px}.hd{min-height:56px;padding:6px 26px 6px 10px}.hd h2{font-size:16px}.hd .nm{font-size:13px}.hd i{right:10px;width:10px;height:10px}.any .rc:not(.open){display:none}.open .hd{min-height:40px;padding-block:3px}.open .hd h2{font-size:18px}.open .hd .nm{margin-top:0}.rc .map{height:min(calc(100cqh - 112px),36cqw)}.rc .info{padding:6px 10px 8px;gap:3px}.rc .ab{font-size:14px;line-height:1.1}.fc{font-size:13px;padding:2px 0;line-height:1.05}.fc svg{width:24px;height:24px}.fc b{font-size:14px}.fc b svg{width:13px;height:13px}.cg{gap:5px}.cg button{font-size:13px;padding:3px 6px;line-height:1.05}.cg b{font-size:14px}.rc .go{min-height:40px;font-size:19px}}
+/* the film camera */
+#dip{position:absolute;inset:0;background:#0a0e1c;opacity:0;pointer-events:none}
+#film[aria-pressed=true]{background:#ffd84d}
+#track,#stat,#dial,.ctl,.joy,#devb,#cap{transition:opacity .8s}
+.cinema #track,.cinema #stat,.cinema #dial,.cinema .ctl,.cinema #devb{opacity:0}.cinema .joy{opacity:.35}.cinema .ctl:focus-visible,.cinema .ctl:hover,.cinema #devb:focus-visible,.cinema #devb:hover{opacity:1}

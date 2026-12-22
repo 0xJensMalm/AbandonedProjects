@@ -1,6 +1,7 @@
 /* ---------- The game ---------- */
 let G,mode='title',cargo=ROUTE.cargo[0],look=0,lookT=0;
 const inp={helm:0,brace:.35};
+let openCard=-1; // which route card is open in the menu, -1 for none
 function reset(){G={t:0,c:0,T:ROUTE.minutes*60,s:0,x:0,z:0,psi:0,v:3,trim:0,side:1,heel:0,pitch:0,roll:0,y:0,dry:1,made:0,out:null,cap:0,bigs:[],surf:0,surfT:0,capT:0,kick:0,flash:0,nextFlash:0,fin:null,stadZ:null,shake:0,yaw:2.6,wet:0};
   G.wt=0;wk.pts=[];sp.s.fill(0);rivals.forEach(r=>r.visible=true);boat.load(cargo.look);if(town)town.visible=false;lofoten.visible=true}
 const say=(t,d=6)=>{const c=$('cap');c.textContent=t;c.classList.add('on');G.capT=d};
@@ -125,7 +126,7 @@ function camera(dt,h,st){const tall=W<H,t=G.t;let yaw,dist,up,ty,lx=0;
   G.lx=(G.lx||0)+((mode=='title'?0:3+7*(G.side2||0))-(G.lx||0))*Math.min(1,dt);G.ay=(G.ay??0)+(G.y*.6-(G.ay??0))*Math.min(1,dt*2);aim.set(G.x+Math.sin(G.camH)*G.lx,G.ay+ty,G.z-Math.cos(G.camH)*G.lx);if(G.fin){const e=smooth(G.T-15,G.T-3,G.c);aim.z=mix(aim.z,G.z-24,e)}
   cam.position.copy(eye);cam.up.set(calm?0:Math.sin(G.roll*.13),1,0);cam.lookAt(aim);
   // on the title and in the finale, slide the picture up clear of the panel
-  const sl=mode=='title'?(tall?.36:.27):mode=='end'?(tall?.2:0):tall?.03:H<520?.075:0;G.sl=(G.sl??sl);G.sl+=(sl-G.sl)*Math.min(1,dt*1.5);const sx=!tall&&mode=='title'?-.17:mode!='play'?-.2:0;G.sx=(G.sx??sx);G.sx+=(sx-G.sx)*Math.min(1,dt*1.5);cam.setViewOffset(W,H,W*G.sx,H*G.sl,W,H);cam.updateMatrixWorld()}
+  const sl=mode=='title'?(openCard<0?(tall?.16:.09):tall?.36:.28):mode=='end'?(tall?.2:0):tall?.03:H<520?.075:0;G.sl=(G.sl??sl);G.sl+=(sl-G.sl)*Math.min(1,dt*1.5);const sx=!tall&&mode=='title'?(openCard<0?-.06:-.17):mode!='play'?-.2:0;G.sx=(G.sx??sx);G.sx+=(sx-G.sx)*Math.min(1,dt*1.5);cam.setViewOffset(W,H,W*G.sx,H*G.sl,W,H);cam.updateMatrixWorld()}
 function hud(s,rel){const tr=$('track'),el=tr.querySelectorAll('b'),pos=clamp(s);el[el.length-1].style.left=pos*100+'%';
   $('dw').setAttribute('transform',`rotate(${rel})`);$('dy').setAttribute('transform',`rotate(${G.side*(80-G.trim*1.03)})`);$('dm').setAttribute('transform',`rotate(${-G.psi})`);
   $('dv').style.display=G.lead?'':'none';if(G.lead)$('dv').setAttribute('transform',`rotate(${wrap(G.lead.d-G.psi)})`);const br=$('brace'),w=br.clientWidth-60,X=v=>30+w*clamp(v)+'px';br.children[2].style.left=X(inp.brace);br.children[1].style.left=X(G.best/65);br.children[2].style.background=G.eff>.8?'#6cc070':'#fff';

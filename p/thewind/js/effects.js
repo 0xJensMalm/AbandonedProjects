@@ -36,8 +36,8 @@ void main(){vec4 c=texture2D(t,q);float l=texture2D(t,q-vec2(px.x,0.)).a,r=textu
  float mx=max(max(max(l,r),max(u,d)),c.a);bool sea=mx<.37;float mn=min(min(min(l,r),min(u,d)),c.a);bool air=mn>.895;bool far=mn>.828||(mx>.828&&mx<.90&&mn<.37);
  float i=sea?smoothstep(.012,.034,k)*.75:smoothstep(.018,.045,k)*(air?.8:1.);
  // where sea meets sky: one thin, even line in the sea's own dark colour, instead of the black outline
- float u2=texture2D(t,q+vec2(0.,px.y*2.)).a,d2=texture2D(t,q-vec2(0.,px.y*2.)).a;bool hz=u2>.91&&d2<.37&&abs(l-c.a)<.06&&abs(r-c.a)<.06;if(hz)i=0.;
- vec3 col=mix(c.rgb,sea?uSD*.5:air?mix(uCs*.55,vec3(.10,.12,.18),.35):far?mix(c.rgb*.42,vec3(.07,.08,.10),.25):vec3(.07,.08,.10),i*(far&&!air?.85:1.));if(hz&&u>.91&&c.a<.91)col=mix(c.rgb,uSD*.5,.8);
+ float u2=texture2D(t,q+vec2(0.,px.y*2.)).a,d2=texture2D(t,q-vec2(0.,px.y*2.)).a;bool hz=u2>.895&&d2<.37&&abs(l-c.a)<.06&&abs(r-c.a)<.06;if(hz)i=0.;
+ vec3 col=mix(c.rgb,sea?uSD*.5:air?mix(uCs*.55,vec3(.10,.12,.18),.35):far?mix(c.rgb*.42,vec3(.07,.08,.10),.25):vec3(.07,.08,.10),i*(far&&!air?.85:1.));if(hz&&u>.895&&c.a<.895)col=mix(c.rgb,uSD*.5,.8);
  if(rain>0.){for(int n=0;n<2;n++){float f=float(n),s=26.+f*22.;vec2 p=vec2(q.x*asp+q.y*slant,q.y);float id=floor(p.x*s);float y=fract(p.y*(.9+f*.5)+uT*(2.3+h(id+f*9.)*1.2)+h(id*1.7+f));
    float x=abs(fract(p.x*s)-.5)/s;float w=px.x*asp*.55;col=mix(col,vec3(.06,.09,.09),(1.-smoothstep(w*.45,w,x))*step(.86,y)*step(h(id*3.1+f),rain*.8)*.72);}}
  if(spd>.01){vec2 z=(q-vec2(.5,.55))*vec2(asp,1.);float r=length(z)/length(vec2(asp,1.)*.5),an=atan(z.y,z.x)*34.,id=floor(an),t0=floor(uT*7.+h(id)*9.),hh=h(id*1.7+t0*3.1);
