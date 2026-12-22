@@ -61,7 +61,7 @@ async function renderProject() {
   const query = () => "?" + new URLSearchParams({ seed, ...pinned });
   const src = p.url || `p/${p.slug}/${p.entry}` + (params.length ? query() : "");
   const again = p.url ? "reload" : p.cat === "art" ? "redraw" : "restart";
-  document.title = `${p.title} — Abandoned Projects`;
+  document.title = `${p.title} — Jens's Abandoned tech demos`;
   document.getElementById("navs").innerHTML =
     `<a class="pill" href="project.html?p=${prev.slug}" aria-label="Previous: ${esc(prev.title)}">←</a>
      <a class="pill" href="project.html?p=${next.slug}" aria-label="Next: ${esc(next.title)}">→</a>`;

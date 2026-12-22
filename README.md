@@ -1,4 +1,4 @@
-# Abandoned Projects
+# Jens's Abandoned tech demos
 
 A museum of half-built things. Every project still runs, live, in the browser. A few made it out and are live sites.
 

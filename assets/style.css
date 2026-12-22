@@ -45,8 +45,9 @@ button { font: inherit; color: inherit; }
 
 /* header */
 .hero { display: flex; flex-direction: column; align-items: center; gap: 22px; }
-.banner { color: var(--accent); font-size: clamp(13px, 2.4vw, 22px); font-weight: 500; letter-spacing: .08em; text-align: center;
+.banner { display: flex; flex-wrap: wrap; justify-content: center; gap: .3em 1.8em; color: var(--accent); font-size: clamp(13px, 2.4vw, 22px); font-weight: 500; letter-spacing: .08em; text-align: center;
   padding: .7em 1.6em; border: 2px solid var(--accent); outline: 1px solid var(--accent); outline-offset: 5px; border-radius: 2px; }
+.banner span { white-space: nowrap; }
 .cats { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .cats a { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: 999px; background: var(--c); }
 .cats a span { color: var(--muted); }
