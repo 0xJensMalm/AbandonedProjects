@@ -34,6 +34,15 @@ function joystick(zone,joy,home,set){let id=null,ox=0,oy=0;const knob=joy.queryS
 joystick($('zoneL'),$('joyL'),['92px','calc(100% - 84px)'],x=>inp.helm=x);
 joystick($('zoneR'),$('joyR'),['calc(100% - 92px)','calc(100% - 84px)'],(x,y)=>inp.sail=Math.abs(x)>Math.abs(y)?x:-y);
 addEventListener('pointerdown',e=>{if(e.pointerType=='touch'&&!touch){touch=true;size()}},true);
-{let px=null;const c=$('c');c.addEventListener('pointerdown',e=>{px=at2(e)[0];look=1;c.setPointerCapture(e.pointerId)});c.addEventListener('pointermove',e=>{if(px==null)return;const x=at2(e)[0];G.look=(G.look||0)-(x-px)/W*4;px=x;lookT=2.5});for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{px=null;look=0})}
+/* the camera: drag to look round, up and down; scroll or pinch to zoom; double-click to go back to the usual view */
+{const c=$('c'),P=new Map();let gap=0,tap=[-1e9,0,0];const spread=()=>{const[a,b]=[...P.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+ c.addEventListener('pointerdown',e=>{P.set(e.pointerId,at2(e));look=1;view.back=false;c.setPointerCapture(e.pointerId);if(P.size==2)gap=spread();
+  const q=at2(e),n=e.timeStamp;if(mode=='play'&&P.size==1){if(n-tap[0]<320&&Math.hypot(q[0]-tap[1],q[1]-tap[2])<30){viewReset();tap=[-1e9,0,0]}else tap=[n,...q]}});
+ c.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const q=at2(e);P.set(e.pointerId,q);if(P.size==2){const g=spread();if(mode=='play'&&g>20&&gap>20)zoomBy(gap/g);gap=g;return}if(P.size>2)return;
+  G.look=wrap(((G.look||0)-(q[0]-p[0])/W*4)/D2R)*D2R;lookT=2.5;if(mode=='play')view.want.tilt=clamp(view.want.tilt+(q[1]-p[1])/H*2,-.22,1.1)});
+ for(const n of['pointerup','pointercancel','lostpointercapture'])c.addEventListener(n,e=>{P.delete(e.pointerId);if(!P.size)look=0});
+ c.addEventListener('wheel',e=>{e.preventDefault();if(mode=='play'&&!paused)zoomBy(Math.exp(clamp(e.deltaY*(e.deltaMode?18:1),-120,120)*(e.ctrlKey?.010:.0022)))},{passive:false});
+ $('zi').onclick=()=>zoomBy(.8);$('zo').onclick=()=>zoomBy(1.25);$('zr').onclick=viewReset;
+ addEventListener('keydown',e=>{if(mode!='play'||e.repeat||e.ctrlKey||e.metaKey)return;if(e.key=='0')viewReset();else if(/^[+=]$/.test(e.key))zoomBy(.9);else if(/^[-_]$/.test(e.key))zoomBy(1.1)})}
 const K={};addEventListener('keydown',e=>{if(e.target.type=='range'&&/^arrow/i.test(e.key))return;K[e.key.toLowerCase()]=1;if(mode=='play'&&/^arrow/i.test(e.key))e.preventDefault()});addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0;if(/^(arrow(left|right)|a|d)$/i.test(e.key))inp.helm=0});addEventListener('blur',()=>{for(const k in K)K[k]=0;inp.helm=0});
-function keys(dt){const h=((K.d||K.arrowright)?1:0)-((K.a||K.arrowleft)?1:0);if(h)inp.helm=clamp(inp.helm+h*dt*4,-1,1);const b=((K.w||K.arrowup)?1:0)-((K.s||K.arrowdown)?1:0);const c=b||inp.sail||0;if(c)inp.brace=clamp(inp.brace+c*dt*.65)}
+function keys(dt){if(mode=='play'){const z=((K['-']||K['_'])?1:0)-((K['+']||K['='])?1:0),q=(K.e?1:0)-(K.q?1:0);if(z)zoomBy(Math.exp(z*dt*1.3));if(q){view.back=false;G.look=wrap(((G.look||0)+q*dt*1.3)/D2R)*D2R}}const h=((K.d||K.arrowright)?1:0)-((K.a||K.arrowleft)?1:0);if(h)inp.helm=clamp(inp.helm+h*dt*4,-1,1);const b=((K.w||K.arrowup)?1:0)-((K.s||K.arrowdown)?1:0);const c=b||inp.sail||0;if(c)inp.brace=clamp(inp.brace+c*dt*.65)}

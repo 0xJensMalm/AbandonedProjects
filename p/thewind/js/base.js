@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x
   wrap=d=>((d+180)%360+360)%360-180;
 let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 
-/* ---------- The name, cut out like paper letters. The same shapes make the title and the lettering on the boat. ----------
+/* ---------- The name, cut out like paper letters. They make the title. ----------
    Each letter is 100 high: its width, its outline, and a hole where it has one. */
 const arc=(x,y,a,b,n)=>[...Array(n+1)].map((_,i)=>{const t=Math.PI*(i/n-.5);return[x+Math.cos(t)*a,y+Math.sin(t)*b]});
 const LETTER={T:[72,[[0,3],[72,0],[73,27],[51,28],[53,100],[21,99],[22,29],[1,30]]],H:[79,[[2,0],[31,2],[30,36],[49,36],[48,1],[77,0],[79,99],[49,100],[49,63],[30,63],[31,100],[0,98]]],

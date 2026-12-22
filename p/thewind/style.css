@@ -106,5 +106,7 @@ button:focus-visible,input:focus-visible,[role=slider]:focus-visible{outline:3px
 /* the film camera */
 #dip{position:absolute;inset:0;background:#0a0e1c;opacity:0;pointer-events:none}
 #film[aria-pressed=true]{background:#ffd84d}
-#track,#stat,#dial,.ctl,.joy,#devb,#cap{transition:opacity .8s}
-.cinema #track,.cinema #stat,.cinema #dial,.cinema .ctl,.cinema #devb{opacity:0}.cinema .joy{opacity:.35}.cinema .ctl:focus-visible,.cinema .ctl:hover,.cinema #devb:focus-visible,.cinema #devb:hover{opacity:1}
+/* zoom buttons; a phone zooms with a pinch */
+#zoom{position:absolute;right:16px;top:168px;display:grid;gap:6px;z-index:3}
+#zoom button{width:42px;height:42px;padding:0;background:var(--paper);border:2.5px solid var(--ink)}#zoom svg{display:block;width:26px;height:26px;margin:auto;fill:none;stroke:#16181d;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+@container (max-height:520px){#zoom{display:none}}

@@ -47,14 +47,9 @@ function makeShip(o){
   // stern: a heart-shaped transom with a gilded line and the rudder
   {const v=[],n=NT;for(let i=0;i<n;i++){const a=hp(-1,i/n),b=hp(-1,(i+1)/n);v.push(a[0],a[1],a[2],b[0],b[1],b[2],-b[0],b[1],b[2],a[0],a[1],a[2],-b[0],b[1],b[2],-a[0],a[1],a[2])}
    const cut=6*18,up=10*18;k.tri(v.slice(0,cut),P.bottom,.42).tri(v.slice(cut,up),P.body,.47).tri(v.slice(up),P.plank[1],.58);
-   const T=hp(-1,1),M=hp(-1,10/14),mid=hp(-1,.86);k.rod([-T[0]-.1,T[1]+.05,T[2]],[T[0]+.1,T[1]+.05,T[2]],.14,.14,P.rail,.70,7).rod([-M[0],M[1],M[2]+.03],[M[0],M[1],M[2]+.03],.08,.08,P.trim,.68,6);
-   k.box(0,mid[1],mid[2]+.10,T[0]*1.55,.62,.10,P.trim,.75).box(0,mid[1],mid[2]+.15,T[0]*1.45,.52,.10,'#3a2417',.62);
+   const T=hp(-1,1),M=hp(-1,10/14);k.rod([-T[0]-.1,T[1]+.05,T[2]],[T[0]+.1,T[1]+.05,T[2]],.14,.14,P.rail,.70,7).rod([-M[0],M[1],M[2]+.03],[M[0],M[1],M[2]+.03],.08,.08,P.trim,.68,6);
    k.box(0,-.35,hp(-1,.45)[2]-.35,.16,2.5,.95,P.bottom,.52);
    for(const e of[1,-1]){const X=e*T[0]*.92;k.rod([X,T[1],T[2]-.2],[X,T[1]+.55,T[2]-.2],.05,.05,P.trim,.72,5);lamp.add(new THREE.CylinderGeometry(.19,.15,.4,8),'#ffd36b',.80,new THREE.Matrix4().setPosition(X,T[1]+.75,T[2]-.2));k.add(new THREE.ConeGeometry(.24,.24,8),P.rail,.74,new THREE.Matrix4().setPosition(X,T[1]+1.06,T[2]-.2))}}
-  // her name, on the stern board and on both bows
-  const letters=(f,col,id)=>{const N=lettering(o.name),v=[];for(const[p,h]of N.out){const P2=q=>q.map(([a,b])=>new THREE.Vector2(a,-b)),s=new THREE.Shape(P2(p));if(h)s.holes.push(new THREE.Path(P2(h)));const G=new THREE.ShapeGeometry(s).toNonIndexed().attributes.position;for(let i=0;i<G.count;i++)v.push(...f(G.getX(i)/N.w,1+G.getY(i)/100))}k.tri(v,col,id)};
-  if(o.name){const T=hp(-1,1),m=hp(-1,.86);letters((x,y)=>[(x-.5)*T[0]*1.34,m[1]+(y-.5)*.40,m[2]+.225],'#ffd76a',.62);
-   for(const e of[1,-1])letters((x,y)=>{const v=hp(.50+(e>0?x:1-x)*.30,.765+y*.165);return[(v[0]+.075)*e,v[1],v[2]]},'#ffdf7a',.545)}
   // wheelhouse aft: varnished wood, cream panels, a white roof
   const dk=s=>hp(s,.80)[1],wz=7.35,wy=dk(-wz/L)-.05;
   k.box(0,wy+.55,wz,2.7,1.1,2.9,P.house,.55).box(0,wy+1.45,wz,2.6,.8,2.8,P.plank[1],.60).box(0,wy+1.95,wz,3.1,.18,3.4,'#f4eedd',.72).box(0,wy+1.1,wz,2.85,.10,3.05,P.rail,.67);
@@ -112,6 +107,6 @@ void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);if(dot(n,v)<0.)n
  float seam=abs(fract(vU.x*6.)-.5),fw=fwidth(vU.x*6.);c*=mix(.90,1.,smoothstep(0.,fw*1.2,.5-seam));
  if(uReef>.5){float q=vU.y,r=uReef>1.5&&q>.20?.27:.13,dy=abs(q-r),dx=abs(fract(vU.x*17.)-.5)/17.;float a=1.-smoothstep(.0028,.0028+fwidth(vU.x)*1.2,dx),b=1.-smoothstep(.026,.026+fwidth(q)*1.2,dy+dx*.6);c=mix(c,vec3(.10,.10,.13),a*b*.9*(1.-smoothstep(90.,200.,distance(vW,cameraPosition))));}
  float f=1.-exp(-distance(vW,cameraPosition)/uHaze);gl_FragColor=vec4(mix(c,uHor,f*.92),mix(.82,.87,f));}`,{uniforms:{uA:{value:new THREE.Color(o.sail[0])},uB:{value:new THREE.Color(o.sail[1])},uReef:{value:reefs}}}));m.frustumCulled=false;return m}
-const boat=makeShip({name:'THE WIND',spec:SHIPS.ketch,paint:{bottom:'#8c4630',body:'#f3eee2',plank:['#b56a34','#cd8547','#97552b'],rail:'#5e3a22',trim:'#dfa63a',house:'#edd3a0'},sail:['#fffaea','#ecd6ab'],flag:'#d8412f'});
+const boat=makeShip({spec:SHIPS.ketch,paint:{bottom:'#8c4630',body:'#f3eee2',plank:['#b56a34','#cd8547','#97552b'],rail:'#5e3a22',trim:'#dfa63a',house:'#edd3a0'},sail:['#fffaea','#ecd6ab'],flag:'#d8412f'});
 const rivals=[Object.assign(makeShip({spec:SHIPS.ketch,paint:{bottom:'#6f3a2b',body:'#2f5f58',plank:['#7a4a2a','#8d5a34','#66391f'],rail:'#3f281a',trim:'#d9b56a',house:'#d8c79c'},sail:['#d9874f','#a4552f'],flag:'#f0c04a',cargo:'barrel'}),{at:[-150,-430]}),
  Object.assign(makeShip({spec:SHIPS.ketch,paint:{bottom:'#3b3a44',body:'#e9dfc6',plank:['#5b4030','#6b4a36','#4c3427'],rail:'#33241a',trim:'#c7a253',house:'#c9b48a'},sail:['#efe0bd','#cdb98f'],flag:'#3f7fb0',cargo:'crate'}),{at:[250,-640]})]; // at: where they keep station, to the side and ahead

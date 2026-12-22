@@ -1,8 +1,14 @@
 /* ---------- The game ---------- */
 let G,mode='title',cargo=ROUTE.cargo[0],look=0,lookT=0;
+/* What the player does with the camera: zoom is how far away it stands (1 is the usual distance), tilt lifts it. The steps you take are in want; the camera follows softly. */
+const view={zoom:1,tilt:0,want:{zoom:1,tilt:0},back:false,near:.5,far:2.8};
+function viewReset(){view.want.zoom=1;view.want.tilt=0;view.back=true}
+function zoomBy(k){view.want.zoom=clamp(view.want.zoom*k,view.near,view.far)}
+function viewStep(dt){const e=calm?1:Math.min(1,dt*5);view.zoom+=(view.want.zoom-view.zoom)*e;view.tilt+=(view.want.tilt-view.tilt)*e;G.look=G.look||0;if(view.back){G.look-=G.look*e;if(Math.abs(G.look)<.01)view.back=false}
+  $('zr').hidden=Math.abs(view.want.zoom-1)<.02&&Math.abs(view.want.tilt)<.02&&Math.abs(G.look)<.03}
 const inp={helm:0,brace:.35};
 let openCard=-1; // which route card is open in the menu, -1 for none
-function reset(){G={t:0,c:0,T:ROUTE.minutes*60,s:0,x:0,z:0,psi:0,v:3,trim:0,side:1,heel:0,pitch:0,roll:0,y:0,dry:1,made:0,out:null,cap:0,bigs:[],surf:0,surfT:0,capT:0,kick:0,flash:0,nextFlash:0,fin:null,stadZ:null,shake:0,yaw:2.6,wet:0};
+function reset(){view.zoom=view.want.zoom=1;view.tilt=view.want.tilt=0;view.back=false;G={t:0,c:0,T:ROUTE.minutes*60,s:0,x:0,z:0,psi:0,v:3,trim:0,side:1,heel:0,pitch:0,roll:0,y:0,dry:1,made:0,out:null,cap:0,bigs:[],surf:0,surfT:0,capT:0,kick:0,flash:0,nextFlash:0,fin:null,stadZ:null,shake:0,yaw:2.6,wet:0};
   G.wt=0;wk.pts=[];sp.s.fill(0);rivals.forEach(r=>r.visible=true);boat.load(cargo.look);if(town)town.visible=false;lofoten.visible=true}
 const say=(t,d=6)=>{const c=$('cap');c.textContent=t;c.classList.add('on');G.capT=d};
 const sweet=a=>clamp((180-a)*.62,0,62);
@@ -116,12 +122,12 @@ function camera(dt,h,st){const tall=W<H,t=G.t;let yaw,dist,up,ty,lx=0;
     // with a wave astern, slide round to the seaward quarter: the face, the boat and the water ahead all stay in the picture
     {const near=G.lead?smooth(62,30,G.lead.q):0;G.side2=(G.side2||0)+(near-(G.side2||0))*Math.min(1,dt*(near>(G.side2||0)?.8:.45));const e=G.side2;yaw=mix(yaw,-.84+Math.sin(t*.16)*.07,e);dist*=1+.10*e;up=mix(up,11.5,e);ty=mix(ty,8.6,e)}
     if(G.fin){const e=smooth(G.T-17,G.T-1,G.c);yaw=mix(yaw,.16,e);dist=mix(dist,tall?70:58,e);up=mix(up,9,e);ty=mix(ty,tall?10:13,e)}}
-  if(!look&&lookT>0)lookT-=dt;G.look=(G.look||0);if(lookT<=0)G.look*=Math.exp(-dt*1.5);G.yaw+=(yaw+G.look-G.yaw)*Math.min(1,dt*(mode=='title'?9:look||lookT>0?6:.95));if(mode=='title')G.yaw=yaw+G.look;
+  G.look=G.look||0;if(mode=='play'){viewStep(dt);if(!G.fin){dist*=view.zoom;up*=Math.pow(view.zoom,.9);up+=dist*Math.sin(view.tilt);dist*=Math.cos(Math.max(0,view.tilt))}}else{if(!look&&lookT>0)lookT-=dt;if(lookT<=0)G.look*=Math.exp(-dt*1.5)}G.yaw+=(yaw+G.look-G.yaw)*Math.min(1,dt*(mode=='title'?9:look||lookT>0||Math.abs(G.look)>.01?6:.95));if(mode=='title')G.yaw=yaw+G.look;
   G.camH=(G.camH??h);G.camH+=(h-G.camH)*Math.min(1,dt*1.4);const a=G.camH+G.yaw; // behind the boat, on the seaward side so the coast is in view
   const F=mode=='title'||calm?0:(G.fast||0)*(G.fin?.0:1),sh=F*F*(Math.sin(t*23)*.07+Math.sin(t*37)*.05),fv=BASE()+17*F;if(Math.abs(fv-cam.fov)>.05){cam.fov=fv;cam.updateProjectionMatrix();spM.uniforms.uH.value=rt.height/(2*Math.tan(fv*D2R/2))}post.material.uniforms.spd.value=calm?0:smooth(.45,1,F);
   eye.set(G.x-Math.sin(a)*dist,0,G.z+Math.cos(a)*dist);const w=waveAt(eye.x,eye.z).y;G.cy=(G.cy??0);let need=Math.max(w+2.6,G.y*.55+up);
   // never let a crest come between the eye and the deck: rise just enough to see over it
-  if(mode!='title'){const by=G.y+2.6;let clear=-99;for(let i=1;i<=9;i++){const u=.14+i*.09,y=waveAt(mix(G.x,eye.x,u),mix(G.z,eye.z,u)).y+.9;clear=Math.max(clear,by+(y-by)/u)}need=Math.max(need,Math.min(clear,G.y*.55+30))}
+  if(mode!='title'){const by=G.y+2.6;let clear=-99;for(let i=1;i<=9;i++){const u=.14+i*.09,y=waveAt(mix(G.x,eye.x,u),mix(G.z,eye.z,u)).y+.9;clear=Math.max(clear,by+(y-by)/u)}need=Math.max(need,Math.min(clear,G.y*.55+30+(view.zoom>1?dist*.2:0)))}
   G.cy+=(need-G.cy)*Math.min(1,dt*(need>G.cy?2.4:.8));eye.y=Math.max(G.cy,w+1.6)+sh;
   G.lx=(G.lx||0)+((mode=='title'?0:3+7*(G.side2||0))-(G.lx||0))*Math.min(1,dt);G.ay=(G.ay??0)+(G.y*.6-(G.ay??0))*Math.min(1,dt*2);aim.set(G.x+Math.sin(G.camH)*G.lx,G.ay+ty,G.z-Math.cos(G.camH)*G.lx);if(G.fin){const e=smooth(G.T-15,G.T-3,G.c);aim.z=mix(aim.z,G.z-24,e)}
   cam.position.copy(eye);cam.up.set(calm?0:Math.sin(G.roll*.13),1,0);cam.lookAt(aim);
