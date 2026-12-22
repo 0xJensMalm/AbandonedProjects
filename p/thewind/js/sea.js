@@ -11,7 +11,7 @@ const f=n=>{const s=String(+n.toFixed(6));return/[.e]/.test(s)?s:s+'.0'};
 const U={uT:{value:0},uSea:{value:0},uBig:{value:[0,1,2].map(()=>new THREE.Vector4())},uBigD:{value:[0,1,2].map(()=>new THREE.Vector2(1,0))},
   uL:{value:new THREE.Vector3(.5,.6,.4).normalize()},uTop:{value:new THREE.Color()},uHor:{value:new THREE.Color()},
   uSL:{value:new THREE.Color()},uSM:{value:new THREE.Color()},uSD:{value:new THREE.Color()},uCl:{value:new THREE.Color()},uCs:{value:new THREE.Color()},
-  uSunC:{value:new THREE.Color()},uAmb:{value:new THREE.Color()},uSunD:{value:new THREE.Vector3(0,.2,-1)},uSunV:{value:1},uStorm:{value:0},uLamp:{value:0},uShM:{value:new THREE.Matrix4()},uSh:{value:null},uNight:{value:0},uHaze:{value:2000},uBoat:{value:new THREE.Vector4()},uSpd:{value:0}};
+  uSunC:{value:new THREE.Color()},uAmb:{value:new THREE.Color()},uSunD:{value:new THREE.Vector3(0,.2,-1)},uSunV:{value:1},uStorm:{value:0},uLamp:{value:0},uShM:{value:new THREE.Matrix4()},uSh:{value:null},uNight:{value:0},uHaze:{value:2000},uBoat:{value:new THREE.Vector4()},uRiv:{value:[0,1].map(()=>new THREE.Vector3())},uCum:{value:0},uSpd:{value:0}};
 const WGLSL=`
 uniform float uT,uSea;uniform vec4 uBig[3];uniform vec2 uBigD[3];
 // returns displacement; sl = slope, cr = how sharp the crest is
@@ -41,7 +41,7 @@ varying vec2 vP;varying vec3 vW;
 void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xz;float far=distance(w.xz,cameraPosition.xz);vec2 s;float c;
   vec3 o=wave(vP,far*.5,s,c);vW=vec3(w.x,0.,w.z)+o*smoothstep(2600.,900.,far);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
 WGLSL+`
-varying vec2 vP;varying vec3 vW;uniform vec3 uL,uSL,uSM,uSD,uHor,uTop,uSunC,uSunD;uniform float uHaze,uSpd,uSunV,uStorm;uniform vec4 uBoat;`+SHADOW+`
+varying vec2 vP;varying vec3 vW;uniform vec3 uL,uSL,uSM,uSD,uHor,uTop,uSunC,uSunD;uniform float uHaze,uSpd,uSunV,uStorm,uNight;uniform vec4 uBoat;uniform vec3 uRiv[2];`+SHADOW+`
 float st(float e,float x){float w=fwidth(x)*.75+1e-4;return smoothstep(e-w,e+w,x);}
 void main(){float d=distance(vW,cameraPosition);vec2 sl;float cr;wave(vP,d*1.5,sl,cr);
   float n1=ns(vP*.35+uT*.12),n2=ns(vP*vec2(.09,.16)-uT*.05),n3=ns(vP*1.1-uT*.3);
@@ -60,6 +60,11 @@ void main(){float d=distance(vW,cameraPosition);vec2 sl;float cr;wave(vP,d*1.5,s
   float thru=max(dot(-v.xz,uSunD.xz),0.)*uSunV;col=mix(col,mix(uSL,uSunC,.35),st(.55,hgt*.9+cr*.8+(n2-.5)*.4)*thru*.75*mid);
   // the ship's shadow
   col=mix(col,uSD*.86,(1.-shade(vW))*.72);
+  // the distant boats: a shadow away from the sun, and their dark reflection in broken bars, as long on the page as the ship is tall
+  for(int i=0;i<2;i++)if(uRiv[i].z>.5){vec2 r=vP-uRiv[i].xy,a=-normalize(uL.xz),D=uRiv[i].xy-cameraPosition.xz,g=vP-cameraPosition.xz;float t=dot(r,a),q=abs(dot(r,vec2(-a.y,a.x)));
+   col=mix(col,uSD*.62,step(q+n2*2.,6.5-t*.17)*step(-4.,t)*(1.-uStorm*.6)*(1.-uNight));
+   float L=length(D);vec2 b=D/L;float s=dot(g,b);if(s>20.){float dn=cameraPosition.y*(L/s-1.),x=dot(g,vec2(-b.y,b.x))*L/s,wd=mix(9.5,3.,smoothstep(0.,17.,dn));
+    float bar=ns(vec2(dn*1.25-uT*.22,x*.07+float(i)*9.));col=mix(col,mix(uSD*.30,vec3(.05,.07,.10),.5),step(abs(x)+(bar-.5)*9.,wd)*step(-.4,dn)*step(dn,17.)*step(.30+dn*.022,bar)*(1.-.5*uStorm));}}
   // pen lines: short scalloped strokes with little peaks, thinning to nothing at each end
   float pen=0.;for(int i=0;i<3;i++){float k=i==0?.30:i==1?.115:.042,q=float(i)*.21;vec2 a=vec2(sin(.42+q),-cos(.42+q)),b=vec2(-a.y,a.x);float u=dot(vP+sl*2.5,a)*k,v=dot(vP+sl*2.5,b)*k;
    u+=(ns(vec2(v*.45,u*.35)+q*9.)-.5)*1.7+uT*.05;float row=floor(u);float hh=h1(vec2(row,float(i)+3.));
@@ -93,7 +98,18 @@ void main(){float d=distance(vW,cameraPosition);vec2 sl;float cr;wave(vP,d*1.5,s
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);var sea=new THREE.Mesh(g,seaMat);sea.frustumCulled=false;scene.add(sea)}
 
 const sky=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat(`varying vec2 q;void main(){q=position.xy;gl_Position=vec4(position.xy,.99999,1.);}`,
-`varying vec2 q;uniform mat4 uInv;uniform vec3 uTop,uHor,uCl,uCs,uSunC,uSunD;uniform float uSunV,uStorm,uT,uNight;`+WGLSL.slice(WGLSL.indexOf('float h1'))+`
+`varying vec2 q;uniform mat4 uInv;uniform vec3 uTop,uHor,uCl,uCs,uSunC,uSunD;uniform float uSunV,uStorm,uT,uNight,uCum;`+WGLSL.slice(WGLSL.indexOf('float h1'))+`
+// A bank of round clouds low over the sea: billows with a scalloped edge, in one flat colour, an ink line round the outside and a few loose curls inside.
+// returns x: inside, y: ink
+vec2 bank(float a,float y,float n,float tall,float sd){float s=6.2831853/n,u=a/s,w=max(fwidth(y),1e-5),dm=9.,cu=0.;if(y>tall*1.45)return vec2(0.);
+ for(int j=-2;j<=2;j++)for(int r=0;r<3;r++){float fr=float(r),c=floor(u)+float(j),m=mod(c,n),th=m/n*6.2831853;vec3 h=vec3(h1(vec2(m+1.,sd+fr*5.)),h1(vec2(m+41.,sd+fr*3.)),h1(vec2(m+83.,sd+fr*7.)));
+  float E=.30+.70*smoothstep(.34,1.,.52+.30*sin(3.*th+sd)+.26*sin(5.*th+sd*2.3)+.20*sin(9.*th+sd*.7));if(E<(r==2?.42:.33))continue;
+  float R=tall*E*(r==0?.40+.12*h.x:r==1?.26+.14*h.x:.15+.11*h.x);vec2 o=vec2((c+.5+(h.y-.5)*1.1)*s,tall*(.10+E*(r==0?.26+.08*h.z:r==1?.44+.22*h.z:.46+.36*h.z)));
+  vec2 q=(vec2(a,y)-o)*vec2(.78,1.);float an=atan(q.y,q.x),k=(r==2?2.5:3.5)+floor(h.x*2.);
+  float e=R*(.84+.16*abs(sin(an*k*.5+h.y*6.+.6*sin(an*2.+h.z*9.)))),D=length(q)-e;
+  float t=an-(.2+1.9*h.y);cu=max(cu,(1.-smoothstep(w*.35,w*1.1,abs(D+R*.05)))*step(0.,t)*step(t,.60+.9*h.z));dm=min(dm,D);}
+ float floorY=tall*(.07+.035*abs(sin(a*17.+sd))+.02*abs(sin(a*41.)));dm=max(dm,(floorY-y));
+ return vec2(1.-smoothstep(-w*.5,w*.5,dm),max((1.-smoothstep(w*.45,w*1.25,abs(dm+w*.5)))*step(dm,w*1.5),cu*step(dm,-w*2.)));}
 float fb(vec2 p){return ns(p)*.5+ns(p*2.03+7.)*.27+ns(p*4.1+3.)*.15+ns(p*8.3)*.08;}
 void main(){vec4 a=uInv*vec4(q,1.,1.);vec3 d=normalize(a.xyz/a.w-cameraPosition);float y=max(d.y,0.);vec3 s=normalize(uSunD);
  float k=acos(clamp(dot(d,s),-1.,1.)),w=fwidth(k)+1e-4;vec2 sp=vec2(atan(d.z,d.x),y);
@@ -105,10 +121,14 @@ void main(){vec4 a=uInv*vec4(q,1.,1.);vec3 d=normalize(a.xyz/a.w-cameraPosition)
  // torn cloud: two flat colours with a ragged edge, combed across the sky toward one far point
  vec2 p=d.xz/(d.y+.13);p=mat2(.82,-.57,.57,.82)*p;p+=vec2(uT*.010,uT*.003);
  float n=fb(p*vec2(.62,2.1)+ns(p*vec2(.8,1.2))*.9)+(ns(p*vec2(5.,13.))-.5)*.085+(ns(p*vec2(13.,29.))-.5)*.040;float fw=fwidth(n)*.8+.0015;
- float gate=smoothstep(.0,.05,y);float cl=smoothstep(.485-fw,.485+fw,n+(1.-gate)*.0);
+ float gate=smoothstep(.0,.05,y);float th=.485+.075*uCum;float cl=smoothstep(th-fw,th+fw,n);
  vec3 warm=mix(uCl,uHor,exp(-y*5.)*.6);warm=mix(warm,uSunC,exp(-k*2.6)*.6*uSunV);vec3 cool=mix(uTop,mix(uTop,uCs,.75),exp(-y*4.)+.15*sin(sp.x));
  if(uNight>.01){vec2 g=vec2(atan(d.z,d.x)*38.,d.y*46.),gi=floor(g);float hs=h1(gi+3.);vec2 of=fract(g)-.5-(vec2(h1(gi+9.),h1(gi+21.))-.5)*.7;cool=mix(cool,vec3(1.,.97,.86),step(.80,hs)*(1.-smoothstep(.03,.075,length(of)*(1.4-hs*.6)))*uNight*smoothstep(.05,.2,y));}
  vec3 day=mix(cool,warm,cl);c=mix(c,day,mix(.55,1.,gate));
+ // the cloud bank, tall by day and low at dusk
+ if(y<.34&&uStorm<.99&&d.y>-.01){float H=(.50+.50*uCum)*(1.-uStorm);vec2 A=bank(sp.x+uT*.0010,y/max(H,.05),64.,.215,2.),B=bank(sp.x+uT*.0018,y/max(H,.05),84.,.150,5.6);
+  vec3 cu=mix(mix(uCl,vec3(.99,.83,.69)*uCl,.80),uHor,.10),ln=mix(vec3(.10,.10,.14),uHor,.10);
+  c=mix(c,mix(cu,uHor,.32),A.x*step(.02,H));c=mix(c,mix(ln,uHor,.35),A.y*step(.02,H));c=mix(c,cu,B.x*step(.02,H));c=mix(c,ln,B.y*step(.02,H));}
  // the storm keeps the same torn edges, in four greys that roll over
  if(uStorm>.01){vec2 z=d.xz/(d.y+.16)*.75+vec2(uT*.034,uT*.014);float m=fb(z*vec2(.8,1.5)+fb(z*1.3+uT*.01)*1.1)+(ns(z*vec2(9.,17.))-.5)*.06;float f2=fwidth(m)+.022;
   vec3 g=mix(uTop*.78,uTop*1.12,smoothstep(.42-f2,.42+f2,m));g=mix(g,uCs*1.05,smoothstep(.52-f2,.52+f2,m));g=mix(g,uCl*.95,smoothstep(.62-f2,.62+f2,m));g=mix(g,mix(uHor,vec3(1.,.90,.62),.6),smoothstep(.45,.98,az)*exp(-pow((y-.17)/.15,2.))*smoothstep(.40,.66,m)*(1.-uNight)*.85);c=mix(c,g,uStorm*mix(.35,1.,smoothstep(.0,.14,y)));}
@@ -116,33 +136,52 @@ void main(){vec4 a=uInv*vec4(q,1.,1.);vec3 d=normalize(a.xyz/a.w-cameraPosition)
  gl_FragColor=vec4(c,.92);}`,{depthWrite:false,uniforms:{uInv:{value:new THREE.Matrix4()}}}));
 sky.frustumCulled=false;sky.renderOrder=-10;scene.add(sky);
 
-const TV=`attribute vec3 color;attribute float aId;varying vec3 vC,vN,vW;varying float vI;
-void main(){vC=color;vI=aId;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
+/* Everything far off sinks behind the horizon with distance, as on the real, round sea. So land, towns and ships rise into view and never pop up. */
+const TV=`attribute vec3 color;attribute float aId;varying vec3 vC,vN,vW,vO;varying float vI;
+void main(){vC=color;vI=aId;vO=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;
+ float dr=max(0.,distance(w.xz,cameraPosition.xz)-700.);w.y-=dr*dr/8200.;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const toon=mat(TV,`varying vec3 vC,vN,vW;varying float vI;uniform vec3 uL,uSunC,uAmb,uHor;uniform float uHaze;${SHADOW}
 void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float l=dot(n,uL),w=fwidth(l)+.01;l=smoothstep(.12-w,.12+w,l)*shade(vW+n*.12);
  vec3 c=vC*mix(uAmb,uSunC,l);float f=1.-exp(-distance(vW,cameraPosition)/uHaze);
  gl_FragColor=vec4(mix(c,uHor,f*.92),mix(mix(vI,.56,.85*smoothstep(260.,900.,distance(vW,cameraPosition))),.87,f*.85));}`);
-/* Hills and mountains: one flat tone in the light, one in the shade, pen lines in the gullies, and cooler, simpler colour with distance.
+/* Hills and mountains, drawn as an inked page: the rock is split into tall leaning blocks, each lit or shaded as one flat plane,
+   with broken pen lines in the cracks, solid black in the deepest shade and surf at the foot. Distance takes the lines away first, then the colour.
    When the light goes they go with it, to near black at night. Their id sits next to the sky's, so they get a softer line than ships. */
-const landOf=()=>mat(TV.replace('vN=mat3(modelMatrix)*normal','vec3 s2=vec3(dot(modelMatrix[0],modelMatrix[0]),dot(modelMatrix[1],modelMatrix[1]),dot(modelMatrix[2],modelMatrix[2]));vN=mat3(modelMatrix)*(normal/s2)'),`varying vec3 vC,vN,vW;varying float vI;uniform vec3 uL,uSunC,uAmb,uHor,uTop,uSunD,uCs;uniform float uHaze,uSn,uFace,uSunV,uStorm,uNight;uniform vec3 uLo,uHi;${WGLSL.slice(WGLSL.indexOf('float h1'))}
-void main(){if(vW.y<-3.)discard;vec3 n=normalize(vN);float d=distance(vW,cameraPosition),rag=ns(vW.xz*.09+vW.y*.07)-.5;
- // the light comes a little from the side, so there is always a lit plane and a shaded one
- vec3 L=normalize(vec3(.80,.36,.40*uFace));float l=dot(n,L)+rag*.05,w=fwidth(l)*.7+.008,lit=smoothstep(.37-w,.37+w,l);
- float far=1.-exp(-d/uHaze);
- // grass at the foot, bare rock above, snow in the high places
- float edge=26.+vC.b*60.+rag*10.-vC.g*14.,fw=fwidth(vW.y-edge)*.8+.3,rock=smoothstep(-fw,fw,vW.y-edge);
- vec3 stone=uHi*vec3(.78,.78,.86),grass=uLo*vec3(.80,.90,.74),c=mix(grass,stone,rock);
- float se=vC.r*430.+rag*18.-vC.g*18.,sw=fwidth(vW.y-se)*.8+.3,sn=smoothstep(-sw,sw,vW.y-se)*rock*uSn;c=mix(c,vec3(.93,.95,.98),sn);
- c=mix(c,stone*.62,1.-smoothstep(3.,4.,vW.y+rag*3.));
- vec3 shade=c*mix(mix(uAmb,uTop,.35)*.78,mix(uAmb,vec3(.78,.80,.94),.5)*.92,sn),sun=c*uSunC*.94;c=mix(shade,sun,lit*(1.-.55*uStorm));
- // pen lines, fading out with distance
- float gw=fwidth(vC.g)*1.1+.01,pen=smoothstep(.52-gw,.52+gw,vC.g)*(1.-smoothstep(500.,1500.,d));c=mix(c,shade*.52,pen*.8);
+const ROCK=`
+vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+// nearest block: gives its number and how far it is to the crack
+float block(vec3 p,out vec3 id){vec3 b=floor(p),q=fract(p);float a=9.,e=9.;id=b;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(float(x),float(y),float(z)),o=g+.12+.76*h3(b+g)-q;float d=dot(o,o);if(d<a){e=a;a=d;id=b+g;}else if(d<e)e=d;}return sqrt(e)-sqrt(a);}`;
+const landOf=()=>mat(TV.replace('vN=mat3(modelMatrix)*normal','vec3 s2=vec3(dot(modelMatrix[0],modelMatrix[0]),dot(modelMatrix[1],modelMatrix[1]),dot(modelMatrix[2],modelMatrix[2]));vN=mat3(modelMatrix)*(normal/s2)'),`varying vec3 vC,vN,vW,vO;varying float vI;uniform vec3 uL,uSunC,uAmb,uHor,uTop,uSunD,uCs;uniform float uHaze,uSn,uFace,uSunV,uStorm,uNight,uSea;uniform vec3 uLo,uHi;${WGLSL.slice(WGLSL.indexOf('float h1'))}${ROCK}
+void main(){if(vW.y<-3.)discard;vec3 n=normalize(vN);float d=distance(vW,cameraPosition),px=length(fwidth(vO))*.7,far=1.-exp(-d/uHaze);
+ float rag=ns(vO.xz*.09+vO.y*.07)-.5,wob=ns(vO.xy*.05+vO.z*.04)-.5;
+ vec3 L=normalize(vec3(.80,.36,.40*uFace)),p=vO+vec3(wob,rag,-wob)*9.;p.x+=p.y*.30;p.z-=p.y*.22;
+ vec3 id,id2;float e=block(p*vec3(1.,.36,1.)/38.,id)*38.,e2=9.;vec3 k=h3(id+7.);
+ float l=dot(normalize(n+(k-.5)*vec3(1.05,.55,1.05)*(1.+.5*step(2.5,vC.r))),L),keep=k.z;
+ if(d<1000.){e2=block(p*vec3(1.,.30,1.)/13.+3.7,id2)*13.;vec3 k2=h3(id2+3.);l+=(k2.x-.5)*.22*smoothstep(1000.,500.,d);keep=k2.y;}
+ float w=fwidth(dot(n,L))*.6+.006,lit=step(.40,l),mid=step(.08,l),deep=1.-step(-.20,l);
+ float dark=step(2.5,vC.r)*step(vC.r,4.);vec3 stone=uHi*mix(1.,.62,dark);
+ vec3 cool=mix(uAmb,uTop,.25);vec3 c=stone*mix(cool*.50,mix(cool*.78,uSunC,.30)*.80,mid);c=mix(c,stone*uSunC*(1.-.30*uStorm),lit);
+ // hatching: where shade meets solid black, the black breaks up into strokes
+ float ha=ns(vec2(dot(p.xz,vec2(.7,.7))*.55,p.y*.10));float blk=step(l+(ha-.5)*.34,-.14)*(1.-smoothstep(700.,1900.,d)*.7);c=mix(c,stone*.17,blk*.92);
+ // cracks: strong ones between blocks, thinner broken ones inside them
+ float br=ns(vO.xy*.11+vO.z*.13),bold=1.-smoothstep(px*.55+.25*k.x,px*1.35+.25*k.x+.05,e*.5);bold*=smoothstep(.34,.42,br*.8+k.y*.34)*(1.-smoothstep(600.,1700.,d));
+ float fine=(1.-smoothstep(px*.30,px*1.05,e2*.5))*step(.58,br*.5+keep*.5)*(1.-smoothstep(450.,1000.,d));
+ // grass where it can hold on: gentle ground low down, with rock breaking through
+ float edge=16.+vC.b*52.+rag*16.-vC.g*12.,flatish=smoothstep(.40,.44,n.y+rag*.16+(k.y-.5)*.16);float gr=(1.-step(edge,vW.y))*flatish*step(.16,k.y)*(1.-dark);
+ float gl=step(.36,dot(n,L)+rag*.10);vec3 grass=uLo*mix(cool*.62,uSunC,gl);c=mix(c,grass,gr);bold*=1.-gr*.75;fine*=1.-gr;
+ // snow lies in the gullies and on the ledges, with thin lines down the fall of the slope
+ float se=vC.r*330.+rag*40.-vC.g*70.-(n.y-.45)*70.+(k.x-.5)*60.,sn=step(se,vW.y)*step(vC.r,1.5)*uSn*step(.10,n.y+(k.y-.5)*.25);
+ float sl=ns(vec2(dot(vO.xz,vec2(.8,-.6))*.16,vO.y*.022+3.)),fall=(1.-smoothstep(.012,.030,abs(sl-.5)))*step(.5,ns(vO.xy*vec2(.05,.12)))*(1.-smoothstep(500.,1100.,d));
+ c=mix(c,mix(mix(uAmb,uTop,.45)*.92,mix(vec3(1.),uSunC,.6)*.97,step(.30,dot(n,L)+rag*.12)),sn);bold*=1.-sn*.8;fine=mix(fine,fall*.8,sn);
+ vec3 ink=vec3(.075,.075,.085);c=mix(c,ink,clamp(max(bold,fine*.85),0.,1.)*.92);
+ // wet dark rock at the waterline, then surf
+ c=mix(c,stone*.24,step(vW.y,5.+rag*5.)*.85);c=mix(c,mix(vec3(1.),uSunC,.45)*.96,step(vW.y,1.6+3.2*uSea+rag*(3.+4.*uSea)+wob*3.)*(1.-smoothstep(900.,1500.,d)));
  vec3 v=normalize(vW-cameraPosition);float az=pow(max(dot(normalize(v.xz),normalize(uSunD.xz)),0.),4.)*uSunV;
  vec3 air=mix(uTop*.80,uHor*uTop,.35);air=mix(air,uHor*uSunC*.72,az*.35);air=mix(air,uCs*.72,uStorm*.7);
- float f=min(far*.95+.10*exp(-max(vW.y,0.)/30.)*smoothstep(200.,900.,d),.78);c=mix(c,air,f);
+ float f=min(far*.92,.80);f=mix(f,1.,smoothstep(1700.,2700.,d)*.6);c=mix(c,air,f);
  // dusk, then night: a dark cut-out against the sky, the far ones a shade lighter
- float dark=max(uNight,.55*(1.-smoothstep(.10,.27,uSunD.y)));c=mix(c,mix(vec3(.022,.032,.070),uTop*.42,far*.8)+vec3(.020,.028,.045)*lit*(1.-far),dark*.96);
- gl_FragColor=vec4(c,mix(.835+.006*sn*(1.-dark),.872,f));}`,{uniforms:{uLo:{value:new THREE.Color()},uHi:{value:new THREE.Color()},uSn:{value:1},uFace:{value:1}}});
+ float dk=max(uNight,.50*(1.-smoothstep(.10,.27,uSunD.y)));c=mix(c,mix(vec3(.022,.032,.070),uTop*.42,far*.8)+vec3(.020,.028,.045)*lit*(1.-far),dk*.96);
+ gl_FragColor=vec4(c,mix(.835+.006*sn*(1.-dk),.872,f));}`,{uniforms:{uLo:{value:new THREE.Color()},uHi:{value:new THREE.Color()},uSn:{value:1},uFace:{value:1}}});
 const startMat=landOf(),coastMat=landOf(),endMat=landOf();startMat.uniforms.uFace.value=-1; // the first peaks are seen from the other side
 
 const lampMat=mat(TV,`varying vec3 vC,vN,vW;varying float vI;uniform vec3 uHor,uAmb;uniform float uLamp,uHaze;

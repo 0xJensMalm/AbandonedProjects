@@ -2,12 +2,12 @@
 /* Mountains the way a clear-line comic draws them: a few big planes, lit or in shade, with pen lines down the gullies.
    kind 0: peaks, 1: rounded hills, 2: a flat-topped headland with cliffs. The colour slot carries r: where snow starts, g: how deep in a gully, b: rock or grass. */
 const vn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),h=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};let u=x-i,v=z-j;u=u*u*(3-2*u);v=v*v*(3-2*v);return mix(mix(h(i,j),h(i+1,j),u),mix(h(i,j+1),h(i+1,j+1),u),v)};
-function mountain(sd,w,h,snow,kind=0){const N=kind==1?80:120,M=N+1,g=new THREE.PlaneGeometry(2,2,N,N);g.rotateX(-Math.PI/2);const P=g.attributes.position,Y=new Float32Array(P.count);let top=0;
+function mountain(sd,w,h,snow,kind=0){const N=kind==1?96:150,M=N+1,g=new THREE.PlaneGeometry(2,2,N,N);g.rotateX(-Math.PI/2);const P=g.attributes.position,Y=new Float32Array(P.count);let top=0;
   const fold=(x,z)=>1-Math.abs(2*vn(x,z)-1),ridge=(x,z,f,o)=>{let y=0,a=.6,wt=1;for(let k=0;k<o;k++){const n=fold(x*f+sd*3.7+k*9,z*f+sd*1.9-k*5);y+=a*n*wt;wt=clamp(n*1.4);f*=2.1;a*=.42}return y};
   // peaks: a handful of pyramids, each with a few sharp spurs, standing shoulder to shoulder
   seed=sd*131+7;const cones=[...Array(6)].map((_,i)=>{const a=rnd()*6.28,r=i?.18+rnd()*.38:0;return{x:Math.cos(a)*r,z:Math.sin(a)*r,h:i?.42+rnd()*.42:1,r:i?.34+rnd()*.20:.66,n:3+Math.floor(rnd()*3),p:rnd()*6.28,s:.16+rnd()*.12}});
   for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),q=Math.hypot(x,z)*(1+.35*(vn(x*2.2+sd,z*2.2)-.5)),rim=1-smooth(.66,.97,Math.max(Math.abs(x),Math.abs(z)));let y;
-    if(kind==2){const e=q+.12*(ridge(x,z,3,2)-.5);y=(1-smooth(.50,.74,e))*(.84+.12*vn(x*3+sd,z*3))+.12*(1-smooth(.62,1,e))}
+    if(kind==2){const e=q+.12*(ridge(x,z,3,2)-.5);const up=mix(.26,1,smooth(-.62,.30,x+.25*z));y=((1-smooth(.40,.68,e))*(.62+.42*ridge(x,z,2.1,3))+.16*(1-smooth(.58,1,e)))*up}
     else if(kind==1)y=Math.pow(1-smooth(.1,1,q),1.1)*(.20+.36*vn(x*2.1+sd,z*2.1)+.62*ridge(x,z,1.6,3));
     else{y=0;for(const c of cones){const dx=x-c.x+.05*(vn(x*5+sd,z*5)-.5),dz=z-c.z+.05*(vn(x*5,z*5+sd)-.5),d=Math.hypot(dx,dz),t=Math.atan2(dz,dx),sp=1-c.s*2*(Math.abs(Math.sin((t+c.p+d*.9)*c.n/2))),u=clamp(1-d/(c.r*(1.12*sp+.22)));y=Math.max(y,c.h*(.62*u+.38*u*u))}
       y=y*(.86+.24*ridge(x,z,3.1,2))+.05*(1-smooth(.3,1,q))}
@@ -15,12 +15,17 @@ function mountain(sd,w,h,snow,kind=0){const N=kind==1?80:120,M=N+1,g=new THREE.P
   // a blurred copy gives the big planes; the difference finds the gullies
   const blur=(A,r)=>{const B=new Float32Array(A.length),C=new Float32Array(A.length);for(const[S,D,a,b]of[[A,B,1,M],[B,C,M,1]])for(let j=0;j<M;j++)for(let i=0;i<M;i++){let t=0,n=0;for(let k=-r;k<=r;k++)if(i+k>=0&&i+k<M){t+=S[(i+k)*a+j*b];n++}D[i*a+j*b]=t/n}return C};
   const B1=blur(Y,kind==1?4:1),B4=blur(Y,4),c=[];for(let i=0;i<P.count;i++)P.setXYZ(i,P.getX(i)*w,(B1[i]/top-.03)*h,P.getZ(i)*w);g.computeVertexNormals();
+  // break the smooth slope into blocks, so the outline against the sky is craggy too
+  const crag=(x,z)=>{const i=Math.floor(x),j=Math.floor(z);let a=9,v=0;for(let p=-1;p<2;p++)for(let q=-1;q<2;q++){const H=(s)=>{const t=Math.sin((i+p)*127.1+(j+q)*311.7+s+sd)*43758.5453;return t-Math.floor(t)},D=(i+p+H(1)-x)**2+(j+q+H(9)-z)**2;if(D<a){a=D;v=H(5)}}return v-.5};
+  const rough=kind==1?.05:kind==2?.10:.065;for(let i=0;i<P.count;i++){const X=P.getX(i),Z=P.getZ(i),t=Y[i]/top;Y[i]+=top*rough*smooth(.02,.25,t)*(crag(X/24,Z/24)+.6*crag(X/11+5,Z/11))}
   for(let i=0;i<P.count;i++){P.setY(i,(Y[i]/top-.03)*h);c.push(snow,clamp((B4[i]-Y[i])/top*14),vn(P.getX(i)/w*3.3+sd,P.getZ(i)/w*3.3))}
   g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('aId',new THREE.Float32BufferAttribute(new Float32Array(P.count),1));return g}
-const MT=[mountain(11,260,300,.42),mountain(23,300,260,.44),mountain(37,250,330,.4),mountain(51,330,220,.46)],LOW=[mountain(61,290,130,2,1),mountain(77,330,95,2,1),mountain(83,250,150,2,1)],STAD=mountain(97,430,250,2,2);
+const MT=[mountain(11,260,300,.42),mountain(23,300,260,.44),mountain(37,250,330,.4),mountain(51,330,220,.46)],LOW=[mountain(61,290,130,2,1),mountain(77,330,95,2,1),mountain(83,250,150,2,1)],STAD=mountain(97,430,250,3,2),REEF=mountain(29,34,21,3);
 const land=(g,x,z,r=0,s=1,p=scene,mt=coastMat)=>{const m=new THREE.Mesh(g,mt);m.position.set(x,0,z);m.rotation.y=r;m.scale.setScalar(s);p.add(m);return m};
 const lofoten=new THREE.Group();scene.add(lofoten);[[0,-330,250,1],[1,-60,560,1.15],[2,330,430,1],[3,640,330,1],[2,-640,480,1.2],[0,700,720,1.4],[1,-420,-60,.7]].forEach(([i,x,z,s],k)=>land(MT[i],x,z,k*1.3,s,lofoten,startMat));
 const coast=[...Array(9)].map((_,i)=>{const m=land(LOW[i%3],0,0,i*2.1,1+((i*7)%5)*.12);m.slot=i;return m}),stad=land(STAD,0,0,.4,1);
+/* Skerries: low black rocks strung out off the coast and off the headland. */
+[...coast,stad].forEach((m,i)=>{for(let j=0;j<3;j++){const k=new THREE.Mesh(REEF,coastMat),a=.2+j*.38+(i%3)*.2,r=m==stad?300+j*62:215+j*48;k.position.set(Math.cos(a)*r,0,Math.sin(a)*r*(j%2?1:.7));k.rotation.y=i+j*2;k.scale.setScalar(m==stad?1.9-j*.45:1.35-j*.3);m.add(k)}});
 function house(k,x,z,w,h,d,col,roof,id,gable=true,pitch=.62){k.box(x,h/2,z,w,h,d,col,id);const r=w*pitch,H=h+r;
   if(gable)k.tri([x-w/2,h,z+d/2,x+w/2,h,z+d/2,x,H,z+d/2, x-w/2,h,z-d/2,x,H,z-d/2,x+w/2,h,z-d/2],col,id);
   const e=.35,y=h-e*r/(w/2);k.tri([x-w/2-e,y,z+d/2+e,x,H+.15,z+d/2+e,x,H+.15,z-d/2-e,x-w/2-e,y,z+d/2+e,x,H+.15,z-d/2-e,x-w/2-e,y,z-d/2-e],roof,.76).tri([x+w/2+e,y,z+d/2+e,x,H+.15,z-d/2-e,x,H+.15,z+d/2+e,x+w/2+e,y,z+d/2+e,x+w/2+e,y,z-d/2-e,x,H+.15,z-d/2-e],roof,.70);return H}
