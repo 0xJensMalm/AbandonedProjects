@@ -1,5 +1,18 @@
 [
   {
+    "slug": "oya",
+    "title": "Øya",
+    "cat": "game",
+    "date": "2026-12-19",
+    "blurb": "A hand-inked Norwegian island in a block of sea: sail a small boat around the lighthouse, then change the hour, the weather and the waves.",
+    "entry": "index.html",
+    "stack": ["Canvas 2D"],
+    "files": 1,
+    "lines": 2279,
+    "note": "",
+    "keys": [["click / tap", "sail there"], ["W A S D / arrows", "steer"], ["wheel / pinch", "zoom"]]
+  },
+  {
     "slug": "simfactory",
     "title": "Sim Factory",
     "cat": "live",
