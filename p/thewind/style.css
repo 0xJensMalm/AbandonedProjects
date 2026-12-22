@@ -17,21 +17,22 @@ button:focus-visible,input:focus-visible,[role=slider]:focus-visible{outline:3px
 #track span:first-of-type{transform:none}#track span.end{transform:translateX(-100%)}
 #track b{position:absolute;top:5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;border:2.5px solid var(--ink);background:#fff}
 #track b.me{background:var(--red);width:22px;height:22px;margin-left:-11px;top:2px}
-#cap{position:absolute;top:72px;left:16px;max-width:min(360px,calc(100% - 166px));padding:7px 12px 8px;font-size:19px;opacity:0;transition:opacity .35s}
+#cap{position:absolute;top:72px;left:16px;max-width:min(360px,calc(100% - 180px));padding:7px 12px 8px;font-size:19px;opacity:0;transition:opacity .35s}
 #cap.on{opacity:1}
-#stat{position:absolute;right:16px;top:72px;text-align:right;font-size:17px;line-height:1.15;background:var(--paper);border:2.5px solid var(--ink);padding:6px 10px}
-#stat b{font:400 25px/1 "Lilita One",sans-serif;display:block}
-#dial{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:112px;height:112px}
-.ctl{position:absolute;bottom:22px;pointer-events:auto;touch-action:none;background:var(--paper);border:2.5px solid var(--ink)}
-.ctl em{position:absolute;font-style:normal;font-size:16px;left:0;right:0;text-align:center;top:-34px;white-space:nowrap;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 4px #fff;pointer-events:none}
-#helm{left:16px;width:min(30.5cqw,190px);height:64px;border-radius:32px}
-#helm s{position:absolute;top:4px;left:50%;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:var(--red);border:2.5px solid var(--ink)}
-#helm::before,#helm::after{content:"";position:absolute;top:22px;border:8px solid transparent}
-#helm::before{left:4px;border-right-color:var(--ink)}#helm::after{right:4px;border-left-color:var(--ink)}
-#brace{right:16px;width:min(30.5cqw,190px);height:64px;border-radius:32px}
-#brace s{position:absolute;top:4px;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:#fff;border:2.5px solid var(--ink)}
-#brace u{position:absolute;top:0;bottom:0;width:34px;margin-left:-17px;background:#6cc070}
-#choice{z-index:4;position:absolute;left:50%;bottom:178px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));pointer-events:auto;padding:12px}
+#stat{position:absolute;right:16px;top:66px;width:138px;font-size:16px;line-height:1.1;background:var(--paper);border:2.5px solid var(--ink);padding:5px 9px 8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline}
+#stat b{font:400 19px/1 "Lilita One",sans-serif}#stat i{flex:0 0 100%;height:8px;margin-top:5px;border:2px solid var(--ink);background:#fff}#stat u{display:block;height:100%;background:#6cc070}
+/* the instrument: speed on a plate on top, below it the boat seen from above with everything that matters around her */
+#dial{position:absolute;left:50%;bottom:8px;width:184px;margin-left:-92px;display:block}
+#dial text{font:400 17px/1 "Lilita One",sans-serif;fill:#fff}
+#log{position:absolute;left:50%;bottom:201px;transform:translateX(-50%);display:flex;align-items:baseline;gap:6px;padding:4px 14px 5px;background:var(--paper);border:2.5px solid var(--ink);border-radius:9px;white-space:nowrap;font-size:18px;line-height:1}
+#log b{font:400 32px/1 "Lilita One",sans-serif;min-width:1.15em;text-align:right}#log.surf{background:#ffd84d}
+/* a ship's wheel and a brass sail lever */
+.ctl{position:absolute;bottom:12px;width:164px;height:164px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab}.ctl:active{cursor:grabbing}
+.ctl svg,.joy svg{display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
+.ctl em{position:absolute;font-style:normal;font-size:17px;left:0;right:0;text-align:center;top:-29px;white-space:nowrap;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 4px #fff;pointer-events:none}
+.tele text{font:400 17px/1 "Lilita One",sans-serif;text-anchor:middle;fill:var(--ink)}
+#helm{left:18px}#brace{right:18px}
+#choice{z-index:4;position:absolute;left:50%;bottom:256px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));pointer-events:auto;padding:12px}
 #choice p{margin:0 0 9px;font-size:19px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .card{background:var(--paper);border:2.5px solid var(--ink);padding:9px 11px;text-align:left;font-size:17px;line-height:1.2}
@@ -91,14 +92,13 @@ button:focus-visible,input:focus-visible,[role=slider]:focus-visible{outline:3px
 .note{font-size:16px;margin:8px 0 0}
 @container (min-aspect-ratio:1/1){.scr>*{margin-inline:0 auto;width:min(480px,48cqw)}.scr{padding-inline:max(18px,4cqw)}}
 @container (max-width:430px){.card{font-size:16px;padding:8px}.card b{font-size:17px}#cap{font-size:18px}}
-@container (max-height:520px){.panel{margin-top:8px;padding:9px}#choice{bottom:104px}#stat{top:60px}#cap{top:60px}.scr{padding-block:10px}}
+@container (max-height:520px){.panel{margin-top:8px;padding:9px}#choice{bottom:104px}#stat{top:58px}#cap{top:60px}.scr{padding-block:10px}}
 .joy,.zone{display:none}
 .touch .zone{display:block;position:absolute;bottom:0;width:36cqw;height:66cqh;pointer-events:auto;touch-action:none}
-.touch .joy{display:block;position:absolute;width:116px;height:116px;margin:-58px;border-radius:50%;background:#fffdf4b8;border:2.5px solid var(--ink);pointer-events:none}
-.joy s{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--red);border:2.5px solid var(--ink)}#joyR s{background:#fff}
-.joy em{position:absolute;left:-30px;right:-30px;bottom:100%;text-align:center;font-style:normal;font-size:16px;padding-bottom:3px;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 4px #fff}
-.touch #helm{display:none}.touch #brace{pointer-events:none;height:30px;bottom:12px;right:auto;left:calc(50% + 62px);width:150px;border-radius:15px}.touch #brace s{width:22px;height:22px;margin-left:-11px;top:1.5px}.touch #brace u{width:24px;margin-left:-12px}.touch #brace em{display:none}
-.touch #dial{width:88px;height:88px;bottom:10px}
+.touch .joy{display:block;position:absolute;width:132px;height:132px;margin:-66px;pointer-events:none}
+.joy s{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:#fffdf4a6;border:2.5px solid var(--ink);opacity:0;transition:opacity .15s}.joy.held s{opacity:1}
+.joy em{position:absolute;left:-30px;right:-30px;bottom:100%;text-align:center;font-style:normal;font-size:16px;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 4px #fff}
+.touch .ctl{display:none}
 .ctl em b{display:inline-block;font:inherit;background:var(--paper);border:2px solid var(--ink);padding:0 6px;margin:0 1px;line-height:1.15;text-shadow:none}
 @container (max-height:520px){#choice{bottom:auto;top:62px;width:min(520px,60cqw);padding:9px}#choice .card{font-size:15px}#end{justify-content:center;gap:4px}#end .panel{margin-top:6px}.go{min-height:46px;margin-top:8px}.panel h2{font-size:18px;margin-bottom:6px}.mark svg{height:clamp(30px,6cqw,52px)}#ledger{font-size:17px}#ledger td{padding:2px 0}.note{margin-top:4px}}
 /* a phone on its side: the open card takes the whole row */
@@ -107,6 +107,10 @@ button:focus-visible,input:focus-visible,[role=slider]:focus-visible{outline:3px
 #dip{position:absolute;inset:0;background:#0a0e1c;opacity:0;pointer-events:none}
 #film[aria-pressed=true]{background:#ffd84d}
 /* zoom buttons; a phone zooms with a pinch */
-#zoom{position:absolute;right:16px;top:168px;display:grid;gap:6px;z-index:3}
+#zoom{position:absolute;right:16px;top:142px;display:grid;gap:6px;z-index:3}
 #zoom button{width:42px;height:42px;padding:0;background:var(--paper);border:2.5px solid var(--ink)}#zoom svg{display:block;width:26px;height:26px;margin:auto;fill:none;stroke:#16181d;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 @container (max-height:520px){#zoom{display:none}}
+/* small windows and phones on their side */
+@container (max-height:640px){.ctl{width:132px;height:132px}#dial{width:148px;margin-left:-74px}#log{bottom:163px}#choice{bottom:212px}}
+@container (max-height:520px){.ctl{width:112px;height:112px}#dial{width:122px;margin-left:-61px;bottom:4px}#log{bottom:132px;padding:2px 10px 3px;font-size:15px}#log b{font-size:23px}#choice{bottom:auto}#stat{width:118px;font-size:14px;padding:4px 7px 6px}#stat b{font-size:16px}}
+@container (max-width:560px){.ctl{width:27cqw;height:27cqw}#helm{left:10px}#brace{right:10px}#dial{width:36cqw;margin-left:-18cqw}#log{bottom:calc(39cqw + 2px)}}

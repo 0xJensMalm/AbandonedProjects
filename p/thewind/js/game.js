@@ -44,7 +44,7 @@ function step(dt){
      if(q<-75||q>210||b.age>19||(sw<.02&&!b.once&&q<-20))b.dying=true;b.g=clamp(b.g+(b.dying?-dt/4:dt/2.6));if(q>-14&&q<nearest&&!b.dying){nearest=q;lead=b}}
    G.bigs=bg.filter(b=>!(b.dying&&b.g<=0));
    if(G.bigs.length<3&&(G.sendBig||(sw>.05&&!G.bigs.some(b=>b.q>-42&&!b.dying)))){const d=wrap(w.a+180)*.72+(G.sendBig?0:(Math.random()-.5)*18),dx=Math.sin(d*D2R),dz=-Math.cos(d*D2R);G.bigs.push({x:G.x-dx*78,z:G.z-dz*78,dx,dz,d,c:15.5,A:G.sendBig?9:3.5+5.3*sw,g:0,age:0,q:78,once:G.sendBig});G.sendBig=false;
-     G.nBig=(G.nBig||0)+1;if(G.nBig==1)say('Big sea coming up astern! Follow the blue mark on the dial and let it carry you.',8)}
+     G.nBig=(G.nBig||0)+1;if(G.nBig==1)say('Big sea coming up astern! Follow the wave mark on the dial and let it carry you.',8)}
    for(let i=0;i<3;i++){const b=G.bigs[i],B=U.uBig.value[i];if(b){B.set(b.x,b.z,b.A*b.g*b.g*(3-2*b.g),1);U.uBigD.value[i].set(b.dx,b.dz)}else B.z=0}
    G.lead=lead;const on=lead&&lead.q<42&&G.sF<-.07&&G.v>13.5;G.surfT=on?G.surfT+dt:Math.max(0,G.surfT-dt*2);G.surf=G.surfT>.5;if(lead)G.ride=lead.d;if(G.surf){G.rode=(G.rode||0)+dt;if(!G.saidSurf&&G.surfT>1.6){G.saidSurf=true;say('The Wind is surfing! Small touches on the helm keep her there.',5)}}
    // lying across a steep face lets water over the rail, a little at a time
@@ -59,15 +59,13 @@ function step(dt){
   boat.position.set(G.x+p.x,G.y+.15,G.z+p.z);boat.rotation.set(G.pitch,-h,G.roll+G.heel*D2R);boat.updateMatrixWorld();
   const flap=mode=='title'?0:clamp((off-18)/30)+(a<50?.8:0);G.flap=flap;boat.setSail(G.side*G.trim*D2R,clamp(.25+eff*.85-flap*.4,.1,1.1),flap,t,G.side,180-rel);
   U.uBoat.value.set(G.x,G.z,Math.sin(h),Math.cos(h));U.uSpd.value=G.v;
-  // spray: a steady sheet off both bows that grows with speed, and a burst when the bow drops into a trough
-  {const q=smooth(5,17,G.v),X=(l,o)=>[boat.position.x+fx*l-fz*o,boat.position.z+fz*l+fx*o],go=mode!='title'&&!calm;
-   if(go)for(const e of[1,-1]){const l=8+Math.random()*3.5,[x,z]=X(l,e*(hullSide(l)+.3)),by=waveAt(x,z).y,o=(3+4.5*q)*e;
-     if(Math.random()<dt*70*q)splash(2,x,by+.3,z,fx*G.v*.62-fz*o,2.5+4*q,fz*G.v*.62+fx*o,.8,.13+.12*q);
-     if(Math.random()<dt*46*q)splash(1,x,by+.3,z,fx*G.v*.55-fz*o*.8,1.6+2.6*q,fz*G.v*.55+fx*o*.8,.6,1.0+1.0*q,1,.75);
-     // foam thrown along the lee side
-     if(Math.random()<dt*16*q){const l=Math.random()*14-8,[a,b]=X(l,e*3.0);splash(1,a,waveAt(a,b).y+.2,b,fx*G.v*.25-fz*e*2.5,1.2,fz*G.v*.25+fx*e*2.5,.8,.7+.6*q,1,.6)}}
-   // the bow drops into a trough: one big burst that hangs, then blows away
-   if(go&&vy<-2.4&&G.v>6&&(G.dip=(G.dip||0)-dt)<0){G.dip=.55;const a=clamp((-vy-2)/4,.35,1);for(const e of[1,-1])for(let n=0;n<8;n++){const l=8+n*.5,[x,z]=X(l,e*(hullSide(l)+.4)),y=waveAt(x,z).y+.3,o=(4+4*a)*e*(.7+n*.05);splash(1,x,y,z,fx*G.v*.7-fz*o,2.6+2.4*a,fz*G.v*.7+fx*o,1,1.2+1.1*a,1,.9);splash(2,x,y,z,fx*G.v*.7-fz*o*1.2,4.5+4.5*a,fz*G.v*.7+fx*o*1.2,1.4,.2)}}
+  // the bow wave grows with speed and with how deep she has her nose in it. Fine drops leave its crest, more of them when she lands in a trough
+  {const q=smooth(3,17,G.v),X=(l,o)=>[boat.position.x+fx*l-fz*o,boat.position.z+fz*l+fx*o],go=mode!='title'&&!calm,B=bowU.uBow.value,
+     dip=clamp((b1-(G.y+Math.sin(G.pitch)*8.5))*.45,-.5,.9),want=(.10+1.25*q)*(1+dip);
+   B.x+=(want-B.x)*Math.min(1,dt*3.5);B.z=(B.z+G.v*.8*dt)%4000;G.hit=Math.max(0,(G.hit||0)-dt*1.1);B.y+=((G.hit>0?Math.sin(Math.min(1,G.hit)*Math.PI)*G.hitA:0)-B.y)*Math.min(1,dt*9);
+   if(go&&vy<-2.4&&G.v>6&&G.hit<=0){G.hit=1;G.hitA=clamp((-vy-2)/4,.35,1.1)}
+   if(go)for(const e of[1,-1]){const n=dt*(60*q+260*B.y);for(let i=Math.floor(n+Math.random());i>0;i--){const s=1+Math.random()*(3+3*q),l=11.9-s,o=hullSide(l)+.35+s*.12+Math.random()*.4,[x,z]=X(l,e*o),k=(2.2+3.4*q+3*B.y)*(.6+Math.random()*.6)*e;
+     splash(1,x,waveAt(x,z).y+(B.x+B.y)*.75,z,fx*G.v*.72-fz*k,1.4+2.6*q+4.2*B.y,fz*G.v*.72+fx*k,.35,.085+.075*Math.random()+.05*B.y,0,.75)}}
    // spindrift: the wind tears the tops off the waves
    if(go&&U.uSea.value>.45&&w.w>11)for(let i=0;i<3;i++)if(Math.random()<dt*22){const a=Math.random()*6.28,d=14+Math.random()*75,x=G.x+Math.cos(a)*d,z=G.z+Math.sin(a)*d,y=waveAt(x,z).y;if(y>G.y*.3+.9&&Math.hypot(x-eye.x,z-eye.z)>26){const wa=(w.a+180)*D2R;splash(2,x,y+.3,z,Math.sin(wa)*w.w*.8,1.6,-Math.cos(wa)*w.w*.8,2.5,1.1,1,.9);splash(3,x,y+.4,z,Math.sin(wa)*w.w,2.4,-Math.cos(wa)*w.w,3,.15)}}
    // flecks that rush past the eye
@@ -87,8 +85,8 @@ function step(dt){
      const l=X*fx+Z*fz,up=sp.p[j+1]-boat.position.y,b=hullSide(l);if(b&&up<9){const o=-X*fz+Z*fx+Math.sin(boat.rotation.z)*clamp(up,0,5),e=o<0?-1:1,gap=b+(pf?sp.s[i]*.42:.15)-Math.abs(o);if(gap>0){sp.p[j]-=fz*e*gap;sp.p[j+2]+=fx*e*gap;if(pf){sp.v[j+1]=Math.min(sp.v[j+1],1);if(l<6)sp.k[j]-=dt*(up>1?4:2)}const out=(-sp.v[j]*fz+sp.v[j+2]*fx)*e;if(out<1.5){sp.v[j]-=fz*e*(1.5-out);sp.v[j+2]+=fx*e*(1.5-out)}}}}
    for(const n of['position','sz','k','vel'])spG.attributes[n].needsUpdate=true}
   // wind strokes
-  {const ww=(w.a+180)*D2R,ax=Math.sin(ww),az=-Math.cos(ww),P=stG.attributes.position;streaks.forEach((k,g)=>{if(k.t<0||k.t>1){k.t=k.w?0:-Math.random();k.w=1;const r=14+Math.random()*60,an=Math.random()*6.28;k.x=G.x+Math.cos(an)*r;k.z=G.z+Math.sin(an)*r-12;k.low=g%2;k.y=k.low?.5+Math.random()*.9:3+Math.random()*13;k.l=(k.low?5:8)+w.w*(k.low?.7:1.0)+G.v*.35;k.f=1.1+Math.random()*1.4;k.on=Math.random()<clamp((w.w-3)/15+G.v/45,.08,1)}
-     k.t+=dt*(.45+w.w*.045);k.x+=ax*w.w*2.1*dt;k.z+=az*w.w*2.1*dt;const near=Math.hypot(k.x-eye.x,k.z-eye.z),wd=clamp(near*.0013,.008,.09)*smooth(9,22,near)*Math.sin(Math.PI*clamp(k.t))*(k.on&&mode!='title'?1:0);for(let i=0;i<=SEG;i++){const u=i/SEG-.5,c=k.low?0:Math.sin(u*k.f*3+k.t*3)*.30*k.f,x=k.x+ax*u*k.l,z=k.z+az*u*k.l,hh=wd*(1-4*u*u)*(1.25+u),Y=(k.low&&wd>0?waveAt(x,z).y:0)+k.y+c;P.setXYZ((g*(SEG+1)+i)*2,x,Y+hh,z);P.setXYZ((g*(SEG+1)+i)*2+1,x,Y-hh,z)}});P.needsUpdate=true}
+  {const ww=(w.a+180)*D2R,ax=Math.sin(ww),az=-Math.cos(ww),P=stG.attributes.position,AL=stG.attributes.al;streaks.forEach((k,g)=>{if(k.t<0||k.t>1){k.t=k.w?0:-Math.random();k.w=1;const r=14+Math.random()*60,an=Math.random()*6.28;k.x=G.x+Math.cos(an)*r;k.z=G.z+Math.sin(an)*r-12;k.low=g%2;k.y=k.low?.5+Math.random()*.9:3+Math.random()*13;k.l=(k.low?5:8)+w.w*(k.low?.7:1.0)+G.v*.35;k.f=1.1+Math.random()*1.4;k.on=Math.random()<clamp((w.w-3)/15+G.v/45,.08,1)}
+     k.t+=dt*(.45+w.w*.045);k.x+=ax*w.w*2.1*dt;k.z+=az*w.w*2.1*dt;const near=Math.hypot(k.x-eye.x,k.z-eye.z),wd=clamp(near*.0012,.008,.08)*smooth(9,22,near)*Math.sin(Math.PI*clamp(k.t))*(k.on&&mode!='title'?1:0);const Yw=k.low&&wd>0?[-.5,0,.5].map(u=>waveAt(k.x+ax*u*k.l,k.z+az*u*k.l).y):[0,0,0];for(let i=0;i<=SEG;i++){const u=i/SEG-.5,c=k.low?0:Math.sin(u*k.f*2.2+k.t*3)*.34*k.f,x=k.x+ax*u*k.l,z=k.z+az*u*k.l,h0=wd*(1-4*u*u)*(1.25+u),hh=wd>0?Math.max(h0,near*.00075):0,Y=Yw[1]+(Yw[2]-Yw[0])*u+(Yw[0]+Yw[2]-2*Yw[1])*2*u*u+k.y+c;AL.array.fill(hh?h0/hh:0,(g*(SEG+1)+i)*2,(g*(SEG+1)+i)*2+2);P.setXYZ((g*(SEG+1)+i)*2,x,Y+hh,z);P.setXYZ((g*(SEG+1)+i)*2+1,x,Y-hh,z)}});P.needsUpdate=AL.needsUpdate=true}
   // land
   lofoten.position.set(0,0,20);lofoten.visible=G.z>-2600&&!town.visible;
   const nr=ROUTE.land.open?Math.max(1-smooth(.10,.24,s),G.out===false?st:0):1;const cx=G.x-560-1500*(1-nr)-(G.out?330:0)*smooth(.44,.56,s)*(1-smooth(.76,.86,s))+(G.out===false?120:0)*st;coast.forEach(m=>{const span=9*330;let z=-m.slot*330-700;while(z>G.z+900)z-=span;const want=(!town.visible||z>town.position.z+500)&&nr>.02?1:0;
@@ -134,10 +132,19 @@ function camera(dt,h,st){const tall=W<H,t=G.t;let yaw,dist,up,ty,lx=0;
   // on the title and in the finale, slide the picture up clear of the panel
   const sl=mode=='title'?(openCard<0?(tall?.16:.09):tall?.36:.28):mode=='end'?(tall?.2:0):tall?.03:H<520?.075:0;G.sl=(G.sl??sl);G.sl+=(sl-G.sl)*Math.min(1,dt*1.5);const sx=!tall&&mode=='title'?(openCard<0?-.06:-.17):mode!='play'?-.2:0;G.sx=(G.sx??sx);G.sx+=(sx-G.sx)*Math.min(1,dt*1.5);cam.setViewOffset(W,H,W*G.sx,H*G.sl,W,H);cam.updateMatrixWorld()}
 function hud(s,rel){const tr=$('track'),el=tr.querySelectorAll('b'),pos=clamp(s);el[el.length-1].style.left=pos*100+'%';
-  $('dw').setAttribute('transform',`rotate(${rel})`);$('dy').setAttribute('transform',`rotate(${G.side*(80-G.trim*1.03)})`);$('dm').setAttribute('transform',`rotate(${-G.psi})`);
-  $('dv').style.display=G.lead?'':'none';if(G.lead)$('dv').setAttribute('transform',`rotate(${wrap(G.lead.d-G.psi)})`);const br=$('brace'),w=br.clientWidth-60,X=v=>30+w*clamp(v)+'px';br.children[2].style.left=X(inp.brace);br.children[1].style.left=X(G.best/65);br.children[2].style.background=G.eff>.8?'#6cc070':'#fff';
-  $('helm').children[1].style.transform=`translateX(${inp.helm*($('helm').clientWidth/2-32)}px)`;
-  if((G.hudT=(G.hudT||0)+1)%12==1)$('stat').innerHTML=`<b>${(G.v*1.0).toFixed(0)} knots</b>${G.surf?'Surfing':''}<br>Cargo ${Math.round(G.dry*100)}% dry`}
+  // the instrument: she points up. Around her the way to port (flag), the wind with its strength (blue pin) and the wave to ride
+  const rot=(id,a)=>$(id).setAttribute('transform',`rotate(${a.toFixed(1)})`),boom=v=>G.side*(80-v*1.03),good=G.eff>.8;
+  rot('dw',rel);rot('dy',boom(G.trim));rot('dm',-G.psi);$('dn').textContent=Math.round(G.w.w);$('dn').setAttribute('transform',`rotate(${(-rel).toFixed(1)} 0 -67)`);
+  $('dv').style.display=G.lead?'':'none';if(G.lead)rot('dv',wrap(G.lead.d-G.psi));
+  // where the sail draws best is green, on the instrument and on the lever alike
+  {const m=boom(G.best),p=(r,a)=>{a*=D2R;return(-Math.sin(a)*r).toFixed(1)+' '+(Math.cos(a)*r-14).toFixed(1)};$('dg').setAttribute('d',`M0-14L${p(60,m-11)}A60 60 0 0 1 ${p(60,m+11)}z`)}
+  $('ds').setAttribute('stroke',good?'#6cc070':'#fff');const lev=v=>Math.asin((clamp(v)*2-1)*.87)/D2R;
+  for(const el of WHEELS)el.setAttribute('transform',`rotate(${inp.helm*100})`);
+  for(const[z,l,k]of LEVERS){z.setAttribute('transform',`rotate(${lev(G.best/65)})`);l.setAttribute('transform',`rotate(${lev(inp.brace)})`);k.setAttribute('fill',good?'#6cc070':'#d8412f')}
+  $('helm').setAttribute('aria-valuenow',Math.round(inp.helm*100));$('brace').setAttribute('aria-valuenow',Math.round(inp.brace*100));
+  if((G.hudT=(G.hudT||0)+1)%12==1){const L=$('log');L.children[0].textContent=G.v.toFixed(0);L.children[1].textContent=G.surf?'knots, surfing!':'knots';L.className=G.surf?'surf':'';
+    const C=$('stat'),d=Math.round(G.dry*100);C.children[1].textContent=d+'%';C.querySelector('u').style.cssText=`width:${d}%;background:${d>75?'#6cc070':d>50?'#f2c14e':'#d8412f'}`}}
+const WHEELS=document.querySelectorAll('.wheel>g'),LEVERS=[...document.querySelectorAll('.tele')].map(e=>[e.querySelector('.gz'),e.querySelector('.hd2'),e.querySelector('.grip')]);
 function sendBig(){G.sendBig=true}
 function decide(o){if(G.out!==null)return;G.out=o;$('choice').hidden=true;say(o?'Open water, then. Hold on to your hat.':'The quieter way. Slower, but drier.',5)}
 $('inside').onclick=()=>decide(false);$('outside').onclick=()=>decide(true);

@@ -52,7 +52,7 @@ const ROUTES=[
    peaks:[[56.6,23.3],[57.5,22.6],[55.4,25.0],[74.2,16.2],[73.9,18.4],[76.4,12.2],[66.5,27.0],[63,27.4]],
    text:[['MUSCAT',61.6,24.3,'p'],['ARABIA',55.0,19.8,'l'],['ARABIAN SEA',63.4,14.6,'w'],['CALICUT',78.2,11.0,'p'],['INDIA',77.4,18.5,'l'],['Ras al Hadd',62.8,22.3,'s'],['Laccadives',70.7,10.3,'s']]}}
 ];
-let ROUTE=ROUTES[0];ROUTES.forEach(r=>{r.minutes=3;r.decide=[.37,.46];r.captions=[[.012,r.say[0]],[.07,'Trim the sail until its knob sits in the green. The red mark on the dial is the way to '+r.to+'.'],[.16,'Buyers in '+r.to+' pay best for fresh cargo. A swift passage and a dry hold make the price.'],[.27,'The wind is getting up. Keep the sail in the green and The Wind will fly.'],[.505,r.say[1]],[.775,r.say[2]],[.86,r.say[3]]]});
+let ROUTE=ROUTES[0];ROUTES.forEach(r=>{r.minutes=3;r.decide=[.37,.46];r.captions=[[.012,r.say[0]],[.07,'Set the sail lever in the green. The red flag on the dial is the way to '+r.to+', the blue pin is the wind.'],[.16,'Buyers in '+r.to+' pay best for fresh cargo. A swift passage and a dry hold make the price.'],[.27,'The wind is getting up. Keep the sail in the green and The Wind will fly.'],[.505,r.say[1]],[.775,r.say[2]],[.86,r.say[3]]]});
 /* Colours by hour of the day, clear and stormy: hour, top, horizon, sea light, sea mid, sea dark, cloud, cloud shade, sunlight, shadow light, haze distance */
 const CLEAR=[
     [0,'#1b2a63','#4a5c97','#5c8fb0','#24537a','#173a5c','#43548c','#2c3a72','#b4c8ee','#5a69a3',2400],

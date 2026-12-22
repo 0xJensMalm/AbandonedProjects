@@ -23,8 +23,26 @@ const NW=64,wk={pts:[],g:new THREE.BufferGeometry()};wk.g.setAttribute('position
 const wake=new THREE.Mesh(wk.g,mat(WGLSL+`varying vec2 u,vP;varying float vD;void main(){u=uv;vP=position.xz;vec2 s;float c;float far=distance(vP,cameraPosition.xz);vec3 w=vec3(vP.x,.10+far*.0015,vP.y)+wave(vP,far*.5,s,c);vD=distance(w,cameraPosition);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
 WGLSL+`varying vec2 u,vP;varying float vD;uniform vec3 uSL;void main(){float a=u.y,e=abs(u.x);float edge=smoothstep(.45,.95,e)*(1.-smoothstep(.95,1.,e));float n=ns(vP*vec2(.9,.7))*.65+ns(vP*2.1)*.35;
  float core=(1.-smoothstep(.1,.5,e))*(1.-a*1.3);float m=max(edge*(1.-a*.75),core)+n*.55;if(m<.86+a*.12)discard;gl_FragColor=vec4(mix(vec3(1.,1.,.97),uSL,step(m,.93+a*.1)*.7),.065+.26*log(1.+vD)/9.);}`,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));wake.frustumCulled=false;scene.add(wake);
-const NG=64,streaks=[...Array(NG)].map(()=>({x:0,y:0,z:0,l:0,t:-1,w:0}));const stG=new THREE.BufferGeometry(),SEG=7;stG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NG*(SEG+1)*6),3));{const ix=[];for(let g=0;g<NG;g++)for(let i=0;i<SEG;i++){const a=(g*(SEG+1)+i)*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}stG.setIndex(ix)}
-const stM=new THREE.Mesh(stG,new THREE.ShaderMaterial({vertexShader:'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(1.,1.,1.,.72);}',transparent:true,depthTest:false,side:THREE.DoubleSide}));stM.renderOrder=7;stM.frustumCulled=false;over.add(stM);
+/* The bow wave: two sheets of white water that rise at the stem, curl away from the hull and lie down along her sides.
+   s is metres behind the stem, v goes from the planks (0) to the outer edge (1). uBow: height, how hard she just hit, water run past. */
+const BN=44,BM=8,bowU={uBow:{value:new THREE.Vector3()}},bowG=new THREE.BufferGeometry();{const P=[],Q=[],ix=[];for(const e of[1,-1]){const b=P.length/3;for(let i=0;i<=BN;i++)for(let j=0;j<=BM;j++){const a=i/BN,s=22*Math.pow(a,1.5),l=11.9-s;P.push(l,e*(l>11.5?.05:hullSide(l)*mix(.62,.93,smooth(0,9,s))),e);Q.push(s,j/BM);if(i<BN&&j<BM){const o=b+i*(BM+1)+j;ix.push(o,o+1,o+BM+1,o+1,o+BM+2,o+BM+1)}}}
+  bowG.setAttribute('position',new THREE.Float32BufferAttribute(P,3));bowG.setAttribute('uv',new THREE.Float32BufferAttribute(Q,2));bowG.setIndex(ix)}
+const bow=new THREE.Mesh(bowG,mat(WGLSL+`uniform vec4 uBoat;uniform vec3 uBow;varying vec2 u;varying float vD,vE,vH;void main(){u=uv;float s=uv.x,v=uv.y,H=uBow.x+uBow.y*1.1;
+  float rise=smoothstep(-.6,2.2,s)*exp(-max(s-2.2,0.)*.27),wd=(.35+s*.17)*(.55+.75*min(H,1.6)),out_=wd*v;
+  float n=ns(vec2((s-uBow.z)*.55,position.z*7.));float prof=mix(.62,1.,smoothstep(0.,.34,v))*(1.-smoothstep(.34,1.,v));prof=max(prof,0.);
+  vH=H*rise*prof*(.72+.56*n);vec2 F=vec2(uBoat.z,-uBoat.w),S=vec2(uBoat.w,uBoat.z);vec2 p=uBoat.xy+F*position.x+S*(position.y+position.z*out_);
+  vec2 sl;float c;vec3 w=vec3(p.x,.06+vH,p.y)+wave(p,0.,sl,c);vD=distance(w,cameraPosition);w.y+=vD*.0015;vE=position.z;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+ WGLSL+`uniform vec3 uBow,uSL,uSM,uSunC,uAmb;varying vec2 u;varying float vD,vE,vH;void main(){float s=u.x,v=u.y,D=s-uBow.z,H=clamp((uBow.x+uBow.y)*1.1,0.,1.);
+  // the water is drawn out into fingers along its way: backwards and outwards
+  vec2 z=vec2(D*.62-v*1.1,v*2.1+vE*9.);float n=ns(z)*.55+ns(z*2.6+3.)*.30+ns(z*6.1)*.15;
+  float body=1.-smoothstep(.30,1.05,v+(1.-H)*.35);body*=1.-smoothstep(5.,21.,s)*.62;float crest=smoothstep(.20,.42,v)*(1.-smoothstep(.55,.98,v))*(1.-smoothstep(9.,21.,s));
+  float m=max(body*mix(.9,.62,smoothstep(1.,9.,s)),crest*.86)*smoothstep(0.,.30,H)+(n-.5)*1.05,cut=.47+.10*smoothstep(3.,20.,s);if(m<cut)discard;
+  vec3 lit=mix(mix(uAmb,uSunC,.80)*1.06,vec3(1.),.35),c=vec3(1.);
+  // the hollow under the curl and the runs of water, in the sea's own light tone
+  float sh=ns(vec2(D*1.1-v*2.2,v*3.4+vE*5.));c=mix(c,mix(uSL,vec3(1.),.35),step(.60,sh+smoothstep(.42,.85,v)*.22*smoothstep(.15,.7,vH)));
+  c=mix(c,uSM*.55,1.-step(.030+vD*.0004,m-cut));gl_FragColor=vec4(min(c*lit,1.),.065+.26*log(1.+vD)/9.);}`,{uniforms:bowU,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}));bow.frustumCulled=false;scene.add(bow);
+const NG=64,streaks=[...Array(NG)].map(()=>({x:0,y:0,z:0,l:0,t:-1,w:0}));const stG=new THREE.BufferGeometry(),SEG=22;stG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NG*(SEG+1)*6),3));stG.setAttribute('al',new THREE.BufferAttribute(new Float32Array(NG*(SEG+1)*2),1));{const ix=[];for(let g=0;g<NG;g++)for(let i=0;i<SEG;i++){const a=(g*(SEG+1)+i)*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}stG.setIndex(ix)}
+const stM=new THREE.Mesh(stG,new THREE.ShaderMaterial({vertexShader:'attribute float al;varying float A;void main(){A=al;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:'varying float A;void main(){gl_FragColor=vec4(1.,1.,1.,.72*A);}',transparent:true,depthTest:false,side:THREE.DoubleSide}));stM.renderOrder=7;stM.frustumCulled=false;over.add(stM);
 
 const post=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({depthTest:false,depthWrite:false,blending:THREE.NoBlending,uniforms:{t:{value:rt.texture},px:{value:new THREE.Vector2()},asp:{value:1},uT:U.uT,uSD:U.uSD,uCs:U.uCs,rain:{value:0},spd:{value:0},flash:{value:0},slant:{value:.42}},
 vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -33,11 +51,14 @@ float h(float n){return fract(sin(n)*43758.5453);}
 void main(){vec4 c=texture2D(t,q);float l=texture2D(t,q-vec2(px.x,0.)).a,r=texture2D(t,q+vec2(px.x,0.)).a,u=texture2D(t,q+vec2(0.,px.y)).a,d=texture2D(t,q-vec2(0.,px.y)).a;
  float a=texture2D(t,q+px*.7).a,b=texture2D(t,q-px*.7).a,e=texture2D(t,q+px*vec2(.7,-.7)).a,g=texture2D(t,q+px*vec2(-.7,.7)).a;
  float k=max(max(abs(l+r-2.*c.a),abs(u+d-2.*c.a)),max(abs(a+b-2.*c.a),abs(e+g-2.*c.a)));
+ k=max(k,max(abs(l-r),abs(u-d))*.7); // fills the gap in the middle of a soft edge, or a line on a sharp screen comes out double
  float mx=max(max(max(l,r),max(u,d)),c.a);bool sea=mx<.37;float mn=min(min(min(l,r),min(u,d)),c.a);bool air=mn>.895;bool far=mn>.828||(mx>.828&&mx<.90&&mn<.37);
  float i=sea?smoothstep(.012,.034,k)*.75:smoothstep(.018,.045,k)*(air?.8:1.);
  // where sea meets sky: one thin, even line in the sea's own dark colour, instead of the black outline
- float u2=texture2D(t,q+vec2(0.,px.y*2.)).a,d2=texture2D(t,q-vec2(0.,px.y*2.)).a;bool hz=u2>.895&&d2<.37&&abs(l-c.a)<.06&&abs(r-c.a)<.06;if(hz)i=0.;
- vec3 col=mix(c.rgb,sea?uSD*.5:air?mix(uCs*.55,vec3(.10,.12,.18),.35):far?mix(c.rgb*.42,vec3(.07,.08,.10),.25):vec3(.07,.08,.10),i*(far&&!air?.85:1.));if(hz&&u>.895&&c.a<.895)col=mix(c.rgb,uSD*.5,.8);
+ float u2=texture2D(t,q+vec2(0.,px.y*2.)).a,d2=texture2D(t,q-vec2(0.,px.y*2.)).a;bool hz=u2>.895&&d2<.37;
+ // how much of the five steps is sky tells how far this pixel is from the edge, so the line stays whole when the picture tilts
+ float edge=0.;if(hz){vec4 w=clamp((vec4(u2,u,d,d2)-.3)/.62,0.,1.);edge=1.-smoothstep(.45,1.35,abs(w.x+w.y+w.z+w.w+clamp((c.a-.3)/.62,0.,1.)-2.5));i=0.;}
+ vec3 col=mix(c.rgb,sea?uSD*.5:air?mix(uCs*.55,vec3(.10,.12,.18),.35):far?mix(c.rgb*.42,vec3(.07,.08,.10),.25):vec3(.07,.08,.10),i*(far&&!air?.85:1.));if(hz)col=mix(c.rgb,uSD*.5,.8*edge);
  if(rain>0.){for(int n=0;n<2;n++){float f=float(n),s=26.+f*22.;vec2 p=vec2(q.x*asp+q.y*slant,q.y);float id=floor(p.x*s);float y=fract(p.y*(.9+f*.5)+uT*(2.3+h(id+f*9.)*1.2)+h(id*1.7+f));
    float x=abs(fract(p.x*s)-.5)/s;float w=px.x*asp*.55;col=mix(col,vec3(.06,.09,.09),(1.-smoothstep(w*.45,w,x))*step(.86,y)*step(h(id*3.1+f),rain*.8)*.72);}}
  if(spd>.01){vec2 z=(q-vec2(.5,.55))*vec2(asp,1.);float r=length(z)/length(vec2(asp,1.)*.5),an=atan(z.y,z.x)*34.,id=floor(an),t0=floor(uT*7.+h(id)*9.),hh=h(id*1.7+t0*3.1);

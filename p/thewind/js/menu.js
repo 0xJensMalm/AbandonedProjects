@@ -27,8 +27,8 @@ addEventListener('keydown',e=>{if(e.repeat)return;if(e.key=='Escape'||(e.key==' 
 /* controls: keys or mouse on a computer, two joysticks on a phone, and drag the picture to look around */
 function slider(el,set,up){const mv=e=>{if(el.on!==e.pointerId)return;const r=el.getBoundingClientRect();set(clamp((e.clientX-r.left-30)/(r.width-60)));e.preventDefault()};el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);el.on=e.pointerId;mv(e)});el.addEventListener('pointermove',mv);for(const n of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,()=>{el.on=null;up&&up()})}
 slider($('helm'),v=>inp.helm=v*2-1,()=>inp.helm=0);slider($('brace'),v=>inp.brace=v);
-function joystick(zone,joy,home,set){let id=null,ox=0,oy=0;const knob=joy.querySelector('s'),rest=()=>{id=null;joy.style.left=home[0];joy.style.top=home[1];knob.style.transform='';set(0,0)};
-  zone.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;zone.setPointerCapture(id);[ox,oy]=at2(e);ox=clamp(ox,66,W-66);oy=clamp(oy,66,H-62);joy.style.left=ox+'px';joy.style.top=oy+'px';e.preventDefault()});
+function joystick(zone,joy,home,set){let id=null,ox=0,oy=0;const knob=joy.querySelector('s'),rest=()=>{id=null;joy.classList.remove('held');joy.style.left=home[0];joy.style.top=home[1];knob.style.transform='';set(0,0)};
+  zone.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;joy.classList.add('held');zone.setPointerCapture(id);[ox,oy]=at2(e);ox=clamp(ox,66,W-66);oy=clamp(oy,66,H-62);joy.style.left=ox+'px';joy.style.top=oy+'px';e.preventDefault()});
   zone.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;let[x,y]=at2(e);x-=ox;y-=oy;const l=Math.hypot(x,y),k=l>46?46/l:1;x*=k;y*=k;knob.style.transform=`translate(${x}px,${y}px)`;const dz=v=>Math.sign(v)*clamp((Math.abs(v)/46-.10)/.90);set(dz(x),dz(y))});
   for(const n of['pointerup','pointercancel','lostpointercapture'])zone.addEventListener(n,e=>{if(e.pointerId===id)rest()});rest()}
 joystick($('zoneL'),$('joyL'),['92px','calc(100% - 84px)'],x=>inp.helm=x);

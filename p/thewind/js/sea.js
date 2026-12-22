@@ -199,10 +199,18 @@ const startMat=landOf(),coastMat=landOf(),endMat=landOf();startMat.uniforms.uFac
 
 const lampMat=mat(TV,`varying vec3 vC,vN,vW;varying float vI;uniform vec3 uHor,uAmb;uniform float uLamp,uHaze;
 void main(){float f=1.-exp(-distance(vW,cameraPosition)/uHaze);gl_FragColor=vec4(mix(mix(vC*uAmb*1.2,vec3(1.,.83,.42),uLamp),uHor,f*.8*(1.-uLamp*.7)),mix(mix(vI,.56,.85*smoothstep(260.,900.,distance(vW,cameraPosition))),.87,f*.85));}`);
-/* A harbour seen from outside: roofs and walls melt into one skyline, two flat tones deep, with lamps coming on. */
-const townOf=lamp=>mat(TV,`varying vec3 vC,vN,vW;varying float vI;uniform vec3 uL,uSunC,uAmb,uHor,uTop,uCs,uSunD;uniform float uHaze,uLamp,uSunV,uNight;
-void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float d=distance(vW,cameraPosition),l=smoothstep(.10,.14,dot(n,uL));
- vec3 air=mix(uHor,uTop,.34),deep=mix(uTop,uAmb,.5)*.62,c=mix(deep,vC*mix(uAmb,uSunC,l),.34);c=mix(c,mix(deep,vC,.3)*uSunC*1.15,l*.30);
- float f=1.-exp(-d/(uHaze*.8));f=clamp(f+.42*exp(-max(vW.y,0.)/9.),0.,.93);c=mix(c,air,f)*(1.-.62*uNight);
- ${lamp?'c=mix(c*.93,vec3(1.,.84,.46),uLamp*(1.-f*.5));':''}gl_FragColor=vec4(c,.852);}`);
+/* A town belongs to the land it stands on: the same light, the same shade, the same haze and the same dusk as the rock and grass, with muted paint and a pen line round roofs and gables.
+   lamp: the windows. Their id slot holds a number for each window, so only some of them light up in the evening. */
+const townOf=lamp=>mat(TV,`varying vec3 vC,vN,vW,vO;varying float vI;uniform vec3 uL,uSunC,uAmb,uHor,uTop,uCs,uSunD;uniform float uHaze,uLamp,uSunV,uNight,uStorm;
+void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float d=distance(vW,cameraPosition),far=1.-exp(-d/uHaze),l=dot(n,normalize(vec3(.80,.36,.40))),lit=step(.36,l),mid=step(.02,l);
+ vec3 paint=mix(vC,vec3(dot(vC,vec3(.3,.55,.15)))*vec3(1.,.95,.86),.26)*.74,cool=mix(uAmb,uTop,.25);
+ // with the sun low behind the town, the fronts are in their own shade
+ float back=smoothstep(.1,.7,-uSunD.z)*(1.-smoothstep(.25,.6,uSunD.y))*step(.3,n.z)*.55;
+ vec3 c=paint*mix(cool*.50,mix(cool*.78,uSunC,.30)*.80,mid);c=mix(c,paint*uSunC*(1.-.30*uStorm),lit*(1.-back));
+ vec3 v=normalize(vW-cameraPosition);float az=pow(max(dot(normalize(v.xz),normalize(uSunD.xz)),0.),4.)*uSunV;
+ vec3 air=mix(uTop*.80,uHor*uTop,.35);air=mix(air,uHor*uSunC*.72,az*.35);air=mix(air,uCs*.72,uStorm*.7);
+ float f=min(far*.92,.80);f=mix(f,1.,smoothstep(1700.,2700.,d)*.6);c=mix(c,air,f);
+ float dk=max(uNight,.50*(1.-smoothstep(.10,.27,uSunD.y)));c=mix(c,mix(vec3(.030,.040,.080),uTop*.42,far*.8)+paint*vec3(.070,.080,.115)*(.5+lit),dk*.93);
+ ${lamp?'float on=step(vI,.62*smoothstep(.15,.9,uLamp));c=mix(c,mix(vec3(.80,.46,.20),vec3(.98,.74,.38),vI*1.6)*(1.-f*.45),on);':''}
+ gl_FragColor=vec4(c,mix(mix(${lamp?'.862':'.830+clamp(vI-.4,0.,.42)*.125'},.872,f),.92,smoothstep(1300.,2100.,d)));}`);
 const townMat=townOf(false),townLamp=townOf(true);
