@@ -17,7 +17,7 @@ const MIX={
 const WIND=['wind_soft','wind_strong','wind_rigging'],WATER=['sea_calm','sea_storm','hull_slow','hull_fast'];
 const FADE=2;                       // seconds a loop overlaps itself, so the join is never heard
 const LOCAL=location.protocol=='file:'; // opened by double-click: the browser won't hand over the files, so plain audio players are used
-const LOUD=LOCAL?1:1.9;            // overall volume; a plain audio player can't go above 1
+const LOUD=SOUND_VOLUME;
 const loops={},shots={},heard=[];
 let standWind,standWater;
 
@@ -54,21 +54,21 @@ function localLoop(url){const L={ready:false,level:0,now:0},P=[0,1].map(()=>{con
     if(!going){going=true;P[0].play().catch(()=>going=false)}
     const a=P[i],b=P[1-i],left=a.duration-a.currentTime;if(left<FADE&&b.paused){b.currentTime=0;b.play().catch(()=>{})}
     if(a.ended||left<=.03){i=1-i}
-    for(const e of P){const t=e.currentTime,k=Math.min(1,t/FADE,(e.duration-t)/FADE)||0;e.volume=sound?clamp(L.now*Math.sin(clamp(k)*Math.PI/2)):0}};
+    for(const e of P){const t=e.currentTime,k=Math.min(1,t/FADE,(e.duration-t)/FADE)||0;e.volume=sound?clamp(LOUD*L.now*Math.sin(clamp(k)*Math.PI/2)):0}};
   L.run=on=>{for(const e of P)if(on){if(e.held)e.play().catch(()=>{});e.held=false}else if(!e.paused){e.held=true;e.pause()}};
   return L}
 
 /* Play one of the recordings of a single sound, never the same one twice in a row, a little higher or lower each time. */
 function shot(name,vol,pan=0){const list=shots[name];if(!list||!list.length||!sound||vol<.02)return;
   let k=Math.floor(Math.random()*list.length);if(list.length>1&&k==list.last)k=(k+1)%list.length;list.last=k;
-  vol=clamp(vol*SOUND_LEVEL[name]);const rate=.93+Math.random()*.14;heard.push(name);if(heard.length>40)heard.shift();
+  vol=clamp(vol*SOUND_LEVEL[name]*(LOCAL?LOUD:1));const rate=.93+Math.random()*.14;heard.push(name);if(heard.length>40)heard.shift();
   if(LOCAL){const e=list[k].cloneNode();e.volume=vol;e.playbackRate=rate;e.play().catch(()=>{});return}
   const s=AC.createBufferSource(),g=AC.createGain();s.buffer=list[k];s.playbackRate.value=rate;g.gain.value=vol;let o=s.connect(g);if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=pan;o=o.connect(p)}o.connect(master);s.start()}
 
 /* When the single sounds play. S remembers what was going on a moment ago. */
 const S={wind:0,move:0,wait:{}};
 function cues(dt,pan){const w=G.w.w,wait=S.wait,free=(n,secs)=>{if(wait[n]>0)return false;wait[n]=secs;return true};for(const n in wait)wait[n]-=dt;
-  S.wind+=(w-S.wind)*Math.min(1,dt/4);if(w>6&&w-S.wind>w*.055&&free('gust',8))shot('gust',smooth(5,18,w),pan*1.6);
+  S.wind+=(w-S.wind)*Math.min(1,dt/4);if(w>6&&w-S.wind>w*.055&&free('gust',14))shot('gust',smooth(5,18,w),pan*1.6);
   if(G.vy<-2.4&&G.v>6&&free('bow',.9))shot('bow_splash',clamp((-G.vy-2)/4,.35,1)*(.6+.4*smooth(6,15,G.v)),(Math.random()-.5)*.3);
   for(const b of G.bigs)if(!b.heard&&b.q<26){b.heard=true;shot('wave_pass',b.g*smooth(1,7,b.A),(Math.random()-.5)*.4)}
   if(G.flap>.3&&free('flap',1.2+Math.random()*1.8))shot('sail_flap',clamp(G.flap)*smooth(2,12,w),pan);

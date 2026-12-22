@@ -17,6 +17,8 @@ const SOUND_FILES={
   sail_flap:   ['sail_flap_1.mp3','sail_flap_2.mp3','sail_flap_3.mp3','sail_flap_4.mp3'],     // the sail is badly trimmed
   surf_start:  ['surf_start_1.mp3','surf_start_2.mp3','surf_start_3.mp3','surf_start_4.mp3']  // the boat starts to surf
 };
+/* Everything together. Lower is quieter; keep it at 1 or below. */
+const SOUND_VOLUME=.9;
 /* How loud each one is. 1 is the file as it was made. */
-const SOUND_LEVEL={wind_soft:.8,wind_strong:.9,wind_rigging:.45,sea_calm:.7,sea_storm:.9,hull_slow:.8,hull_fast:.9,wood_creak:.5,
-  gust:.35,bow_splash:.5,wave_pass:.6,sail_flap:.4,surf_start:.5};
+const SOUND_LEVEL={wind_soft:.7,wind_strong:.65,wind_rigging:.22,sea_calm:.65,sea_storm:.7,hull_slow:.7,hull_fast:.7,wood_creak:.32,
+  gust:.2,bow_splash:.32,wave_pass:.36,sail_flap:.2,surf_start:.3};

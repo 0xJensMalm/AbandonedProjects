@@ -13,10 +13,12 @@ const spM=mat(`attribute float sz;attribute vec3 k,vel;uniform float uH,uAsp;uni
  WGLSL.slice(WGLSL.indexOf('float h1'))+`varying vec3 vK;varying vec3 vD;uniform vec3 uSunC,uAmb,uSM;void main(){if(vK.x<=0.)discard;vec2 q=gl_PointCoord-.5;vec3 lit=mix(mix(uAmb,uSunC,.80)*1.06,vec3(1.),.35),c;
   if(vK.z<.5){vec2 e=vec2(dot(q,vD.xy),dot(q,vec2(-vD.y,vD.x))*vD.z);if(dot(e,e)*4.>min(1.,vK.x*4.))discard;c=mix(vec3(1.),uSM,step(.16,e.y)*.35);}
   else{float r=length(q)*2.,a=1.-vK.x;vec2 z=q*3.2+vK.y*37.;float n=ns(z)*.55+ns(z*2.3+4.)*.30+ns(z*5.1)*.15,m=(1.-r)*1.15+(n-.5)*1.25,ct=mix(.08,1.0,a*a);if(m<ct||r>1.)discard;
-   c=mix(vec3(1.),mix(uSM,vec3(1.),.55),step(.10,q.y+(n-.5)*.6)*.55);c=mix(c,uSM*.42,1.-step(.050*(1.-.7*a),m-ct));}
+   c=mix(vec3(1.),mix(uSM,vec3(1.),.55),step(.10,q.y+(n-.5)*.6)*.55);c=mix(c,uSM*.62,1.-step(.035*(1.-.8*a),m-ct));}
   gl_FragColor=vec4(min(c*lit,1.),1.);}`,{uniforms:{uH:{value:800},uAsp:{value:1},uCam:{value:new THREE.Vector3()}},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.ZeroFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
 const spray=new THREE.Points(spG,spM);spray.frustumCulled=false;spray.renderOrder=6;scene.add(spray);
 function splash(n,x,y,z,vx,vy,vz,spread,size,puff=0,life=1){for(let j=0;j<n;j++){const i=sp.i=(sp.i+1)%NP,R=()=>Math.random()-.5;sp.p.set([x+R()*spread,y+R()*spread*.3,z+R()*spread],i*3);sp.v.set([vx+R()*spread*1.3,vy*(.5+Math.random()),vz+R()*spread*1.3],i*3);sp.l[i]=(.7+Math.random()*.7)*life;sp.k.set([1,Math.random(),puff],i*3);sp.s[i]=size*(.45+Math.random())}}
+/* How far the boat reaches to each side, l metres ahead of her middle. Spray is kept outside this, so it never ends up on deck or cut off by the planks. */
+const hullSide=l=>l>12||l<-11.5?0:l>0?3.1*Math.pow(1-Math.pow(l/12,2.5),.62):3.1*(1-.38*Math.pow(-l/11.5,2.4));
 const NW=64,wk={pts:[],g:new THREE.BufferGeometry()};wk.g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NW*6),3));wk.g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(NW*4),2));{const ix=[];for(let i=0;i<NW-1;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);wk.g.setIndex(ix)}
 const wake=new THREE.Mesh(wk.g,mat(WGLSL+`varying vec2 u,vP;varying float vD;void main(){u=uv;vP=position.xz;vec2 s;float c;float far=distance(vP,cameraPosition.xz);vec3 w=vec3(vP.x,.10+far*.0015,vP.y)+wave(vP,far*.5,s,c);vD=distance(w,cameraPosition);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
 WGLSL+`varying vec2 u,vP;varying float vD;uniform vec3 uSL;void main(){float a=u.y,e=abs(u.x);float edge=smoothstep(.45,.95,e)*(1.-smoothstep(.95,1.,e));float n=ns(vP*vec2(.9,.7))*.65+ns(vP*2.1)*.35;

@@ -127,11 +127,11 @@ const landOf=()=>mat(TV.replace('vN=mat3(modelMatrix)*normal','vec3 s2=vec3(dot(
 void main(){if(vW.y<-3.)discard;vec3 n=normalize(vN);float d=distance(vW,cameraPosition),nz=ns(vW.xz*.035+vW.y*.03),fine=ns(vec2(dot(vW.xz,normalize(vec2(-n.z,n.x)+1e-4))*.10,vW.y*.018));
  float l=dot(n,uL)+(nz-.5)*.16+(fine-.5)*.20*(1.-n.y),w=fwidth(l)*.8+.012;float tone=smoothstep(.16-w,.16+w,l)*.55+smoothstep(.52-w,.52+w,l)*.45;
  float hh=vW.y+(nz-.5)*46.+(fine-.5)*22.;float gr=smoothstep(-2.,2.,46.-hh)*smoothstep(.50,.56,n.y+(fine-.5)*.2);vec3 rock=mix(uHi,uLo,.18);vec3 c=mix(rock,uLo,gr);c=mix(c,uLo*vec3(.86,.94,.86),gr*step(.60,nz));
- float sn=step(vC.r*400.,hh+n.y*60.)*step(.42,n.y+(fine-.5)*.35)*uSn;c=mix(c,vec3(.97,.98,1.),sn);c=mix(c,rock*.82,1.-smoothstep(2.,5.,vW.y+(fine-.5)*3.));
+ float sn=step(vC.r*400.,hh+n.y*60.)*step(.42,n.y+(fine-.5)*.35)*uSn;c=mix(c,vec3(.86,.89,.93),sn);c=mix(c,rock*.82,1.-smoothstep(2.,5.,vW.y+(fine-.5)*3.));
  vec3 v=normalize(vW-cameraPosition);float az=pow(max(dot(normalize(v.xz),normalize(uSunD.xz)),0.),5.)*uSunV;
- vec3 sky=mix(uTop,uHor,.45),amb=mix(uAmb,sky,.30),air=mix(mix(uHor,uTop,.34),uSunC,az*.45);air=mix(air,uCs*.92,uStorm*.60);c*=mix(amb,uSunC,tone);
+ vec3 sky=mix(uTop,uHor,.45),amb=mix(uAmb,sky,.30),air=mix(uHor*uTop,uTop,.45)*.86;air=mix(air,uHor*uSunC*.80,az*.40);air=mix(air,uCs*.80,uStorm*.60);c*=mix(amb*.86,uSunC*.88,tone);
  // cool air between here and there, thicker low down and in bad weather
- float f=1.-exp(-d/(uHaze*mix(.62,.80,uStorm)));f=clamp(f+.30*exp(-max(vW.y,0.)/38.)*smoothstep(150.,900.,d),0.,.94);
+ float f=1.-exp(-d/(uHaze*mix(.62,.80,uStorm)));f=min(f*.82+.16*exp(-max(vW.y,0.)/38.)*smoothstep(150.,900.,d),.80);
  gl_FragColor=vec4(mix(c,air,f),mix(.835+.006*sn,.872,f));}`,{uniforms:{uLo:{value:new THREE.Color()},uHi:{value:new THREE.Color()},uSn:{value:1}}});
 const startMat=landOf(),coastMat=landOf(),endMat=landOf();
 

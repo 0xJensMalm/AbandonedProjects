@@ -54,18 +54,18 @@ function step(dt){
   const flap=mode=='title'?0:clamp((off-18)/30)+(a<50?.8:0);G.flap=flap;boat.setSail(G.side*G.trim*D2R,clamp(.25+eff*.85-flap*.4,.1,1.1),flap,t,G.side,180-rel);
   U.uBoat.value.set(G.x,G.z,Math.sin(h),Math.cos(h));U.uSpd.value=G.v;
   // spray: a steady sheet off both bows that grows with speed, and a burst when the bow drops into a trough
-  {const q=smooth(5,17,G.v),X=(l,o)=>[boat.position.x+fx*l-fz*o,boat.position.z+fz*l+fx*o],by=boat.position.y+Math.sin(G.pitch)*9,go=mode!='title'&&!calm;
-   if(go)for(const e of[1,-1]){const[x,z]=X(9.6,e*1.3),o=(3.5+6*q)*e;
-     if(Math.random()<dt*70*q)splash(2,x,by+.5,z,fx*G.v*.62-fz*o,2.5+5*q,fz*G.v*.62+fx*o,1.2,.16+.16*q);
-     if(Math.random()<dt*46*q)splash(1,x,by+.5,z,fx*G.v*.58-fz*o*.8,2+4*q,fz*G.v*.58+fx*o*.8,1.2,1.5+2.1*q,1,.85);
+  {const q=smooth(5,17,G.v),X=(l,o)=>[boat.position.x+fx*l-fz*o,boat.position.z+fz*l+fx*o],go=mode!='title'&&!calm;
+   if(go)for(const e of[1,-1]){const l=8+Math.random()*3.5,[x,z]=X(l,e*(hullSide(l)+.3)),by=waveAt(x,z).y,o=(3+4.5*q)*e;
+     if(Math.random()<dt*70*q)splash(2,x,by+.3,z,fx*G.v*.62-fz*o,2.5+4*q,fz*G.v*.62+fx*o,.8,.13+.12*q);
+     if(Math.random()<dt*46*q)splash(1,x,by+.3,z,fx*G.v*.55-fz*o*.8,1.6+2.6*q,fz*G.v*.55+fx*o*.8,.6,1.0+1.0*q,1,.75);
      // foam thrown along the lee side
-     if(Math.random()<dt*16*q){const l=Math.random()*14-8,[a,b]=X(l,e*3.0);splash(1,a,waveAt(a,b).y+.2,b,fx*G.v*.25-fz*e*2.5,1.6,fz*G.v*.25+fx*e*2.5,1,.9+q,1,.6)}}
+     if(Math.random()<dt*16*q){const l=Math.random()*14-8,[a,b]=X(l,e*3.0);splash(1,a,waveAt(a,b).y+.2,b,fx*G.v*.25-fz*e*2.5,1.2,fz*G.v*.25+fx*e*2.5,.8,.7+.6*q,1,.6)}}
    // the bow drops into a trough: one big burst that hangs, then blows away
-   if(go&&vy<-2.4&&G.v>6&&(G.dip=(G.dip||0)-dt)<0){G.dip=.55;const a=clamp((-vy-2)/4,.35,1),[x,z]=X(10.5,0);for(const e of[1,-1]){splash(9,x,by+.7,z,fx*G.v*.75-fz*e*7,6+6*a,fz*G.v*.75+fx*e*7,3,2.4+2.2*a,1,1.35);splash(14,x,by+.9,z,fx*G.v*.75-fz*e*8,6+6*a,fz*G.v*.75+fx*e*8,3.5,.26)}}
+   if(go&&vy<-2.4&&G.v>6&&(G.dip=(G.dip||0)-dt)<0){G.dip=.55;const a=clamp((-vy-2)/4,.35,1);for(const e of[1,-1])for(let n=0;n<8;n++){const l=8+n*.5,[x,z]=X(l,e*(hullSide(l)+.4)),y=waveAt(x,z).y+.3,o=(4+4*a)*e*(.7+n*.05);splash(1,x,y,z,fx*G.v*.7-fz*o,2.6+2.4*a,fz*G.v*.7+fx*o,1,1.2+1.1*a,1,.9);splash(2,x,y,z,fx*G.v*.7-fz*o*1.2,4.5+4.5*a,fz*G.v*.7+fx*o*1.2,1.4,.2)}}
    // spindrift: the wind tears the tops off the waves
    if(go&&U.uSea.value>.45&&w.w>11)for(let i=0;i<3;i++)if(Math.random()<dt*22){const a=Math.random()*6.28,d=14+Math.random()*75,x=G.x+Math.cos(a)*d,z=G.z+Math.sin(a)*d,y=waveAt(x,z).y;if(y>G.y*.3+.9&&Math.hypot(x-eye.x,z-eye.z)>26){const wa=(w.a+180)*D2R;splash(2,x,y+.3,z,Math.sin(wa)*w.w*.8,1.6,-Math.cos(wa)*w.w*.8,2.5,1.1,1,.9);splash(3,x,y+.4,z,Math.sin(wa)*w.w,2.4,-Math.cos(wa)*w.w,3,.15)}}
    // flecks that rush past the eye
-   if(go&&q>.45&&Math.random()<dt*26*q){const u=.35+Math.random()*.5,x=mix(G.x,eye.x,u)+(Math.random()-.5)*16+fx*8,z=mix(G.z,eye.z,u)+(Math.random()-.5)*16+fz*8;splash(1,x,mix(G.y,eye.y,u)+Math.random()*3-2,z,-fx*3,.6,-fz*3,.5,.10,0,.6)}}
+   if(go&&q>.45&&Math.random()<dt*11*q){const u=.35+Math.random()*.5,x=mix(G.x,eye.x,u)+(Math.random()-.5)*16+fx*8,z=mix(G.z,eye.z,u)+(Math.random()-.5)*16+fz*8;splash(1,x,mix(G.y,eye.y,u)+Math.random()*3-2,z,-fx*3,.6,-fz*3,.5,.10,0,.6)}}
   rivals.forEach((r,i)=>{const R_=G.riv[i],spread=clamp(R_.d*.8+34,-240,240),x=G.x*.97+r.lat-(G.fin?55*smooth(20,-40,R_.d):0)+Math.sin(t*.05+i)*12+(st*(-18)),z=G.fin?Math.max(G.z-spread,G.fin.z+BERTH+(R_.d>0?-22:14)):G.z-spread,o=waveAt(x,z),f1=waveAt(x,z-6).y,f2=waveAt(x,z+6).y,g1=waveAt(x+3.5,z).y,g2=waveAt(x-3.5,z).y;
     r.position.set(x+o.x,o.y+.1,z+o.z);r.rotation.set(Math.atan2(f1-f2,12)*.8,0,Math.atan2(g1-g2,7)*.4+clamp(w.w*w.w*.045,0,17)*D2R);r.setSail(sweet(Math.abs(w.a))*D2R*Math.sign(w.a),1,0,t+i,Math.sign(w.a),180-w.a)});
   if(mode=='title')rivals.forEach(r=>r.visible=false);
@@ -74,7 +74,11 @@ function step(dt){
   {const P=wk.g.attributes.position,Q=wk.g.attributes.uv,A=[[G.x-fx*8,G.z-fz*8,-fz,fx],...wk.pts];for(let i=0;i<NW;i++){const o=A[Math.min(i,A.length-1)],k=i/NW,wd=(2.0+k*8)*clamp(G.v/8,.2,1.75);P.setXYZ(i*2,o[0]-o[2]*wd,0,o[1]-o[3]*wd);P.setXYZ(i*2+1,o[0]+o[2]*wd,0,o[1]+o[3]*wd);Q.setXY(i*2,-1,k);Q.setXY(i*2+1,1,k)}P.needsUpdate=Q.needsUpdate=true}
   // spray
   {const wa=(w.a+180)*D2R,wx=Math.sin(wa)*w.w*.8,wz=-Math.cos(wa)*w.w*.8;spM.uniforms.uCam.value.set(fx*G.v,0,fz*G.v);
-   for(let i=0;i<NP;i++)if(sp.s[i]>0){const j=i*3,pf=sp.k[j+2];sp.k[j]-=dt/sp.l[i];if(sp.k[j]<0){sp.s[i]=0;continue}const dr=pf?dt*1.7:dt*.35;sp.v[j]+=(wx-sp.v[j])*dr;sp.v[j+2]+=(wz-sp.v[j+2])*dr;sp.v[j+1]-=(pf?5:12)*dt;for(let a=0;a<3;a++)sp.p[j+a]+=sp.v[j+a]*dt;if(pf)sp.s[i]*=1+dt*.75}
+   for(let i=0;i<NP;i++)if(sp.s[i]>0){const j=i*3,pf=sp.k[j+2];sp.k[j]-=dt/sp.l[i];if(sp.k[j]<0){sp.s[i]=0;continue}const dr=pf?dt*1.7:dt*.35;sp.v[j]+=(wx-sp.v[j])*dr;sp.v[j+2]+=(wz-sp.v[j+2])*dr;sp.v[j+1]-=(pf?7:12)*dt;for(let a=0;a<3;a++)sp.p[j+a]+=sp.v[j+a]*dt;if(pf)sp.s[i]*=1+dt*.45;
+     // it lands on the water, and slides off the sides of the boat
+     const X=sp.p[j]-boat.position.x,Z=sp.p[j+2]-boat.position.z,sea=waveAt(sp.p[j],sp.p[j+2]).y;
+     if(sp.p[j+1]<sea+(pf?sp.s[i]*.2:0)){if(!pf){sp.s[i]=0;continue}sp.p[j+1]=sea+sp.s[i]*.2;sp.v[j+1]=Math.max(0,sp.v[j+1])}
+     const l=X*fx+Z*fz,up=sp.p[j+1]-boat.position.y,b=hullSide(l);if(b&&up<9){const o=-X*fz+Z*fx+Math.sin(boat.rotation.z)*clamp(up,0,5),e=o<0?-1:1,gap=b+(pf?sp.s[i]*.42:.15)-Math.abs(o);if(gap>0){sp.p[j]-=fz*e*gap;sp.p[j+2]+=fx*e*gap;if(pf){sp.v[j+1]=Math.min(sp.v[j+1],1);if(l<6)sp.k[j]-=dt*(up>1?4:2)}const out=(-sp.v[j]*fz+sp.v[j+2]*fx)*e;if(out<1.5){sp.v[j]-=fz*e*(1.5-out);sp.v[j+2]+=fx*e*(1.5-out)}}}}
    for(const n of['position','sz','k','vel'])spG.attributes[n].needsUpdate=true}
   // wind strokes
   {const ww=(w.a+180)*D2R,ax=Math.sin(ww),az=-Math.cos(ww),P=stG.attributes.position;streaks.forEach((k,g)=>{if(k.t<0||k.t>1){k.t=k.w?0:-Math.random();k.w=1;const r=14+Math.random()*60,an=Math.random()*6.28;k.x=G.x+Math.cos(an)*r;k.z=G.z+Math.sin(an)*r-12;k.low=g%2;k.y=k.low?.5+Math.random()*.9:3+Math.random()*13;k.l=(k.low?5:8)+w.w*(k.low?.7:1.0)+G.v*.35;k.f=1.1+Math.random()*1.4;k.on=Math.random()<clamp((w.w-3)/15+G.v/45,.08,1)}
