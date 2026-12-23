@@ -25,9 +25,9 @@ function mountain(sd,w,h,snow,kind=0){const N=kind==1?96:150,M=N+1,g=new THREE.P
 const MT=[mountain(11,260,300,.42),mountain(23,300,260,.44),mountain(37,250,330,.4),mountain(51,330,220,.46)],LOW=[mountain(61,290,130,2,1),mountain(77,330,95,2,1),mountain(83,250,150,2,1)],STAD=mountain(97,430,250,3,2),REEF=mountain(29,34,21,3);
 const land=(g,x,z,r=0,s=1,p=scene,mt=coastMat)=>{const m=new THREE.Mesh(g,mt);m.position.set(x,0,z);m.rotation.y=r;m.scale.setScalar(s);p.add(m);return m};
 const lofoten=new THREE.Group();scene.add(lofoten);[[0,-330,250,1],[1,-60,560,1.15],[2,330,430,1],[3,640,330,1],[2,-640,480,1.2],[0,700,720,1.4],[1,-420,-60,.7]].forEach(([i,x,z,s],k)=>land(MT[i],x,z,k*1.3,s,lofoten,startMat));
-const coast=[...Array(9)].map((_,i)=>{const m=land(LOW[i%3],0,0,i*2.1,1+((i*7)%5)*.12);m.slot=i;return m}),stad=land(STAD,0,0,.4,1);
+const coast=[...Array(5)].map((_,i)=>{const m=land(LOW[i%3],0,0,i*2.1,1+((i*7)%5)*.12,scene,landOf());m.slot=i;return m}),stad=land(STAD,0,0,.4,1,scene,landOf());
 /* Skerries: low black rocks strung out off the coast and off the headland. */
-[...coast,stad].forEach((m,i)=>{for(let j=0;j<3;j++){const k=new THREE.Mesh(REEF,coastMat),a=.2+j*.38+(i%3)*.2,r=m==stad?300+j*62:215+j*48;k.position.set(Math.cos(a)*r,0,Math.sin(a)*r*(j%2?1:.7));k.rotation.y=i+j*2;k.scale.setScalar(m==stad?1.9-j*.45:1.35-j*.3);m.add(k)}});
+[...coast,stad].forEach((m,i)=>{for(let j=0;j<3;j++){const k=new THREE.Mesh(REEF,m.material),a=.2+j*.38+(i%3)*.2,r=m==stad?300+j*62:215+j*48;k.position.set(Math.cos(a)*r,0,Math.sin(a)*r*(j%2?1:.7));k.rotation.y=i+j*2;k.scale.setScalar(m==stad?1.9-j*.45:1.35-j*.3);m.add(k)}});
 function house(k,x,z,w,h,d,col,roof,id,gable=true,pitch=.62){k.box(x,h/2,z,w,h,d,col,id);const r=w*pitch,H=h+r;
   if(gable)k.tri([x-w/2,h,z+d/2,x+w/2,h,z+d/2,x,H,z+d/2, x-w/2,h,z-d/2,x,H,z-d/2,x+w/2,h,z-d/2],col,id);
   const e=.35,y=h-e*r/(w/2);k.tri([x-w/2-e,y,z+d/2+e,x,H+.15,z+d/2+e,x,H+.15,z-d/2-e,x-w/2-e,y,z+d/2+e,x,H+.15,z-d/2-e,x-w/2-e,y,z-d/2-e],roof,.76).tri([x+w/2+e,y,z+d/2+e,x,H+.15,z-d/2-e,x,H+.15,z+d/2+e,x+w/2+e,y,z+d/2+e,x+w/2+e,y,z-d/2-e,x,H+.15,z-d/2-e],roof,.70);return H}
@@ -102,7 +102,8 @@ const TOWNS={
   for(const x of[-118,-84,-52,48,82,120]){k.tri([x-9,3.6,17,x+9,2.2,17,x-6,0,17,x+9,2.2,17,x+5,-.6,17,x-6,0,17],'#7a4522',.48).box(x,1.2,17,12,2,3.4,'#8a5230',.52).rod([x,1,17],[x-1.5,15,17],.28,.18,'#c88f4e',.62,6).rod([x-9,8,17.3],[x+7,19,17.3],.2,.12,'#c88f4e',.64,5).rod([x-8,9,17.3],[x+6,18.6,17.3],.55,.4,'#fbf0d2',.80,6)}
   g.add(k.mesh(townMat),lit.mesh(townLamp))}};
 /* Put up the coast, the harbours and the colours for the chosen route. */
+LANDS.push(stad.material,...coast.map(m=>m.material));for(const m of[lofoten,stad,...coast])twins(m);
 let town=null;const built={};
-function scenery(){const L=ROUTE.land;[[startMat,L.start],[coastMat,L.coast],[endMat,L.end]].forEach(([m,c])=>{m.uniforms.uLo.value.set(...c.lo);m.uniforms.uHi.value.set(...c.hi);m.uniforms.uSn.value=c.sn});
+function scenery(){const L=ROUTE.land;[[startMat,L.start],[coastMat,L.coast],[stad.material,L.coast],...coast.map(m=>[m.material,L.coast]),[endMat,L.end]].forEach(([m,c])=>{m.uniforms.uLo.value.set(...c.lo);m.uniforms.uHi.value.set(...c.hi);m.uniforms.uSn.value=c.sn});
   lofoten.children.forEach(m=>{if(m.material==startMat)m.scale.y=m.scale.x*L.h[0]});coast.forEach(m=>m.scale.y=m.scale.x*L.h[1]);cabins.visible=ROUTE.id!='arab';fort.visible=ROUTE.id=='arab';
-  for(const n in built)built[n].visible=false;const n=ROUTE.town;if(!built[n]){built[n]=new THREE.Group();built[n].scale.setScalar(1.3);scene.add(built[n]);TOWNS[n](built[n])}town=built[n];town.visible=false}
+  for(const n in built)built[n].visible=false;const n=ROUTE.town;if(!built[n]){built[n]=new THREE.Group();built[n].scale.setScalar(1.3);scene.add(built[n]);TOWNS[n](built[n]);twins(built[n])}town=built[n];town.visible=false}

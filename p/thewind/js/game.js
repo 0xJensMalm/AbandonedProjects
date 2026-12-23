@@ -8,7 +8,7 @@ function viewStep(dt){const e=calm?1:Math.min(1,dt*5);view.zoom+=(view.want.zoom
   $('zr').hidden=Math.abs(view.want.zoom-1)<.02&&Math.abs(view.want.tilt)<.02&&Math.abs(G.look)<.03}
 const inp={helm:0,brace:.35};
 let openCard=-1; // which route card is open in the menu, -1 for none
-function reset(){view.zoom=view.want.zoom=1;view.tilt=view.want.tilt=0;view.back=false;G={t:0,c:0,T:ROUTE.minutes*60,s:0,x:0,z:0,psi:0,v:3,trim:0,side:1,heel:0,pitch:0,roll:0,y:0,dry:1,made:0,out:null,cap:0,bigs:[],surf:0,surfT:0,capT:0,kick:0,flash:0,nextFlash:0,fin:null,stadZ:null,shake:0,yaw:2.6,wet:0};
+function reset(){view.zoom=view.want.zoom=1;view.tilt=view.want.tilt=0;view.back=false;G={t:0,c:0,T:ROUTE.minutes*60,s:0,x:0,z:0,psi:0,v:3,trim:0,side:1,heel:0,pitch:0,roll:0,y:0,dry:1,made:0,out:null,cap:0,bigs:[],surf:0,surfT:0,capT:0,kick:0,flash:0,nextFlash:0,fin:null,port:null,stadZ:null,shore:0,shake:0,yaw:2.6,wet:0};
   G.wt=0;wk.pts=[];sp.s.fill(0);rivals.forEach(r=>r.visible=true);boat.load(cargo.look);if(town)town.visible=false;lofoten.visible=true}
 const say=(t,d=6)=>{const c=$('cap');c.textContent=t;c.classList.add('on');G.capT=d};
 const sweet=a=>clamp((180-a)*.62,0,62);
@@ -26,8 +26,12 @@ function step(dt){
   const play=mode=='play',t=G.t+=dt;if(mode!='title'&&!DEV.hold)G.c+=dt;const s=G.s=clamp(G.c/G.T),hour=DEV.hour??key(ROUTE.hour,s)%24,wx=DEV.weather??key(ROUTE.weather,s);G.env={hour,weather:wx};U.uT.value+=dt;
   const w=windAt(s,t);G.w=w;const st=smooth(.46,.54,s)*(1-smooth(.74,.8,s));
   U.uSea.value=DEV.sea??key(ROUTE.sea,s)*(1-(G.out===false?.32:0)*st);
-  // the harbour rises out of the haze as the storm clears, then the boat finds its own way in
-  if(town){const near=s>.765&&mode!='title';town.visible=near;if(near&&!G.fin){const D1=G.T*.1*8+BERTH,u=clamp((s-.765)/.135);town.position.set(G.x+8,0,G.z-2400*Math.pow(D1/2400,u));if(s>.90)G.fin={z:town.position.z,x:G.x}}}
+  // The harbour is laid out ahead while the storm still hides it, as far off as she will need, and comes out of the mist as the weather clears.
+  // It stays put: only a little of her haste or delay is hidden in it, so that she is off the quay in time.
+  if(town){const left=Math.max(0,(.90-s)*G.T),D1=G.T*.1*8+BERTH;
+    if(play&&s>.70&&!G.port)G.port={x:G.x+8,z:G.z-clamp(G.made/G.c||11,8,14)*left-D1,v:0};
+    if(G.port&&!G.fin){const p=G.port;p.v+=(clamp((G.z-p.z-D1)/Math.max(left,2)-G.v*Math.cos(G.psi*D2R),-6,6)-p.v)*Math.min(1,dt*.5);if(left>0)p.z+=p.v*dt;p.x=clamp(p.x,G.x-90,G.x+106);town.position.set(p.x,0,p.z);if(s>.90)G.fin={z:p.z,x:p.x-8}}
+    const o=smooth(.70,.81,s);town.visible=!!G.port&&o>.01;if(town.visible)for(const m of[townMat,townLamp,endMat])mist(m,o)}
   const rel=wrap(w.a-G.psi),a=Math.abs(rel);G.rel=rel;
   if(Math.abs(rel)>8&&Math.abs(rel)<172)G.side+=(Math.sign(rel)-G.side)*Math.min(1,dt*2.5);
   const best=sweet(a),want=(play&&!G.fin)?inp.brace*65:best;G.trim+=(want-G.trim)*Math.min(1,dt*4);
@@ -71,7 +75,7 @@ function step(dt){
    // flecks that rush past the eye
    if(go&&q>.45&&Math.random()<dt*11*q){const u=.35+Math.random()*.5,x=mix(G.x,eye.x,u)+(Math.random()-.5)*16+fx*8,z=mix(G.z,eye.z,u)+(Math.random()-.5)*16+fz*8;splash(1,x,mix(G.y,eye.y,u)+Math.random()*3-2,z,-fx*3,.6,-fz*3,.5,.10,0,.6)}}
   // the other boats: company on the horizon, never close
-  rivals.forEach((r,i)=>{const[ax,az]=r.at,x=G.x+ax+70*Math.sin(t*.021+i*2),z=Math.max(G.z+az+60*Math.sin(t*.017+i),town&&town.visible?town.position.z+170+i*40:-1e9),o=waveAt(x,z),f1=waveAt(x,z-6).y,f2=waveAt(x,z+6).y,g1=waveAt(x+3.5,z).y,g2=waveAt(x-3.5,z).y;
+  rivals.forEach((r,i)=>{const[ax,az]=r.at,x=G.x+ax+70*Math.sin(t*.021+i*2),z=Math.max(G.z+az+60*Math.sin(t*.017+i),town&&G.port?G.port.z+170+i*40:-1e9),o=waveAt(x,z),f1=waveAt(x,z-6).y,f2=waveAt(x,z+6).y,g1=waveAt(x+3.5,z).y,g2=waveAt(x-3.5,z).y;
     r.position.set(x+o.x,o.y+.1,z+o.z);r.rotation.set(Math.atan2(f1-f2,12)*.8,i?.55:-.35,Math.atan2(g1-g2,7)*.4+clamp(w.w*w.w*.045,0,17)*D2R);r.setSail(sweet(Math.abs(w.a))*D2R*Math.sign(w.a),1,0,t+i,Math.sign(w.a),180-w.a);U.uRiv.value[i].set(r.position.x,r.position.z,r.visible?1:0)});
   // wake
   G.wt+=dt;if(G.wt>.28){G.wt=0;wk.pts.unshift([G.x-fx*9,G.z-fz*9,-fz,fx]);if(wk.pts.length>NW)wk.pts.pop()}
@@ -88,16 +92,17 @@ function step(dt){
   {const ww=(w.a+180)*D2R,ax=Math.sin(ww),az=-Math.cos(ww),P=stG.attributes.position,AL=stG.attributes.al;streaks.forEach((k,g)=>{if(k.t<0||k.t>1){k.t=k.w?0:-Math.random();k.w=1;const r=14+Math.random()*60,an=Math.random()*6.28;k.x=G.x+Math.cos(an)*r;k.z=G.z+Math.sin(an)*r-12;k.low=g%2;k.y=k.low?.5+Math.random()*.9:3+Math.random()*13;k.l=(k.low?5:8)+w.w*(k.low?.7:1.0)+G.v*.35;k.f=1.1+Math.random()*1.4;k.on=Math.random()<clamp((w.w-3)/15+G.v/45,.08,1)}
      k.t+=dt*(.45+w.w*.045);k.x+=ax*w.w*2.1*dt;k.z+=az*w.w*2.1*dt;const near=Math.hypot(k.x-eye.x,k.z-eye.z),wd=clamp(near*.0012,.008,.08)*smooth(9,22,near)*Math.sin(Math.PI*clamp(k.t))*(k.on&&mode!='title'?1:0);const Yw=k.low&&wd>0?[-.5,0,.5].map(u=>waveAt(k.x+ax*u*k.l,k.z+az*u*k.l).y):[0,0,0];for(let i=0;i<=SEG;i++){const u=i/SEG-.5,c=k.low?0:Math.sin(u*k.f*2.2+k.t*3)*.34*k.f,x=k.x+ax*u*k.l,z=k.z+az*u*k.l,h0=wd*(1-4*u*u)*(1.25+u),hh=wd>0?Math.max(h0,near*.00075):0,Y=Yw[1]+(Yw[2]-Yw[0])*u+(Yw[0]+Yw[2]-2*Yw[1])*2*u*u+k.y+c;AL.array.fill(hh?h0/hh:0,(g*(SEG+1)+i)*2,(g*(SEG+1)+i)*2+2);P.setXYZ((g*(SEG+1)+i)*2,x,Y+hh,z);P.setXYZ((g*(SEG+1)+i)*2+1,x,Y-hh,z)}});P.needsUpdate=AL.needsUpdate=true}
   // land
-  lofoten.position.set(0,0,20);lofoten.visible=G.z>-2600&&!town.visible;
-  const nr=ROUTE.land.open?Math.max(1-smooth(.10,.24,s),G.out===false?st:0):1;const cx=G.x-560-1500*(1-nr)-(G.out?330:0)*smooth(.44,.56,s)*(1-smooth(.76,.86,s))+(G.out===false?120:0)*st;coast.forEach(m=>{const span=9*330;let z=-m.slot*330-700;while(z>G.z+900)z-=span;const want=(!town.visible||z>town.position.z+500)&&nr>.02?1:0;
-    m.up=G.t<.1||z!=m.was?want:clamp((m.up??want)+Math.sign(want-(m.up??want))*dt/9);m.was=z;m.position.set(cx-(m.slot%3)*140,-240*(1-smooth(0,1,m.up))-30*(1-smooth(-600,-1200,G.z)),z);m.visible=z<-650&&m.up>0});
-  // the headland climbs over the horizon long before the storm, and is gone again before the harbour
-  if(ROUTE.land.head&&G.stadZ==null&&s>.13&&mode=='play')G.stadZ=G.z-1550;stad.visible=G.stadZ!=null&&s<.88;if(stad.visible)stad.position.set(cx+(G.out?60:130),-260*(1-smooth(.13,.30,s)+smooth(.76,.88,s)),G.stadZ);
+  // Land lies still and she sails past it. Only if she steers straight for the shore does it keep its distance.
+  lofoten.position.set(0,0,20);{const o=1-smooth(-1700,-2300,G.z);lofoten.visible=o>.01;mist(startMat,o);cabins.material=toon;cabins.visible=o==1&&ROUTE.id!='arab';fort.visible=o==1&&ROUTE.id=='arab'}
+  G.shore=Math.min(G.shore??0,G.x);
+  coast.forEach(m=>{const z=-m.slot*330-700,near=G.port&&z<G.port.z+520;m.up=near?Math.max(0,(m.up??1)-dt/5):1;const o=m.up*(1-smooth(600,900,z-G.z));m.position.set(G.shore-560-(m.slot%3)*140,0,z);m.visible=o>.01&&(!ROUTE.land.open||m.slot<3);mist(m.material,o)});
+  // the headland lies ahead from the start, where she will be about two thirds of the way
+  if(ROUTE.land.head&&G.stadZ==null&&play)G.stadZ=G.z-(.64-s)*G.T*11;{const o=G.stadZ==null?0:smooth(0,6,t)*(1-smooth(600,900,G.stadZ-G.z));stad.visible=o>.01;if(stad.visible){stad.position.set(G.shore-520,0,G.stadZ);mist(stad.material,o)}}
   clouds.position.set(G.x,0,G.z);flocks.forEach(m=>{m.visible=wx<.6;m.position.set(m.home[0]+Math.sin(t*.05+m.ph)*120,m.home[1]+Math.sin(t*.21+m.ph)*9,m.home[2]+Math.cos(t*.04+m.ph)*60)});
   gulls.forEach((g,i)=>{const on=wx<.35;g.visible=on;const an=t*.33+g.ph*1.3,r=13+i*3.5;g.position.set(G.x+Math.cos(an)*r,15+i*1.4+Math.sin(t*.8+g.ph)*1.2,G.z+Math.sin(an)*r-4);g.rotation.y=-an+Math.PI;const fl=Math.sin(t*6+g.ph)*.45*(Math.sin(t*.7+g.ph)>-.2?1:.15)+.15;g.w[0].rotation.z=fl;g.w[1].rotation.z=-fl});
   dolphins.forEach(m=>{const on=(s>.79&&s<.93)||(s>.2&&s<.34&&eff>.8);const ph=(t*.55+m.i*.37)%1.6,u=ph;m.visible=on&&u<1;if(!m.visible)return;const lx=9+m.i*3.2,l=12-m.i*5+u*6-3,x=G.x+fx*l+Math.cos(h)*lx,z=G.z+fz*l+Math.sin(h)*lx;m.position.set(x,waveAt(x,z).y-1.6+Math.sin(u*Math.PI)*3.6,z);m.rotation.set((.5-u)*1.9,-h,0);if((u<.05||u>.95)&&Math.random()<.4)splash(3,x,.5,z,0,4,0,1.5,.4)});
   // weather look
-  U.uCum.value=smooth(5.5,9,hour)*(1-smooth(18.6,20.6,hour))*(1-smooth(.1,.6,wx));
+  U.uCum.value=.55; // how much round cloud there is. Constant, so clouds never swell or shrink
   {const C=['uTop','uHor','uSL','uSM','uSD','uCl','uCs','uSunC','uAmb'],pal=(K,h)=>{let k=1;while(k<K.length-1&&K[k][0]<h)k++;return[K[k-1],K[k],smooth(K[k-1][0],K[k][0],h)]},[A,Z,u]=pal(CLEAR,hour),[A2,Z2,u2]=pal(STORM,hour),wv=smooth(0,1,wx);
    C.forEach((n,i)=>U[n].value.set(A[i+1]).lerp(tmpC.set(Z[i+1]),u).lerp(tmpD.set(A2[i+1]).lerp(tmpC.set(Z2[i+1]),u2),wv));if(ROUTE.tint){const k=(1-wv)*(smooth(5,8,hour)-smooth(20,22,hour));U.uSL.value.lerp(tmpC.set('#7fe0c8'),.5*k);U.uSM.value.lerp(tmpC.set(ROUTE.tint),.6*k)}U.uHaze.value=mix(mix(A[10],Z[10],u),mix(A2[10],Z2[10],u2),wv);
    // dawn and dusk lay their own colours over all this
@@ -120,13 +125,13 @@ const tmpC=new THREE.Color(),tmpD=new THREE.Color(),calm=matchMedia('(prefers-re
 function camera(dt,h,st){const tall=W<H,t=G.t;let yaw,dist,up,ty,lx=0;
   if(mode=='title'){yaw=2.42+Math.sin(t*.12)*.22;dist=tall?82:70;up=7;ty=10;lx=tall?0:0}
   else{const i=smooth(0,13,t);yaw=mix(2.35,-.40,i);dist=mix(tall?56:41,tall?52:43,i);up=mix(5,13.5,i);ty=mix(9.5,tall?9.5:11.4,i);
-    yaw=mix(yaw,-.5,st);up=mix(up,10,st);yaw=mix(yaw,.42,smooth(.76,.81,G.s)*(1-smooth(.90,.93,G.s)));const f=G.fast=(G.fast||0)+(smooth(7,19,G.v)-(G.fast||0))*Math.min(1,dt*1.3);dist*=1-.20*f;up*=1-.42*f;ty*=1-.10*f;yaw*=1-.35*f;
+    yaw=mix(yaw,-.5,st);up=mix(up,10,st);yaw=mix(yaw,.42,smooth(.76,.81,G.s)*(1-smooth(.90,.93,G.s)));const f=G.fast=(G.fast||0)+(smooth(7,19,G.v)-(G.fast||0))*Math.min(1,dt*1.3);dist*=1-.08*f;up*=1-.28*f;ty*=1-.05*f;yaw*=1-.25*f;
     // with a wave astern, slide round to the seaward quarter: the face, the boat and the water ahead all stay in the picture
     {const near=G.lead?smooth(62,30,G.lead.q):0;G.side2=(G.side2||0)+(near-(G.side2||0))*Math.min(1,dt*(near>(G.side2||0)?.8:.45));const e=G.side2;yaw=mix(yaw,-.84+Math.sin(t*.16)*.07,e);dist*=1+.10*e;up=mix(up,11.5,e);ty=mix(ty,8.6,e)}
     if(G.fin){const e=smooth(G.T-17,G.T-1,G.c);yaw=mix(yaw,.16,e);dist=mix(dist,tall?70:58,e);up=mix(up,9,e);ty=mix(ty,tall?10:13,e)}}
   G.look=G.look||0;if(mode=='play'){viewStep(dt);if(!G.fin){dist*=view.zoom;up*=Math.pow(view.zoom,.9);up+=dist*Math.sin(view.tilt);dist*=Math.cos(Math.max(0,view.tilt))}}else{if(!look&&lookT>0)lookT-=dt;if(lookT<=0)G.look*=Math.exp(-dt*1.5)}G.yaw+=(yaw+G.look-G.yaw)*Math.min(1,dt*(mode=='title'?9:look||lookT>0||Math.abs(G.look)>.01?6:.95));if(mode=='title')G.yaw=yaw+G.look;
   G.camH=(G.camH??h);G.camH+=(h-G.camH)*Math.min(1,dt*1.4);const a=G.camH+G.yaw; // behind the boat, on the seaward side so the coast is in view
-  const F=mode=='title'||calm?0:(G.fast||0)*(G.fin?.0:1),sh=F*F*(Math.sin(t*23)*.07+Math.sin(t*37)*.05),fv=BASE()+17*F;if(Math.abs(fv-cam.fov)>.05){cam.fov=fv;cam.updateProjectionMatrix();spM.uniforms.uH.value=rt.height/(2*Math.tan(fv*D2R/2))}post.material.uniforms.spd.value=calm?0:smooth(.45,1,F);
+  const F=mode=='title'||calm?0:(G.fast||0)*(G.fin?.0:1),sh=F*F*(Math.sin(t*23)*.07+Math.sin(t*37)*.05),fv=BASE()+5*(G.wide=(G.wide||0)+(F-(G.wide||0))*Math.min(1,dt*.35));if(Math.abs(fv-cam.fov)>.05){cam.fov=fv;cam.updateProjectionMatrix();spM.uniforms.uH.value=rt.height/(2*Math.tan(fv*D2R/2))}post.material.uniforms.spd.value=calm?0:smooth(.45,1,F);
   eye.set(G.x-Math.sin(a)*dist,0,G.z+Math.cos(a)*dist);const w=waveAt(eye.x,eye.z).y;G.cy=(G.cy??0);let need=Math.max(w+2.6,G.y*.55+up);
   // never let a crest come between the eye and the deck: rise just enough to see over it
   if(mode!='title'){const by=G.y+2.6;let clear=-99;for(let i=1;i<=9;i++){const u=.14+i*.09,y=waveAt(mix(G.x,eye.x,u),mix(G.z,eye.z,u)).y+.9;clear=Math.max(clear,by+(y-by)/u)}need=Math.max(need,Math.min(clear,G.y*.55+30+(view.zoom>1?dist*.2:0)))}

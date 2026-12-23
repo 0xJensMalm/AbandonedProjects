@@ -3,7 +3,7 @@ const clock=h=>String(Math.floor(h)%24).padStart(2,'0')+':'+String(Math.floor(h%
 const DIAL=[['hour','Time of day',0,24,.1,clock,()=>G.env.hour],['weather','Weather, clear to storm',0,1,.01,pct,()=>G.env.weather],['sea','Sea, calm to heavy',0,1,.01,pct,()=>U.uSea.value],
   ['swell','Big waves, none to huge',0,1.3,.05,pct,()=>G.fin?0:ROUTE.swell*(G.out===false?.62:1)*smooth(.50,.545,G.s)*(1-smooth(.715,.74,G.s))],
   ['wind','Wind strength',2,24,.5,v=>v.toFixed(0)+' m/s',()=>G.w.w],['wdir','Wind from (180 is astern)',-180,180,5,v=>Math.round(v)+'°',()=>G.w.a]];
-function seek(c){G.c=c;G.fin=null;const s=clamp(c/G.T);G.cap=ROUTE.captions.filter(x=>x[0]<=s).length}
+function seek(c){G.c=c;G.fin=G.port=G.stadZ=null;const s=clamp(c/G.T);G.cap=ROUTE.captions.filter(x=>x[0]<=s).length}
 $('dev').innerHTML=DIAL.map(d=>`<label for="d-${d[0]}"><span>${d[1]}</span><output id="o-${d[0]}"></output><button id="a-${d[0]}" aria-pressed="true">Auto</button><input type="range" id="d-${d[0]}" min="${d[2]}" max="${d[3]}" step="${d[4]}"></label>`).join('')+
   `<label for="d-pos"><span>Place in the voyage</span><output id="o-pos"></output><span></span><input type="range" id="d-pos" min="0" max=".985" step=".005"></label><div class="row"><button id="d-hold" aria-pressed="false">Hold the voyage clock</button><button id="d-big">Send a big wave</button><button id="d-zap">Lightning</button><button id="d-auto">All auto</button><button id="d-copy">Copy settings</button></div><small id="d-info"></small>`;
 DIAL.forEach(([k])=>{$('d-'+k).oninput=e=>{DEV[k]=+e.target.value;$('a-'+k).setAttribute('aria-pressed',false)};$('a-'+k).onclick=e=>{e.preventDefault();DEV[k]=null;$('a-'+k).setAttribute('aria-pressed',true)}});
