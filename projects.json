@@ -1,5 +1,19 @@
 [
   {
+    "slug": "particlesoup2",
+    "title": "ParticleSoup2",
+    "cat": "sim",
+    "date": "2026-12-23",
+    "blurb": "Seven worlds of glossy particles that grow slime mold webs, cells, embryos and caterpillars. Colour is a culture: kin gather, strangers keep apart, and contact spreads it. Stir it, paint it, or turn a slider and see what evolves.",
+    "entry": "index.html",
+    "stack": ["vanilla JS", "WebGL2", "Web Worker"],
+    "files": 17,
+    "lines": 308,
+    "note": "",
+    "wide": true,
+    "keys": [["drag", "move around"], ["wheel / pinch", "zoom"]]
+  },
+  {
     "slug": "splatter",
     "title": "Splatter",
     "cat": "game",

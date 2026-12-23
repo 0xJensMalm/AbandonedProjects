@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>ParticleSoup2</title>
+<meta name="description" content="ParticleSoup2 is an interactive artificial life lab with seven worlds of particles: slime mold veins, cells with membranes, embryos, crowns, weavers, striped caterpillars and rainbow ribbons. Colour is a culture: kin gather, strangers keep apart, and contact shares it. Pick a world from pictures, use labelled sliders in tabs, stir, paint, zoom and grow new ones. Glossy tissue on a dark or light ground. Particle life, Lenia, Physarum, emergence.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#08131c;--panel:#10212d;--line:#33505f;--ink:#eef6f5;--soft:#a9c2c6;--hot:#ffb52e;--on:#1b1200}
+:root[data-look=day]{color-scheme:light;--bg:#efe9df;--panel:#fffdf8;--line:#cbbfae;--ink:#1d2325;--soft:#5b6467;--hot:#d9402f;--on:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.35 "Familjen Grotesk",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 352px;overflow:hidden}
+#stage{position:relative;min-height:0;-webkit-user-select:none;user-select:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#cv.stir,#cv.paint{cursor:crosshair}
+#hands{position:absolute;left:14px;bottom:14px;display:flex;gap:8px;flex-wrap:wrap}
+aside{background:var(--panel);padding:18px 18px 24px;overflow-y:auto}
+h1{font-size:32px;line-height:1.05;margin:0 0 14px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:var(--on)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#worlds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#worlds button{padding:0;overflow:hidden;text-align:left;display:block}
+#worlds img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#08131c}
+#worlds span{display:block;padding:3px 4px 5px;font-size:11.5px;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis}
+#note{color:var(--soft);margin:12px 0 4px;min-height:2.7em}
+#dials{min-height:0}#tubs{display:flex;gap:6px}#tubs button{width:44px;padding:0;border-radius:50%;border-width:3px}#tubs button[aria-pressed=true]{border-color:var(--ink)}
+label{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;font-weight:700}
+label b{grid-column:1/-1}
+label small{font-size:14px;font-weight:500;color:var(--soft)}label small+small{text-align:right}
+input[type=range]{grid-column:1/-1;width:100%;height:30px;margin:0;accent-color:var(--hot);cursor:pointer}
+.seg{display:flex;margin-top:14px}.seg button{flex:1;border-radius:0;margin-left:-1.5px;padding-inline:6px}.seg button:first-child{border-radius:10px 0 0 10px;margin:0}.seg button:last-child{border-radius:0 10px 10px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+#go{background:var(--hot);border-color:var(--hot);color:var(--on);font-weight:700}
+#stop{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+[hidden]{display:none!important}
+@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:52% 48%}aside{padding:12px 14px 24px}h1{display:none}#worlds{display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -14px;padding:3px 14px}#worlds button{flex:0 0 116px;scroll-snap-align:start}#note{min-height:0}#hands{left:8px;bottom:8px;gap:6px}}
+</style></head><body>
+<main id="stage"><canvas id="cv" tabindex="0" aria-label="Living world. Drag to move, scroll or pinch to zoom."></canvas>
+<div id="hands"><button id="move" aria-pressed="true">Move</button><button id="stir" aria-pressed="false">Stir</button><button id="paint" aria-pressed="false">Paint</button><span id="tubs" role="group" aria-label="Paint colour" hidden></span><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button></div>
+<p id="stop" hidden>This page draws with WebGL 2, which this browser has turned off.</p></main>
+<aside>
+<h1>ParticleSoup2</h1>
+<div id="worlds" role="group" aria-label="Worlds"></div>
+<p id="note" aria-live="polite"></p>
+<div class="seg" id="tabs" role="group" aria-label="Slider groups"></div>
+<div id="dials"></div>
+<div class="two"><button id="go">Grow a new one</button><button id="wild">Surprise me</button><button id="reset">Reset sliders</button><button id="play">Pause</button></div>
+<div class="seg" id="pace" role="group" aria-label="Speed"></div>
+<div class="seg" id="size" role="group" aria-label="World size"></div>
+<div class="seg" id="look" role="group" aria-label="Look"></div>
+</aside>
+<script src="sim.js"></script>
+<script src="app.js"></script>
+</body></html>
