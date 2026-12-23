@@ -23,7 +23,7 @@ const LINE={uRes:{value:new THREE.Vector2(1,1)},uPx:{value:1}};
 function ropeMat(px,col){return new THREE.ShaderMaterial({uniforms:{...U,...LINE,w:{value:px},c:{value:new THREE.Color(col)}},side:THREE.DoubleSide,transparent:true,depthWrite:false,
   blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.ZeroFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
   vertexShader:`attribute vec3 o;attribute float s;uniform vec2 uRes;uniform float uPx,w;varying float d;void main(){mat4 M=projectionMatrix*viewMatrix*modelMatrix;vec4 a=M*vec4(position,1.),b=M*vec4(o,1.);vec2 t=normalize((b.xy/b.w-a.xy/a.w)*uRes+1e-5);d=a.w;
-   a.xy+=vec2(-t.y,t.x)*s*w*uPx*clamp(34./a.w,.45,1.3)/uRes*a.w;gl_Position=a;}`,
+   a.xy+=vec2(-t.y,t.x)*s*w*uPx*clamp(34./a.w,.20,1.3)/uRes*a.w;gl_Position=a;}`,
   fragmentShader:`uniform vec3 c,uHor;uniform float uHaze;varying float d;void main(){gl_FragColor=vec4(mix(c,uHor,(1.-exp(-d/uHaze))*.9),1.);}`})}
 const f3=(a,b,u)=>[mix(a[0],b[0],u),mix(a[1],b[1],u),mix(a[2],b[2],u)];
 function makeShip(o){

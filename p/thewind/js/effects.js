@@ -1,8 +1,8 @@
 /* ---------- Clouds, gulls, dolphins, spray, wake, wind ---------- */
 /* Far flocks: each bird is two bent pen strokes. */
 const clouds=new THREE.Group();scene.add(clouds);seed=19;const flocks=[[-300,-620,120],[-560,-420,170],[420,-760,150]].map(([x,z,y],q)=>{const L=[];for(let i=0;i<15;i++){const a=(rnd()-.5)*230,b=(rnd()-.5)*70,c=(rnd()-.5)*90,w=3.2+rnd()*4,l=rnd()*2-1;L.push([[a,b,c],[a-w*.55,b+w*.32+l*.4,c]],[[a-w*.55,b+w*.32+l*.4,c],[a-w*1.2,b+w*.05,c]],[[a,b,c],[a+w*.55,b+w*.32-l*.4,c]],[[a+w*.55,b+w*.32-l*.4,c],[a+w*1.2,b+w*.05,c]])}
-  const m=ropes(L,2.1,'#1b1d26');m.home=[x,y,z];m.ph=q*2;clouds.add(m);return m});
-const gulls=[...Array(5)].map((_,i)=>{const g=new THREE.Group(),b=new Kit();b.ball(0,0,0,.16,.15,.5,'#fff',.75,8).ball(0,.06,-.5,.12,.12,.16,'#fff',.75,8).rod([0,.05,-.62],[0,.02,-.82],.05,.01,'#f0a32c',.7,5);g.add(b.mesh());g.w=[1,-1].map(s=>{const w=new Kit();w.tri([0,0,-.25,s*1.5,.1,.05,0,0,.25],'#e8edf0',.80);const m=w.mesh();g.add(m);return m});g.ph=i*1.7;g.scale.setScalar(1.25);scene.add(g);return g});
+  const m=ropes(L,3.2,'#1b1d26');m.home=[x,y,z];m.ph=q*2;clouds.add(m);return m});
+const gulls=[...Array(5)].map((_,i)=>{const g=new THREE.Group(),b=new Kit();b.ball(0,0,0,.16,.15,.5,'#fff',.75,8).ball(0,.06,-.5,.12,.12,.16,'#fff',.75,8).rod([0,.05,-.62],[0,.02,-.82],.05,.01,'#f0a32c',.7,5);g.add(b.mesh());g.w=[1,-1].map(s=>{const w=new Kit();w.tri([0,0,-.25,s*1.5,.1,.05,0,0,.25],'#e8edf0',.75);const m=w.mesh();g.add(m);return m});g.ph=i*1.7;g.scale.setScalar(1.25);scene.add(g);return g});
 const dolphins=[0,1,2].map(i=>{const k=new Kit();k.ball(0,0,0,.48,.5,1.6,'#4f7488',.74,12).ball(0,-.16,-.1,.4,.38,1.4,'#e6eeea',.80,12).rod([0,0,-1.4],[0,-.05,-2.1],.18,.1,'#4f7488',.74,7).rod([0,0,1.3],[0,.05,2.2],.24,.09,'#4f7488',.74,7).tri([0,.4,-.2,0,1.05,.5,0,.4,.6],'#3d5e70',.7).tri([0,.05,2.0,.7,.05,2.6,-.7,.05,2.6],'#3d5e70',.7);const m=k.mesh();m.i=i;m.rotation.order='YXZ';scene.add(m);return m});
 /* Two kinds of spray: drops, drawn out along their flight, and puffs with a torn edge that eat themselves away. */
 const NP=900,sp={p:new Float32Array(NP*3),s:new Float32Array(NP),k:new Float32Array(NP*3),v:new Float32Array(NP*3),l:new Float32Array(NP),i:0};
@@ -44,20 +44,26 @@ const bow=new THREE.Mesh(bowG,mat(WGLSL+`uniform vec4 uBoat;uniform vec3 uBow;va
 const NG=64,streaks=[...Array(NG)].map(()=>({x:0,y:0,z:0,l:0,t:-1,w:0}));const stG=new THREE.BufferGeometry(),SEG=22;stG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NG*(SEG+1)*6),3));stG.setAttribute('al',new THREE.BufferAttribute(new Float32Array(NG*(SEG+1)*2),1));{const ix=[];for(let g=0;g<NG;g++)for(let i=0;i<SEG;i++){const a=(g*(SEG+1)+i)*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}stG.setIndex(ix)}
 const stM=new THREE.Mesh(stG,new THREE.ShaderMaterial({vertexShader:'attribute float al;varying float A;void main(){A=al;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:'varying float A;void main(){gl_FragColor=vec4(1.,1.,1.,.72*A);}',transparent:true,depthTest:false,side:THREE.DoubleSide}));stM.renderOrder=7;stM.frustumCulled=false;over.add(stM);
 
-const post=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({depthTest:false,depthWrite:false,blending:THREE.NoBlending,uniforms:{t:{value:rt.texture},px:{value:new THREE.Vector2()},asp:{value:1},uT:U.uT,uSD:U.uSD,uCs:U.uCs,rain:{value:0},spd:{value:0},flash:{value:0},slant:{value:.42}},
+const post=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({depthTest:false,depthWrite:false,blending:THREE.NoBlending,uniforms:{t:{value:rt.texture},dz:{value:rt.depthTexture},px:{value:new THREE.Vector2()},asp:{value:1},uT:U.uT,uSD:U.uSD,uCs:U.uCs,rain:{value:0},spd:{value:0},flash:{value:0},slant:{value:.42}},
 vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',
-fragmentShader:`varying vec2 q;uniform sampler2D t;uniform vec2 px;uniform float uT,rain,flash,slant,asp,spd;uniform vec3 uSD,uCs;
+fragmentShader:`varying vec2 q;uniform sampler2D t,dz;uniform vec2 px;uniform float uT,rain,flash,slant,asp,spd;uniform vec3 uSD,uCs;
+float far_(vec2 p){return 1./(2.0001-2.*texture2D(dz,p).x);} // metres from the eye
 float h(float n){return fract(sin(n)*43758.5453);}
 void main(){vec4 c=texture2D(t,q);float l=texture2D(t,q-vec2(px.x,0.)).a,r=texture2D(t,q+vec2(px.x,0.)).a,u=texture2D(t,q+vec2(0.,px.y)).a,d=texture2D(t,q-vec2(0.,px.y)).a;
- float a=texture2D(t,q+px*.7).a,b=texture2D(t,q-px*.7).a,e=texture2D(t,q+px*vec2(.7,-.7)).a,g=texture2D(t,q+px*vec2(-.7,.7)).a;
+ // where sea meets sky: one thin, even line in the sea's own dark colour, instead of the black outline
+ float u2=texture2D(t,q+vec2(0.,px.y*2.)).a,d2=texture2D(t,q-vec2(0.,px.y*2.)).a;bool hz=u2>.895&&d2<.37;
+ // how much of the five steps is sky tells how far this pixel is from the edge, so the line stays whole when the picture tilts
+ float edge=0.;if(hz){vec4 w=clamp((vec4(u2,u,d,d2)-.3)/.62,0.,1.);edge=1.-smoothstep(.45,1.35,abs(w.x+w.y+w.z+w.w+clamp((c.a-.3)/.62,0.,1.)-2.5));}
+ // the pen gets finer with distance: beyond some forty metres boats, birds and rigging are drawn with a thinner, lighter line
+ float thin=0.;vec2 px1=px;if(max(max(max(l,r),max(u,d)),c.a)>=.37){float D=min(far_(q),min(min(far_(q-vec2(px.x,0.)),far_(q+vec2(px.x,0.))),min(far_(q-vec2(0.,px.y)),far_(q+vec2(0.,px.y)))));thin=smoothstep(32.,115.,D);
+  if(thin>0.){px1=px*mix(1.,.42,thin);l=texture2D(t,q-vec2(px1.x,0.)).a;r=texture2D(t,q+vec2(px1.x,0.)).a;u=texture2D(t,q+vec2(0.,px1.y)).a;d=texture2D(t,q-vec2(0.,px1.y)).a;}}
+ float a=texture2D(t,q+px1*.7).a,b=texture2D(t,q-px1*.7).a,e=texture2D(t,q+px1*vec2(.7,-.7)).a,g=texture2D(t,q+px1*vec2(-.7,.7)).a;
  float k=max(max(abs(l+r-2.*c.a),abs(u+d-2.*c.a)),max(abs(a+b-2.*c.a),abs(e+g-2.*c.a)));
  k=max(k,max(abs(l-r),abs(u-d))*.7); // fills the gap in the middle of a soft edge, or a line on a sharp screen comes out double
  float mx=max(max(max(l,r),max(u,d)),c.a);bool sea=mx<.37;float mn=min(min(min(l,r),min(u,d)),c.a);bool air=mn>.895;bool far=mn>.828||(mx>.828&&mx<.90&&mn<.37);
  float i=sea?smoothstep(.012,.034,k)*.75:smoothstep(.018,.045,k)*(air?.8:1.);
- // where sea meets sky: one thin, even line in the sea's own dark colour, instead of the black outline
- float u2=texture2D(t,q+vec2(0.,px.y*2.)).a,d2=texture2D(t,q-vec2(0.,px.y*2.)).a;bool hz=u2>.895&&d2<.37;
- // how much of the five steps is sky tells how far this pixel is from the edge, so the line stays whole when the picture tilts
- float edge=0.;if(hz){vec4 w=clamp((vec4(u2,u,d,d2)-.3)/.62,0.,1.);edge=1.-smoothstep(.45,1.35,abs(w.x+w.y+w.z+w.w+clamp((c.a-.3)/.62,0.,1.)-2.5));i=0.;}
+ i*=1.-.45*thin;
+ if(hz)i=0.;
  vec3 col=mix(c.rgb,sea?uSD*.5:air?mix(uCs*.55,vec3(.10,.12,.18),.35):far?mix(c.rgb*.42,vec3(.07,.08,.10),.25):vec3(.07,.08,.10),i*(far&&!air?.85:1.));if(hz)col=mix(c.rgb,uSD*.5,.8*edge);
  if(rain>0.){for(int n=0;n<2;n++){float f=float(n),s=26.+f*22.;vec2 p=vec2(q.x*asp+q.y*slant,q.y);float id=floor(p.x*s);float y=fract(p.y*(.9+f*.5)+uT*(2.3+h(id+f*9.)*1.2)+h(id*1.7+f));
    float x=abs(fract(p.x*s)-.5)/s;float w=px.x*asp*.55;col=mix(col,vec3(.06,.09,.09),(1.-smoothstep(w*.45,w,x))*step(.86,y)*step(h(id*3.1+f),rain*.8)*.72);}}

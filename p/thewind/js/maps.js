@@ -10,7 +10,7 @@ function mapSVG(r){const m=r.map,C=COAST[m.key],Y=l=>(C.y0-Math.log(Math.tan(Mat
   const[sx,sy]=pt(m.storm),[bx,by]=pt(m.ship);
   const storm=`<g transform="translate(${F(sx)} ${F(sy)})"><path d="M-22 2c-6-1-7-10 1-11c1-9 14-11 17-4c6-6 17-1 15 6c8 0 8 9 1 10z" fill="#5d6d78"/><path d="M-22 2c-6-1-7-10 1-11c4-1 5 6 12 5c8-1 9 5 21 4l0 2z" fill="#43505b" stroke="none"/><path d="M-15 6l-3 8M-7 6l-3 8M9 6l-3 8M16 6l-3 8" /><path d="M3 2l-6 9h5l-4 9 11-12h-5l5-6z" fill="#ffd23f"/></g>`;
   const ship=`<g transform="translate(${F(bx)} ${F(by)})"><path d="M-13 5h27l-4 7h-19z" fill="#a5602f"/><path d="M-1 5v-23M8 5v-16" fill="none"/><path d="M0-15v17h7c1-6-1-12-7-17zM9-9v11h5c0-5-1-8-5-11zM-2-16v18h-11z" fill="#fff8e2"/><path d="M-18 14q4-4 8 0t8 0 8 0 8 0" fill="none" stroke="#fff" stroke-width="2"/></g>`;
-  const cls={p:'font:400 13px Lilita One,sans-serif',h:'font:400 13px Lilita One,sans-serif;fill:#c22f1f',l:'font:italic 13px Georgia,serif;letter-spacing:2.5px;fill:#6b4a2b',w:'font:italic 14px Georgia,serif;letter-spacing:3px;fill:#1c5660',s:'font:italic 11.5px Georgia,serif'};
+  const cls={p:'font:500 13px Jost,sans-serif',h:'font:500 13px Jost,sans-serif;fill:#c22f1f',l:'font:italic 13px Georgia,serif;letter-spacing:2.5px;fill:#6b4a2b',w:'font:italic 14px Georgia,serif;letter-spacing:3px;fill:#1c5660',s:'font:italic 11.5px Georgia,serif'};
   const text=m.text.map(([t,a,b,k])=>`<text x="${F(X(a))}" y="${F(Y(b))}" style="${cls[k]}" ${k=='w'?'':'stroke="#fff3d6" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round"'}>${t}</text>`).join('');
   const dot=([x,y])=>`<circle cx="${F(x)}" cy="${F(y)}" r="5.5" fill="#d8412f"/><circle cx="${F(x)}" cy="${F(y)}" r="1.8" fill="#fff" stroke="none"/>`;
   return `<svg viewBox="0 0 420 340" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of the route from ${r.from} to ${r.to}"><defs><path id="c-${id}" d="${C.d}"/><clipPath id="k-${id}"><use href="#c-${id}"/></clipPath></defs>
@@ -20,4 +20,4 @@ function mapSVG(r){const m=r.map,C=COAST[m.key],Y=l=>(C.y0-Math.log(Math.tan(Mat
   <g stroke="#1b1d24" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" fill="none">${pk}<g transform="translate(${F(rx)} ${F(ry)})">${rose}</g>
   <path d="${d}" stroke="#fff8e2" stroke-width="6"/><path d="${d}" stroke="#d8412f" stroke-width="2.8" stroke-dasharray="8 6"/>${dot(p[0])}${dot(p[p.length-1])}${ship}${storm}</g>
   <g text-anchor="middle" fill="#1b1d24">${text}</g>
-  <g fill="none"><rect x="4" y="4" width="412" height="332" stroke="#1b1d24" stroke-width="8"/><rect x="4" y="4" width="412" height="332" stroke="#fff8e2" stroke-width="5.4"/><rect x="4" y="4" width="412" height="332" stroke="#1b1d24" stroke-width="5.4" stroke-dasharray="20.6 20.6"/><rect x="8.6" y="8.6" width="402.8" height="322.8" stroke="#1b1d24" stroke-width="1.2"/></g></svg>`}
+  <g fill="none"></g></svg>`}

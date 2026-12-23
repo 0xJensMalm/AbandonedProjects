@@ -1,116 +1,115 @@
-:root{color-scheme:light;--ink:#16181d;--cap:#fff3b8;--paper:#fffdf4;--red:#d8412f;--sea:#1d6590}
+:root{color-scheme:dark;--ui:"Jost","Avenir Next","Century Gothic",system-ui,sans-serif;--ink:#101724;--glass:#0c1422a8;--line:#ffffff59;--red:#ff7a5c;--good:#8fe6a4}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;overflow:hidden;background:#8ec9dc;color:var(--ink);font:18px/1.3 "Patrick Hand","Comic Neue",cursive;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+body{margin:0;overflow:hidden;background:#8ec9dc;color:#fff;font:400 16px/1.35 var(--ui);user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;container-type:size;transform-origin:0 0}
 canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 [hidden]{display:none!important}
-.box{background:var(--cap);border:2.5px solid var(--ink)}
-h1,h2,.big{font-family:"Lilita One","Arial Black",sans-serif;font-weight:400;line-height:1;margin:0}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,[role=slider]:focus-visible{outline:3px solid var(--red);outline-offset:3px}
-/* heads-up display */
-#hud{position:absolute;inset:0;pointer-events:none}
-#track{position:absolute;top:14px;left:96px;right:176px;max-width:520px;margin:auto;height:44px}
-#track i{position:absolute;left:0;right:0;top:12px;height:0;border-top:3px dashed var(--ink)}
-#track span{position:absolute;top:20px;font-size:16px;transform:translateX(-50%);text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 4px #fff}
+.box{background:var(--glass);border-radius:4px}
+h1,h2{font-weight:400;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border-radius:3px}
+b{font-weight:500}
+button:focus-visible,input:focus-visible,[role=slider]:focus-visible{outline:1.5px solid #fff;outline-offset:3px}
+/* heads-up display: thin white lines straight on the picture, over a faint shade at the top and bottom */
+#hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 0 5px #0c142299,0 0 1px #0c1422;background:linear-gradient(#0c142270,#0c142200 110px),linear-gradient(#0c142200 calc(100% - 190px),#0c14228c)}
+#track{position:absolute;top:22px;left:96px;right:190px;max-width:460px;margin:auto;height:34px;font-size:13px}
+#track i{position:absolute;left:0;right:0;top:0;border-top:1px solid #ffffffa6}
+#track span{position:absolute;top:9px;transform:translateX(-50%);white-space:nowrap}
 #track span:first-of-type{transform:none}#track span.end{transform:translateX(-100%)}
-#track b{position:absolute;top:5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;border:2.5px solid var(--ink);background:#fff}
-#track b.me{background:var(--red);width:22px;height:22px;margin-left:-11px;top:2px}
-#cap{position:absolute;top:72px;left:16px;max-width:min(360px,calc(100% - 180px));padding:7px 12px 8px;font-size:19px;opacity:0;transition:opacity .35s}
+#track b.me{position:absolute;top:-4px;width:9px;height:9px;margin-left:-4px;border-radius:50%;background:#fff}
+#cap{position:absolute;top:70px;left:16px;max-width:min(360px,calc(100% - 180px));padding:8px 13px 9px;font-size:16px;opacity:0;transition:opacity .35s}
 #cap.on{opacity:1}
-#stat{position:absolute;right:16px;top:66px;width:138px;font-size:16px;line-height:1.1;background:var(--paper);border:2.5px solid var(--ink);padding:5px 9px 8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline}
-#stat b{font:400 19px/1 "Lilita One",sans-serif}#stat i{flex:0 0 100%;height:8px;margin-top:5px;border:2px solid var(--ink);background:#fff}#stat u{display:block;height:100%;background:#6cc070}
-/* the instrument: speed on a plate on top, below it the boat seen from above with everything that matters around her */
-#dial{position:absolute;left:50%;bottom:8px;width:184px;margin-left:-92px;display:block}
-#dial text{font:400 17px/1 "Lilita One",sans-serif;fill:#fff}
-#log{position:absolute;left:50%;bottom:201px;transform:translateX(-50%);display:flex;align-items:baseline;gap:6px;padding:4px 14px 5px;background:var(--paper);border:2.5px solid var(--ink);border-radius:9px;white-space:nowrap;font-size:18px;line-height:1}
-#log b{font:400 32px/1 "Lilita One",sans-serif;min-width:1.15em;text-align:right}#log.surf{background:#ffd84d}
-/* a ship's wheel and a brass sail lever */
-.ctl{position:absolute;bottom:12px;width:164px;height:164px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab}.ctl:active{cursor:grabbing}
-.ctl svg,.joy svg{display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
-.ctl em{position:absolute;font-style:normal;font-size:17px;left:0;right:0;text-align:center;top:-29px;white-space:nowrap;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 4px #fff;pointer-events:none}
-.tele text{font:400 17px/1 "Lilita One",sans-serif;text-anchor:middle;fill:var(--ink)}
-#helm{left:18px}#brace{right:18px}
-#choice{z-index:4;position:absolute;left:50%;bottom:256px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));pointer-events:auto;padding:12px}
-#choice p{margin:0 0 9px;font-size:19px}
+#stat{position:absolute;right:18px;top:62px;width:116px;font-size:13px;line-height:1.2;display:flex;flex-wrap:wrap;justify-content:space-between}
+#stat i{flex:0 0 100%;height:2px;margin-top:5px;background:#ffffff4d}#stat u{display:block;height:100%;background:#fff}
+/* the instrument: speed on top, below it the boat seen from above with everything that matters around her */
+#dial{position:absolute;left:50%;bottom:4px;width:176px;margin-left:-88px;display:block}
+#dial text{font:500 16px/1 var(--ui);fill:#cdebff;stroke:none}
+#log{position:absolute;left:50%;bottom:172px;transform:translateX(-50%);display:flex;align-items:baseline;gap:6px;white-space:nowrap;font-size:14px;line-height:1;padding:3px 12px 6px;background:#0c142275;border-radius:4px}
+#log b{font-weight:400;font-size:30px}#log.surf{color:#ffe3a0}
+/* steering and sail: a thin line with a small knob */
+.ctl{position:absolute;bottom:26px;width:210px;height:64px;pointer-events:auto;touch-action:none;cursor:pointer}
+.ctl i{position:absolute;left:30px;right:30px;top:20px;border-top:2px solid #ffffffd9}#helm i::after{content:"";position:absolute;left:50%;top:-6px;height:10px;border-left:1.5px solid #ffffffb3}
+.ctl s{position:absolute;left:50%;top:12px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;box-shadow:0 0 6px #0c142280}
+.ctl u{position:absolute;top:19px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--good)}
+.ctl em{position:absolute;left:0;right:0;bottom:0;text-align:center;font-style:normal;font-size:14px;pointer-events:none}
+.ctl em b{font-weight:400;opacity:.75;margin:0 9px}
+#helm{left:8px}#brace{right:8px}
+#choice{z-index:4;position:absolute;left:50%;bottom:236px;transform:translateX(-50%);width:min(520px,calc(100% - 32px));pointer-events:auto;padding:14px;text-shadow:none}
+#choice p{margin:0 0 10px;font-size:17px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.card{background:var(--paper);border:2.5px solid var(--ink);padding:9px 11px;text-align:left;font-size:17px;line-height:1.2}
-.card b{display:block;font:400 19px/1.1 "Lilita One",sans-serif;margin-bottom:4px}
-.card[aria-pressed=true],.card:active{background:#ffd84d}
-#timer{height:6px;background:var(--red);margin-top:9px;transform-origin:left}
+.card{background:none;border:1px solid var(--line);padding:9px 12px 10px;text-align:left;font-size:14px;line-height:1.3}
+.card b{display:block;font-size:16px;margin-bottom:2px}
+.card:hover,.card[aria-pressed=true],.card:active{background:#fff;color:var(--ink)}
+#timer{height:2px;background:#fff;margin-top:12px;transform-origin:left}
 /* dev panel */
-#devb{position:absolute;left:16px;top:12px;height:36px;padding:0 12px;background:var(--paper);border:2.5px solid var(--ink);font-size:17px;z-index:5}
-#dev{position:absolute;left:16px;top:54px;width:300px;max-height:calc(100% - 66px);overflow:auto;z-index:5;background:var(--paper);border:2.5px solid var(--ink);padding:10px 12px;font-size:16px;line-height:1.2}
+#devb{position:absolute;left:10px;top:10px;height:36px;padding:0 10px;background:none;border:0;font-size:14px;opacity:.8;z-index:5;text-shadow:0 0 5px #0c142299}
+#dev{position:absolute;left:16px;top:54px;width:290px;max-height:calc(100% - 66px);overflow:auto;z-index:5;background:#0c1422d9;border-radius:4px;padding:10px 14px 14px;font-size:14px;line-height:1.25}
 #dev label{display:grid;grid-template-columns:1fr auto auto;gap:0 8px;align-items:center;padding:4px 0}
-#dev output{min-width:58px;text-align:right}#dev input[type=range]{grid-column:1/-1;width:100%;height:26px;margin:0;accent-color:var(--red)}
-#dev button{background:#fff;border:2px solid var(--ink);min-height:36px;padding:2px 9px;font-size:16px}#dev label button{min-height:26px;padding:0 7px;font-size:14px}
-#dev button[aria-pressed=true]{background:#ffd84d}#dev .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#dev small{display:block;margin-top:8px;font-size:14px}
-/* pause and sound */
-#tools{position:absolute;right:16px;top:10px;display:flex;gap:6px;z-index:7}
-#tools button{width:42px;height:42px;padding:0;background:var(--paper);border:2.5px solid var(--ink);position:relative}#tools button::after{content:"";position:absolute;inset:-4px -3px}
-#tools svg{display:block;width:26px;height:26px;margin:auto}#tools [aria-pressed=true] .off,#tools [aria-pressed=false] .on{display:none}
-#paused{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:#16181d73}#paused .box{padding:16px 18px;width:min(330px,calc(100% - 32px));text-align:center}#paused h2{font-size:32px}#paused .alt{width:100%;min-height:46px;margin-top:9px;background:var(--paper);border:2.5px solid var(--ink);font-size:18px}
+#dev output{min-width:58px;text-align:right}#dev input[type=range]{grid-column:1/-1;width:100%;height:24px;margin:0;accent-color:#fff}
+#dev button{background:none;border:1px solid var(--line);min-height:34px;padding:2px 10px;font-size:14px}#dev label button{min-height:24px;padding:0 7px;font-size:13px}
+#dev button[aria-pressed=true]{background:#fff;color:var(--ink)}#dev .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#dev small{display:block;margin-top:8px;font-size:13px;opacity:.8}
+/* film camera, pause, sound and zoom: bare icons */
+#tools{position:absolute;right:10px;top:8px;display:flex;gap:2px;z-index:7}
+#tools button,#zoom button{width:42px;height:42px;padding:0;background:none;border:0;position:relative;opacity:.92;filter:drop-shadow(0 0 3px #0c1422a6)}
+#tools button:hover,#zoom button:hover{opacity:1;background:#0c142240}
+#tools svg,#zoom svg{display:block;width:25px;height:25px;margin:auto}#tools [aria-pressed=true] .off,#tools [aria-pressed=false] .on{display:none}
+#film[aria-pressed=true]{color:#ffe3a0}
+#zoom{position:absolute;right:10px;top:106px;display:grid;gap:0;z-index:3}
+#zoom svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#paused{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:#0c14224d}#paused .box{padding:20px;width:min(300px,calc(100% - 32px));text-align:center;background:#0c1422cc}#paused h2{font-size:26px;font-weight:300;margin-bottom:6px}
+#paused .alt{width:100%;min-height:44px;margin-top:8px;background:none;border:1px solid var(--line)}
 /* full screens */
 .scr{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:22px 18px;overflow:auto;pointer-events:none}
 .scr>*{pointer-events:auto;width:min(620px,100%);margin-inline:auto}
-.mark svg{display:block;height:clamp(52px,8.4cqw,104px);max-width:100%;overflow:visible;fill:#ffd21f;stroke:var(--ink);stroke-width:7;stroke-linejoin:round;paint-order:stroke}
+.mark svg{display:block;height:clamp(52px,8.4cqw,104px);max-width:100%;overflow:visible;fill:#ffd21f;stroke:#16181d;stroke-width:7;stroke-linejoin:round;paint-order:stroke}
 /* the menu: a row of closed cards along the bottom. One opens at a time. */
 #title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;padding-top:20px}
 #title h1{padding:0 max(18px,4cqw)}
 #menu{pointer-events:none;padding:0 max(16px,calc(50cqw - 640px)) 18px}
-#routes{display:flex;gap:12px;align-items:flex-end}
-.rc{pointer-events:auto;flex:1 1 0;background:var(--paper);border:3px solid var(--ink);transition:flex-grow .45s ease;overflow:hidden}
-.rc.open{flex-grow:6.4}
-.hd{position:relative;display:block;width:100%;min-height:78px;background:none;border:0;padding:9px 40px 9px 14px;text-align:left}
-.hd h2{font-size:21px;line-height:1.05}.hd .nm{display:block;font-size:15px;line-height:1.15;margin-top:3px}
-.hd i{position:absolute;right:14px;top:50%;width:13px;height:13px;margin-top:-4px;border:solid var(--ink);border-width:3.5px 0 0 3.5px;transform:rotate(45deg);transition:transform .3s}.open .hd i{transform:rotate(225deg);margin-top:-11px}
-.hd:hover{background:#ffd84d}.open .hd:hover{background:none}
-.any .rc:not(.open) .nm{display:none}.any .rc:not(.open) .hd{padding:9px 12px}.any .rc:not(.open) .hd i{display:none}.any .rc:not(.open) h2{font-size:18px}
+#routes{display:flex;gap:8px;align-items:flex-end}
+.rc{pointer-events:auto;flex:1 1 0;background:#0c1422b8;border-radius:4px;transition:flex-grow .45s ease;overflow:hidden}
+.rc.open{flex-grow:6.4;background:#0c1422d1}
+.hd{position:relative;display:block;width:100%;min-height:74px;background:none;border:0;padding:9px 38px 9px 15px;text-align:left}
+.hd h2{font-size:18px}.hd .nm{display:block;font-size:13.5px;line-height:1.25;margin-top:4px;opacity:.8}
+.hd i{position:absolute;right:16px;top:50%;width:9px;height:9px;margin-top:-3px;border:solid #fff;border-width:1.5px 0 0 1.5px;transform:rotate(45deg);transition:transform .3s}.open .hd i{transform:rotate(225deg);margin-top:-7px}
+.hd:hover{background:#ffffff1f}.open .hd:hover{background:none}
+.any .rc:not(.open) .nm{display:none}.any .rc:not(.open) .hd{padding:9px 13px}.any .rc:not(.open) .hd i{display:none}.any .rc:not(.open) h2{font-size:16px}
 .bd{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s ease}.open .bd{grid-template-rows:1fr}
 .in{min-height:0;overflow:hidden;display:grid;grid-template-columns:auto 1fr;visibility:hidden;transition:visibility .45s}.open .in{visibility:visible}
-.rc .map{border:solid var(--ink);border-width:3px 3px 0 0;background:#7fbfb6;overflow:hidden;height:min(300px,46cqh);aspect-ratio:420/340}.rc svg{display:block;width:100%;height:100%}
-.rc .info{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:10px 16px 14px;min-width:0;border-top:3px solid var(--ink)}
-.rc p{margin:0}.rc .ab{font-size:16px;line-height:1.2}
-.fc{display:grid;grid-template-columns:repeat(4,1fr);border-block:2px solid var(--ink);text-align:center;font-size:15px;line-height:1.1;padding:4px 0}
-.fc>div+div{border-left:1.5px dashed var(--ink)}.fc svg{width:34px;height:34px;margin:0 auto}.fc span{display:block}.fc b{font:400 16px/1.1 "Lilita One",sans-serif;display:flex;justify-content:center;align-items:center;gap:4px}.fc b svg{width:16px;height:16px;margin:0}
-.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cg button{background:#fff;border:2.5px solid var(--ink);padding:4px 8px 5px;text-align:left;font-size:15px;line-height:1.1;min-height:44px}.cg b{display:block;font:400 16px/1.1 "Lilita One",sans-serif}.cg span{display:block}.cg button[aria-pressed=true]{background:#ffd84d}
-.rc .go{margin:0;min-height:46px;font-size:22px;flex:none}
+.rc .map{overflow:hidden;height:min(300px,46cqh);aspect-ratio:420/340}.rc svg{display:block;width:100%;height:100%}
+.rc .info{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:2px 16px 14px;min-width:0}
+.rc p{margin:0}.rc .ab{font-size:15px;line-height:1.3}
+.fc{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid #ffffff33;text-align:center;font-size:13.5px;line-height:1.2;padding:5px 0}
+.fc svg{width:32px;height:32px;margin:0 auto}.fc span{display:block}.fc b{display:flex;justify-content:center;align-items:center;gap:4px}.fc b svg{width:15px;height:15px;margin:0}
+.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cg button{background:none;border:1px solid var(--line);padding:5px 10px 6px;text-align:left;font-size:13.5px;line-height:1.2;min-height:44px}.cg b,.cg span{display:block}.cg b{font-size:15px}.cg button[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--ink)}
+.go{display:block;width:100%;min-height:48px;margin-top:12px;background:var(--red);color:var(--ink);border:0;font-size:18px;font-weight:500}.go:hover{background:#ff9378}
+.rc .go{margin:0;min-height:44px;flex:none}
 @media (prefers-reduced-motion:reduce){.rc,.bd,.in,.hd i{transition:none}}
-@container (max-width:1320px) and (min-height:521px){.hd h2{font-size:19px}.hd .nm{font-size:14px}.any .rc:not(.open) h2{font-size:15px}.any .rc:not(.open) .hd{padding:9px 9px}.rc.open{flex-grow:5.6}}
+@container (max-width:1320px) and (min-height:521px){.hd h2{font-size:17px}.hd .nm{font-size:13px}.any .rc:not(.open) h2{font-size:14.5px}.any .rc:not(.open) .hd{padding:9px 10px}.rc.open{flex-grow:5.6}}
 /* narrow and upright screens: the cards lie on top of each other */
-@container (max-width:1020px) and (min-height:521px){#menu{padding-inline:max(16px,calc(50cqw - 340px))}#routes{flex-direction:column;align-items:stretch;gap:8px}.rc,.rc.open{flex:none}.hd{min-height:50px;padding-block:6px}.hd h2,.any .rc:not(.open) h2{font-size:20px}.hd .nm{margin-top:1px}.any .rc:not(.open) .hd{padding:6px 14px}.any .rc:not(.open) .hd i{display:block}}
+@container (max-width:1020px) and (min-height:521px){#menu{padding-inline:max(16px,calc(50cqw - 340px))}#routes{flex-direction:column;align-items:stretch;gap:6px}.rc,.rc.open{flex:none}.hd{min-height:50px;padding-block:6px}.hd h2,.any .rc:not(.open) h2{font-size:17px}.hd .nm{margin-top:1px}.any .rc:not(.open) .hd{padding:6px 15px}.any .rc:not(.open) .hd i{display:block}}
 @container (max-aspect-ratio:1/1){#title{padding-top:62px}.mark svg{margin:0 auto;height:clamp(46px,12cqw,90px)}}
-@container (max-width:620px) and (min-height:521px){.in{grid-template-columns:none}.rc .map{width:100%;height:min(210px,24cqh);aspect-ratio:auto;border-right:0}.rc .info{gap:8px;padding:9px 12px 12px}}
-.panel{padding:14px;margin-top:16px}
-.panel h2{font-size:21px;margin-bottom:9px}
-#cargo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.go{display:block;width:100%;min-height:56px;margin-top:11px;background:var(--red);color:#fff;border:2.5px solid var(--ink);font:400 25px/1 "Lilita One",sans-serif}
-#ledger{width:100%;border-collapse:collapse;font-size:20px}
-#ledger td{padding:5px 0;border-bottom:1.5px solid var(--ink)}#ledger td+td{text-align:right}
-#ledger tr:last-child td{border:0;font:400 27px/1.2 "Lilita One",sans-serif;padding-top:9px}
-.note{font-size:16px;margin:8px 0 0}
-@container (min-aspect-ratio:1/1){.scr>*{margin-inline:0 auto;width:min(480px,48cqw)}.scr{padding-inline:max(18px,4cqw)}}
-@container (max-width:430px){.card{font-size:16px;padding:8px}.card b{font-size:17px}#cap{font-size:18px}}
-@container (max-height:520px){.panel{margin-top:8px;padding:9px}#choice{bottom:104px}#stat{top:58px}#cap{top:60px}.scr{padding-block:10px}}
+@container (max-width:620px) and (min-height:521px){.in{grid-template-columns:none}.rc .map{width:100%;height:min(210px,24cqh);aspect-ratio:auto}.rc .info{gap:8px;padding:9px 12px 12px}}
+.panel{padding:18px;margin-top:16px;background:#0c1422c7}
+.panel h2{font-size:22px;margin-bottom:9px}
+#ledger{width:100%;border-collapse:collapse;font-size:17px}
+#ledger td{padding:6px 0;border-bottom:1px solid #ffffff33}#ledger td+td{text-align:right}
+#ledger tr:last-child td{border:0;font-size:24px;padding-top:10px}
+.note{font-size:14px;margin:6px 0 0;opacity:.85}
+@container (min-aspect-ratio:1/1){.scr>*{margin-inline:0 auto;width:min(440px,48cqw)}.scr{padding-inline:max(18px,4cqw)}}
+/* two joysticks on a phone. The right one shows the sail on its rim */
 .joy,.zone{display:none}
 .touch .zone{display:block;position:absolute;bottom:0;width:36cqw;height:66cqh;pointer-events:auto;touch-action:none}
-.touch .joy{display:block;position:absolute;width:132px;height:132px;margin:-66px;pointer-events:none}
-.joy s{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:#fffdf4a6;border:2.5px solid var(--ink);opacity:0;transition:opacity .15s}.joy.held s{opacity:1}
-.joy em{position:absolute;left:-30px;right:-30px;bottom:100%;text-align:center;font-style:normal;font-size:16px;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 4px #fff}
+.touch .joy{display:block;position:absolute;width:124px;height:124px;margin:-62px;pointer-events:none}.joy svg{display:block;width:100%;height:100%}
+.joy s{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px;border-radius:50%;background:#ffffffb3}.joy.held s{background:#fff}
+.joy em{position:absolute;left:0;right:0;bottom:100%;text-align:center;font-style:normal;font-size:14px}
 .touch .ctl{display:none}
-.ctl em b{display:inline-block;font:inherit;background:var(--paper);border:2px solid var(--ink);padding:0 6px;margin:0 1px;line-height:1.15;text-shadow:none}
-@container (max-height:520px){#choice{bottom:auto;top:62px;width:min(520px,60cqw);padding:9px}#choice .card{font-size:15px}#end{justify-content:center;gap:4px}#end .panel{margin-top:6px}.go{min-height:46px;margin-top:8px}.panel h2{font-size:18px;margin-bottom:6px}.mark svg{height:clamp(30px,6cqw,52px)}#ledger{font-size:17px}#ledger td{padding:2px 0}.note{margin-top:4px}}
-/* a phone on its side: the open card takes the whole row */
-@container (max-height:520px) and (min-aspect-ratio:1/1){#title{padding-top:7px}#title .mark svg{height:36px}#menu{padding:0 12px 8px}#routes{gap:8px}.hd{min-height:56px;padding:6px 26px 6px 10px}.hd h2{font-size:16px}.hd .nm{font-size:13px}.hd i{right:10px;width:10px;height:10px}.any .rc:not(.open){display:none}.open .hd{min-height:40px;padding-block:3px}.open .hd h2{font-size:18px}.open .hd .nm{margin-top:0}.rc .map{height:min(calc(100cqh - 112px),36cqw)}.rc .info{padding:6px 10px 8px;gap:3px}.rc .ab{font-size:14px;line-height:1.1}.fc{font-size:13px;padding:2px 0;line-height:1.05}.fc svg{width:24px;height:24px}.fc b{font-size:14px}.fc b svg{width:13px;height:13px}.cg{gap:5px}.cg button{font-size:13px;padding:3px 6px;line-height:1.05}.cg b{font-size:14px}.rc .go{min-height:40px;font-size:19px}}
-/* the film camera */
 #dip{position:absolute;inset:0;background:#0a0e1c;opacity:0;pointer-events:none}
-#film[aria-pressed=true]{background:#ffd84d}
-/* zoom buttons; a phone zooms with a pinch */
-#zoom{position:absolute;right:16px;top:142px;display:grid;gap:6px;z-index:3}
-#zoom button{width:42px;height:42px;padding:0;background:var(--paper);border:2.5px solid var(--ink)}#zoom svg{display:block;width:26px;height:26px;margin:auto;fill:none;stroke:#16181d;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-@container (max-height:520px){#zoom{display:none}}
 /* small windows and phones on their side */
-@container (max-height:640px){.ctl{width:132px;height:132px}#dial{width:148px;margin-left:-74px}#log{bottom:163px}#choice{bottom:212px}}
-@container (max-height:520px){.ctl{width:112px;height:112px}#dial{width:122px;margin-left:-61px;bottom:4px}#log{bottom:132px;padding:2px 10px 3px;font-size:15px}#log b{font-size:23px}#choice{bottom:auto}#stat{width:118px;font-size:14px;padding:4px 7px 6px}#stat b{font-size:16px}}
-@container (max-width:560px){.ctl{width:27cqw;height:27cqw}#helm{left:10px}#brace{right:10px}#dial{width:36cqw;margin-left:-18cqw}#log{bottom:calc(39cqw + 2px)}}
+@container (max-height:640px){#dial{width:148px;margin-left:-74px}#log{bottom:145px}#log b{font-size:27px}#choice{bottom:200px}.ctl{bottom:18px}}
+@container (max-width:620px){.ctl{width:33cqw;bottom:16px}.ctl em b{margin:0 3px}#helm{left:0}#brace{right:0}#dial{width:34cqw;margin-left:-17cqw}#log{bottom:calc(34cqw + 2px)}}
+@container (max-height:520px){#dial{width:124px;margin-left:-62px;bottom:0}#log{bottom:121px;font-size:12px;padding:2px 9px 4px}#log b{font-size:22px}#stat{top:54px;width:104px;font-size:12px}#cap{top:56px;font-size:15px}#zoom{display:none}
+ #choice{bottom:auto;top:58px;width:min(500px,60cqw);padding:10px}#choice .card{font-size:13px;padding:6px 10px}#choice p{font-size:15px;margin-bottom:7px}
+ .scr{padding-block:10px}#end{justify-content:center;gap:4px}#end .panel{margin-top:6px;padding:10px 14px}.go{min-height:42px;margin-top:8px}.panel h2{font-size:18px;margin-bottom:4px}.mark svg{height:clamp(30px,6cqw,52px)}#ledger{font-size:15px}#ledger td{padding:2px 0}#ledger tr:last-child td{font-size:19px;padding-top:4px}.note{margin-top:4px}}
+/* a phone on its side: the open card takes the whole row */
+@container (max-height:520px) and (min-aspect-ratio:1/1){#title{padding-top:7px}#title .mark svg{height:36px}#menu{padding:0 12px 8px}#routes{gap:6px}.hd{min-height:56px;padding:6px 24px 6px 10px}.hd h2{font-size:15px}.hd .nm{font-size:12px}.hd i{right:10px;width:8px;height:8px}.any .rc:not(.open){display:none}.open .hd{min-height:40px;padding-block:3px}.open .hd h2{font-size:16px}.open .hd .nm{margin-top:0}.rc .map{height:min(calc(100cqh - 112px),36cqw)}.rc .info{padding:2px 12px 8px;gap:3px}.rc .ab{font-size:13px;line-height:1.2}.fc{font-size:12px;padding:2px 0;line-height:1.1}.fc svg{width:22px;height:22px}.fc b svg{width:12px;height:12px}.cg{gap:5px}.cg button{font-size:12px;padding:3px 7px;line-height:1.1}.cg b{font-size:13px}.rc .go{min-height:38px;font-size:16px}}

@@ -7,7 +7,7 @@ const ROUTES=[
   about:'Down the Helgeland coast with fish dried on the winter racks. Then comes Stad, where boats were once hauled overland to avoid the sea.',
   wind:[[0,150,6],[.2,140,8],[.34,125,11],[.48,122,13],[.56,134,18],[.72,138,19],[.78,130,13],[.88,140,9],[1,155,7]],
   sea:[[0,.06],[.2,.2],[.36,.42],[.5,.62],[.58,1],[.72,1],[.8,.55],[.9,.2],[1,.1]],weather:[[0,0],[.22,0],[.42,.35],[.56,1],[.72,1],[.79,0],[1,0]],
-  hour:[[0,6.5],[.2,10.5],[.45,14.5],[.72,18.2],[.79,19.2],[.9,20.4],[1,21.8]],swell:1,
+  dusk:'violet',dawn:'rose',hour:[[0,6.5],[.2,10.5],[.45,14.5],[.72,18.2],[.79,19.2],[.9,20.4],[1,21.8]],swell:1,
   land:{start:NORDIC,coast:NORDIC,end:{...NORDIC,sn:0},h:[1,1],head:true},town:'bergen',
   cargo:[{name:'Stockfish',price:240,wet:.55,drag:1,look:'bale'},{name:'Cod liver oil',price:200,wet:.2,drag:.96,look:'barrel'},{name:'Eiderdown',price:380,wet:1,drag:1.02,look:'sack'}],
   ask:'Stad lies ahead. How will you round it?',near:['Hug the land','Less wind and smaller seas. A longer passage.'],far:['Stand out to sea','Full wind and big waves to ride. Faster, if you dare.'],
@@ -19,7 +19,7 @@ const ROUTES=[
   about:'Dutch shipyards want Norwegian oak. Cross the North Sea by night in autumn, with the wind pushing you toward the sands of Jutland.',
   wind:[[0,140,9],[.2,130,10],[.36,120,13],[.5,128,16],[.6,142,20],[.72,140,19],[.8,132,12],[1,150,8]],
   sea:[[0,.15],[.2,.32],[.36,.5],[.5,.75],[.6,1],[.72,.95],[.8,.5],[.9,.2],[1,.08]],weather:[[0,.1],[.2,.2],[.4,.5],[.55,1],[.7,1],[.79,.12],[1,0]],
-  hour:[[0,14],[.25,18.6],[.42,20.8],[.58,22.4],[.72,27.5],[.80,29.6],[.9,30.6],[1,32]],swell:.9,
+  dusk:'fire',dawn:'rose',hour:[[0,14],[.25,18.6],[.42,20.8],[.58,22.4],[.72,27.5],[.80,29.6],[.9,30.6],[1,32]],swell:.9,
   land:{start:{...NORDIC,sn:0},coast:{lo:[.84,.76,.52],hi:[.74,.66,.45],sn:0},end:{lo:[.55,.62,.34],hi:[.58,.58,.38],sn:0},h:[.45,.14],open:true},town:'amsterdam',
   cargo:[{name:'Oak timber',price:230,wet:.1,drag:.94,look:'plank'},{name:'Røros copper',price:310,wet:.15,drag:.90,look:'crate'},{name:'Dried fish',price:270,wet:.65,drag:1,look:'bale'}],
   ask:'Night is falling and Jutland is under your lee.',near:['Creep along the coast','Smaller seas in the shallows. A slower passage.'],far:['Hold the open sea','The full gale, but long waves to run with.'],
@@ -31,7 +31,7 @@ const ROUTES=[
   about:'Salted cod, dried on the rocks of Nordmøre, for Basque kitchens. The last leg crosses Biscay, where Atlantic swells pile up on the shelf.',
   wind:[[0,150,8],[.2,135,11],[.38,125,14],[.5,130,17],[.58,140,21],[.72,142,21],[.79,132,13],[1,152,8]],
   sea:[[0,.12],[.2,.35],[.38,.6],[.5,.8],[.58,1],[.73,1],[.8,.6],[.9,.25],[1,.1]],weather:[[0,.15],[.12,0],[.36,.25],[.53,1],[.73,1],[.79,0],[1,0]],
-  hour:[[0,8],[.2,11],[.5,14],[.73,17.5],[.79,18.9],[.9,20],[1,21.3]],swell:1.25,
+  dusk:'fire',dawn:'violet',hour:[[0,8],[.2,11],[.5,14],[.73,17.5],[.79,18.9],[.9,20],[1,21.3]],swell:1.25,
   land:{start:{...NORDIC,sn:0},coast:{lo:[.45,.55,.29],hi:[.56,.53,.42],sn:0},end:{lo:[.45,.56,.29],hi:[.56,.53,.42],sn:0},h:[.75,.5],open:true},town:'bilbao',
   cargo:[{name:'Klippfisk',price:320,wet:.8,drag:1,look:'bale'},{name:'Cod roe',price:240,wet:.3,drag:.97,look:'barrel'},{name:'Pine planks',price:200,wet:.1,drag:.95,look:'plank'}],
   ask:'The glass is falling at the mouth of Biscay.',near:['Shelter by the French coast','Smaller seas, less wind, a longer way round.'],far:['Straight across','The biggest waves of any route, and the fastest ride.'],
@@ -43,7 +43,7 @@ const ROUTES=[
   about:'Dates and incense for the pepper coast. Leave as the south-west monsoon dies down. Too early and it breaks you, too late and it is gone.',
   wind:[[0,150,8],[.2,140,10],[.4,132,12],[.5,128,15],[.58,136,19],[.7,138,18],[.78,130,13],[1,145,9]],
   sea:[[0,.08],[.2,.22],[.4,.4],[.52,.7],[.6,.95],[.72,.9],[.8,.45],[.9,.2],[1,.08]],weather:[[0,0],[.40,.05],[.55,.95],[.7,.95],[.78,.05],[1,0]],
-  hour:[[0,18.8],[.12,20.8],[.24,23.6],[.38,27.5],[.46,30.2],[.72,34],[.80,38],[1,42.6]],swell:.85,tint:'#1fb9ae',
+  dusk:'ember',dawn:'violet',hour:[[0,18.8],[.12,20.8],[.24,23.6],[.38,27.5],[.46,30.2],[.72,34],[.80,38],[1,42.6]],swell:.85,tint:'#1fb9ae',
   land:{start:{lo:[.80,.62,.42],hi:[.70,.50,.36],sn:0},coast:{lo:[.42,.56,.29],hi:[.50,.50,.36],sn:0},end:{lo:[.38,.55,.27],hi:[.50,.49,.36],sn:0},h:[.62,.3],open:true},town:'calicut',
   cargo:[{name:'Dates',price:220,wet:.4,drag:1,look:'sack'},{name:'Frankincense',price:380,wet:.9,drag:1.02,look:'crate'},{name:'Dried fish',price:200,wet:.6,drag:1,look:'bale'}],
   ask:'A wall of cloud to windward. The monsoon is not done yet.',near:['Bear away early','Skirt the squalls. Less wind, smaller seas.'],far:['Run through it','Warm rain, strong wind and long waves astern.'],
@@ -52,7 +52,7 @@ const ROUTES=[
    peaks:[[56.6,23.3],[57.5,22.6],[55.4,25.0],[74.2,16.2],[73.9,18.4],[76.4,12.2],[66.5,27.0],[63,27.4]],
    text:[['MUSCAT',61.6,24.3,'p'],['ARABIA',55.0,19.8,'l'],['ARABIAN SEA',63.4,14.6,'w'],['CALICUT',78.2,11.0,'p'],['INDIA',77.4,18.5,'l'],['Ras al Hadd',62.8,22.3,'s'],['Laccadives',70.7,10.3,'s']]}}
 ];
-let ROUTE=ROUTES[0];ROUTES.forEach(r=>{r.minutes=3;r.decide=[.37,.46];r.captions=[[.012,r.say[0]],[.07,'Set the sail lever in the green. The red flag on the dial is the way to '+r.to+', the blue pin is the wind.'],[.16,'Buyers in '+r.to+' pay best for fresh cargo. A swift passage and a dry hold make the price.'],[.27,'The wind is getting up. Keep the sail in the green and The Wind will fly.'],[.505,r.say[1]],[.775,r.say[2]],[.86,r.say[3]]]});
+let ROUTE=ROUTES[0];ROUTES.forEach(r=>{r.minutes=3;r.decide=[.37,.46];r.captions=[[.012,r.say[0]],[.07,'Keep the sail in the green. The red dot on the dial is the way to '+r.to+', the blue arrow is the wind.'],[.16,'Buyers in '+r.to+' pay best for fresh cargo. A swift passage and a dry hold make the price.'],[.27,'The wind is getting up. Keep the sail in the green and The Wind will fly.'],[.505,r.say[1]],[.775,r.say[2]],[.86,r.say[3]]]});
 /* Colours by hour of the day, clear and stormy: hour, top, horizon, sea light, sea mid, sea dark, cloud, cloud shade, sunlight, shadow light, haze distance */
 const CLEAR=[
     [0,'#1b2a63','#4a5c97','#5c8fb0','#24537a','#173a5c','#43548c','#2c3a72','#b4c8ee','#5a69a3',2400],
@@ -73,5 +73,20 @@ STORM=[
     [19.5,'#53696b','#d3c795','#55b096','#288a75','#165a4b','#b5b999','#7b8c84','#e0d9b8','#7a8c96',900],
     [22,'#16262a','#4f6355','#3c8877','#1b5a50','#0f3a36','#4c5f57','#2a3c3d','#9fb3a8','#4a5f66',800],
     [24,'#16262a','#4f6355','#3c8877','#1b5a50','#0f3a36','#4c5f57','#2a3c3d','#9fb3a8','#4a5f66',800]],
+/* The painted skies of dawn and dusk. Each has three rows: the golden hour, the sun at the horizon, the afterglow.
+   Colours in a row: sky overhead, high, middle, low, horizon; clouds lit, between, dark; sunlight; tint on the water. A route picks its own with dusk and dawn. */
+SKIES={
+  violet:[['#6f6fc4','#9a7ccf','#d58fc4','#ffae7c','#ffe08a','#ffd9a0','#f0909e','#8a66b8','#ffe0a0','#b58fc0'],
+    ['#554ba6','#8a5cc0','#d86cb0','#ff8858','#ffd062','#ffb878','#ea6a98','#6a45a0','#ffc478','#a877b5'],
+    ['#2a2c6e','#4a3a8c','#8c4a98','#d8607c','#f79a68','#e8847a','#a04c90','#3e2f74','#ff9f7c','#6c5a9c']],
+  fire:[['#3f7fc4','#6fa4d4','#c4bfc8','#ffc070','#ffe27a','#ffd48c','#f0905c','#7a6a92','#ffe6a0','#c99a80'],
+    ['#1f4f94','#4a78b0','#b98a94','#ff8a34','#ffb52e','#ffa040','#e0603a','#5a4668','#ffc04a','#c07a50'],
+    ['#16285c','#30497f','#7c5574','#d8503a','#ff8028','#e4603c','#94405a','#2e2c54','#ff8f4c','#7a5060']],
+  rose:[['#7fb0e0','#a9c0e6','#e6c2d8','#ffc9b0','#ffe9b8','#fff0dc','#f6b6b8','#a58fc4','#ffe2ac','#c8b0c8'],
+    ['#5a7cc4','#8a8fd0','#dc96c0','#ff9f90','#ffd69a','#ffc6aa','#ee88a4','#7a68b4','#ffd8a8','#b891b8'],
+    ['#26306e','#45498e','#82609f','#d0748c','#f5a880','#e89a90','#a86a9c','#443c7c','#ffb898','#7c6c9c']],
+  ember:[['#3f94b4','#7cb0b4','#e8c8a0','#ffb868','#ffe48c','#ffe0a8','#ff9f70','#9a6a8a','#ffe9a8','#d0a080'],
+    ['#1f5486','#5a6c9c','#cc6e8c','#ff6a4a','#ffc04a','#ff9460','#d84a62','#5c3568','#ffb65e','#b87068'],
+    ['#122a56','#2f3a74','#7c3a72','#c8405a','#ff7a4a','#e85c54','#8c3462','#2c2450','#ff8c5c','#704c70']]},
 SUN=[[4.8,.62,-.08,.55],[6.5,.62,.24,.50],[10.5,.66,.50,.10],[14.5,.60,.50,-.30],[18.2,.60,.30,-.70],[19.2,.62,.24,-.78],[21.8,.62,.115,-.78],[22.6,.62,-.06,-.78]];
 const key=(rows,s,i=1)=>{let k=1;while(k<rows.length-1&&rows[k][0]<s)k++;const a=rows[k-1],b=rows[k],t=clamp((s-a[0])/(b[0]-a[0]));return mix(a[i],b[i],t)};

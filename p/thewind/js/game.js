@@ -100,6 +100,10 @@ function step(dt){
   U.uCum.value=smooth(5.5,9,hour)*(1-smooth(18.6,20.6,hour))*(1-smooth(.1,.6,wx));
   {const C=['uTop','uHor','uSL','uSM','uSD','uCl','uCs','uSunC','uAmb'],pal=(K,h)=>{let k=1;while(k<K.length-1&&K[k][0]<h)k++;return[K[k-1],K[k],smooth(K[k-1][0],K[k][0],h)]},[A,Z,u]=pal(CLEAR,hour),[A2,Z2,u2]=pal(STORM,hour),wv=smooth(0,1,wx);
    C.forEach((n,i)=>U[n].value.set(A[i+1]).lerp(tmpC.set(Z[i+1]),u).lerp(tmpD.set(A2[i+1]).lerp(tmpC.set(Z2[i+1]),u2),wv));if(ROUTE.tint){const k=(1-wv)*(smooth(5,8,hour)-smooth(20,22,hour));U.uSL.value.lerp(tmpC.set('#7fe0c8'),.5*k);U.uSM.value.lerp(tmpC.set(ROUTE.tint),.6*k)}U.uHaze.value=mix(mix(A[10],Z[10],u),mix(A2[10],Z2[10],u2),wv);
+   // dawn and dusk lay their own colours over all this
+   {const dawn=hour<12,g=(dawn?smooth(4.5,5.3,hour)*(1-smooth(7.2,9.2,hour)):smooth(17.8,19.5,hour)*(1-smooth(22.6,23.4,hour)))*(1-wv),e=dawn?2-2*smooth(5,7.6,hour):2*smooth(19.2,22.5,hour),P=SKIES[DEV.sky||(dawn?ROUTE.dawn:ROUTE.dusk)],i=Math.min(1,Math.floor(e)),
+     C=(n,j,w)=>U[n].value.lerp(tmpC.set(P[i][j]).lerp(tmpD.set(P[i+1][j]),e-i),w);U.uGl.value=g;
+    C('uG1',1,1);C('uG2',2,1);C('uG3',3,1);C('uCm',6,1);if(g>0){C('uTop',0,g);C('uHor',4,g);C('uCl',5,g);C('uCs',7,g);C('uSunC',8,g);C('uAmb',7,g*.40);C('uSL',9,g*.42);C('uSM',9,g*.20);C('uSM',0,g*.16);C('uSD',7,g*.22)}}
    // sun by day, moon by night
    const S=U.uSunD.value,moon=hour>22.6||hour<4.8;if(moon)S.set(.55,.40,-.74);else S.set(key(SUN,hour,1),key(SUN,hour,2),key(SUN,hour,3));
    const vis=moon?.6*Math.max(smooth(22.8,23.6,hour),1-smooth(3.8,4.6,hour)):smooth(5,6,hour)*(1-smooth(21.9,22.4,hour));
@@ -132,19 +136,18 @@ function camera(dt,h,st){const tall=W<H,t=G.t;let yaw,dist,up,ty,lx=0;
   // on the title and in the finale, slide the picture up clear of the panel
   const sl=mode=='title'?(openCard<0?(tall?.16:.09):tall?.36:.28):mode=='end'?(tall?.2:0):tall?.03:H<520?.075:0;G.sl=(G.sl??sl);G.sl+=(sl-G.sl)*Math.min(1,dt*1.5);const sx=!tall&&mode=='title'?(openCard<0?-.06:-.17):mode!='play'?-.2:0;G.sx=(G.sx??sx);G.sx+=(sx-G.sx)*Math.min(1,dt*1.5);cam.setViewOffset(W,H,W*G.sx,H*G.sl,W,H);cam.updateMatrixWorld()}
 function hud(s,rel){const tr=$('track'),el=tr.querySelectorAll('b'),pos=clamp(s);el[el.length-1].style.left=pos*100+'%';
-  // the instrument: she points up. Around her the way to port (flag), the wind with its strength (blue pin) and the wave to ride
-  const rot=(id,a)=>$(id).setAttribute('transform',`rotate(${a.toFixed(1)})`),boom=v=>G.side*(80-v*1.03),good=G.eff>.8;
-  rot('dw',rel);rot('dy',boom(G.trim));rot('dm',-G.psi);$('dn').textContent=Math.round(G.w.w);$('dn').setAttribute('transform',`rotate(${(-rel).toFixed(1)} 0 -67)`);
+  // the instrument: she points up. On the rim the way to port (coral dot), the wind with its strength (blue) and the wave to ride
+  const rot=(id,a)=>$(id).setAttribute('transform',`rotate(${a.toFixed(1)})`),boom=v=>G.side*(80-v*1.03),good=G.eff>.8,green=good?'#8fe6a4':'#fff';
+  rot('dw',rel);rot('dy',boom(G.trim));rot('dm',-G.psi);$('dn').textContent=Math.round(G.w.w);$('dn').setAttribute('transform',`rotate(${(-rel).toFixed(1)} 0 -71)`);
   $('dv').style.display=G.lead?'':'none';if(G.lead)rot('dv',wrap(G.lead.d-G.psi));
-  // where the sail draws best is green, on the instrument and on the lever alike
-  {const m=boom(G.best),p=(r,a)=>{a*=D2R;return(-Math.sin(a)*r).toFixed(1)+' '+(Math.cos(a)*r-14).toFixed(1)};$('dg').setAttribute('d',`M0-14L${p(60,m-11)}A60 60 0 0 1 ${p(60,m+11)}z`)}
-  $('ds').setAttribute('stroke',good?'#6cc070':'#fff');const lev=v=>Math.asin((clamp(v)*2-1)*.87)/D2R;
-  for(const el of WHEELS)el.setAttribute('transform',`rotate(${inp.helm*100})`);
-  for(const[z,l,k]of LEVERS){z.setAttribute('transform',`rotate(${lev(G.best/65)})`);l.setAttribute('transform',`rotate(${lev(inp.brace)})`);k.setAttribute('fill',good?'#6cc070':'#d8412f')}
+  // where the sail draws best is green, on the instrument and on the control alike
+  {const m=boom(G.best),p=a=>{a*=D2R;return(-Math.sin(a)*41).toFixed(1)+' '+(Math.cos(a)*41).toFixed(1)};$('dg').setAttribute('d',`M${p(m-12)}A41 41 0 0 1 ${p(m+12)}`)}
+  $('ds').setAttribute('stroke',green);
+  const at=(el,v)=>el.style.left=`calc(30px + (100% - 60px)*${clamp(v).toFixed(3)})`,B=$('brace').children;at($('helm').children[1],inp.helm*.5+.5);at(B[1],G.best/65);at(B[2],inp.brace);B[2].style.background=green;
+  rot('jg',clamp(G.best/65)*120-60);rot('jk',inp.brace*120-60);
   $('helm').setAttribute('aria-valuenow',Math.round(inp.helm*100));$('brace').setAttribute('aria-valuenow',Math.round(inp.brace*100));
   if((G.hudT=(G.hudT||0)+1)%12==1){const L=$('log');L.children[0].textContent=G.v.toFixed(0);L.children[1].textContent=G.surf?'knots, surfing!':'knots';L.className=G.surf?'surf':'';
-    const C=$('stat'),d=Math.round(G.dry*100);C.children[1].textContent=d+'%';C.querySelector('u').style.cssText=`width:${d}%;background:${d>75?'#6cc070':d>50?'#f2c14e':'#d8412f'}`}}
-const WHEELS=document.querySelectorAll('.wheel>g'),LEVERS=[...document.querySelectorAll('.tele')].map(e=>[e.querySelector('.gz'),e.querySelector('.hd2'),e.querySelector('.grip')]);
+    const C=$('stat'),d=Math.round(G.dry*100);C.children[1].textContent=d+'%';C.querySelector('u').style.cssText=`width:${d}%;background:${d>75?'#fff':d>50?'#ffd98a':'#ff8a6c'}`}}
 function sendBig(){G.sendBig=true}
 function decide(o){if(G.out!==null)return;G.out=o;$('choice').hidden=true;say(o?'Open water, then. Hold on to your hat.':'The quieter way. Slower, but drier.',5)}
 $('inside').onclick=()=>decide(false);$('outside').onclick=()=>decide(true);
