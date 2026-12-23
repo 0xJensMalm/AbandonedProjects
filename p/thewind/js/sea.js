@@ -104,7 +104,7 @@ const sky=new THREE.Mesh(FULL,mat(`varying vec2 q;void main(){q=position.xy;gl_P
 // Fair-weather clouds, each one its own: a row of billows on a flat base, with smaller ones heaped on top. They drift, the billows swell and roll, and every cloud slowly gathers and thins.
 // a: bearing, already moved by the drift. n: places round the sky. size: how big. base: how high it floats. amt: how much cloud there is. sun: which side is lit.
 // returns x: inside, y: ink, z: the shaded side
-vec4 heap(float a,float y,float n,float size,float base,float sd,float amt,float sun){float s=6.2831853/n,u=a/s,w=max(fwidth(y),1e-5);vec4 o=vec4(0.);if(y<base*.8-w||y>base+size*1.35)return o;
+vec4 heap(float a,float y,float n,float size,float base,float sd,float amt,float sun,float w){float s=6.2831853/n,u=a/s;vec4 o=vec4(0.);if(y<base*.8-w||y>base+size*1.35)return o;
  for(int j=-1;j<=1;j++){float c=floor(u)+float(j),m=mod(c,n);vec3 h=vec3(h1(vec2(m+1.,sd)),h1(vec2(m+37.,sd+4.)),h1(vec2(m+71.,sd+9.)));
   float grow=smoothstep(.0,.30,amt*1.25-h.x*.95);if(grow<.2)continue;
   float S=size*mix(.55,1.,h.z)*sqrt(grow),X=(a-(c+.5+(h.y-.5)*.75)*s)/S,Y=(y-base*(.88+.24*h.y))/S,L=1.25+.75*h.y;if(abs(X)>L+.7||Y>1.35||Y<-.12)continue;
@@ -122,7 +122,8 @@ vec4 heap(float a,float y,float n,float size,float base,float sd,float amt,float
   o=mix(o,vec4(1.,ink,sh,clamp(Y+.06*sin(X*2.3+h.y*9.),0.,1.)),max(in_,ink));}
  return o;}
 float fb(vec2 p){return ns(p)*.5+ns(p*2.03+7.)*.27+ns(p*4.1+3.)*.15+ns(p*8.3)*.08;}
-void main(){vec4 a=uInv*vec4(q,1.,1.);vec3 d=normalize(a.xyz/a.w-cameraPosition);float y=max(d.y,0.);vec3 s=normalize(uSunD);
+void main(){vec4 a=uInv*vec4(q,1.,1.);vec3 d=normalize(a.xyz/a.w-cameraPosition);float y=max(d.y,0.),px=max(fwidth(d.y),1e-5);vec3 s=normalize(uSunD); // px: one pixel, measured here because inside an if some graphics cards get it wrong and draw stray lines
+
  float k=acos(clamp(dot(d,s),-1.,1.)),w=fwidth(k)+1e-4;vec2 sp=vec2(atan(d.z,d.x),y);
  vec3 c=mix(uHor,uTop,smoothstep(0.,.50,pow(y,.8)));
 vec2 p=d.xz/(d.y+.13);p=mat2(.82,-.57,.57,.82)*p;p+=vec2(uT*.022,uT*.007);
@@ -143,12 +144,12 @@ vec2 p=d.xz/(d.y+.13);p=mat2(.82,-.57,.57,.82)*p;p+=vec2(uT*.022,uT*.007);
   c=mix(c,cool,mix(.55,1.,gate));}
  // the high clouds: the same round clouds further back, flatter and paler the higher they float, and lit from below when the sun is low
  if(uStorm<.99&&d.y>.12){float cv=1.-smoothstep(.15,.85,uStorm),sn=dot(d.xz,vec2(-s.z,s.x))>0.?-1.:1.;vec3 lo=mix(mix(uCl,uHor,.25),mix(uCl,uSunC,.35),uGl),hi=mix(mix(uCl,uCs,.16),mix(uCl,mix(uCm,uCs,.45),.80),uGl),ln=mix(mix(vec3(.10,.10,.14),uTop,.35),uCs*.45,uGl*.7);lo=mix(lo,uSunC,exp(-k*3.)*.5*uSunV);
-  for(int i=0;i<4;i++){float f=float(i);vec4 A=i<1?heap(sp.x+uT*.0010+.4,y*1.7,17.,.105,.41,13.1,.62,sn):i<2?heap(sp.x+uT*.0016+2.3,y*1.9,11.,.170,.64,17.7,.66,sn):i<3?heap(sp.x+uT*.0024+4.1,y*2.1,8.,.250,.99,22.4,.66,sn):heap(sp.x+uT*.0032+1.2,y*2.2,6.,.330,1.52,27.9,.70,sn);
+  for(int i=0;i<4;i++){float f=float(i);vec4 A=i<1?heap(sp.x+uT*.0010+.4,y*1.7,17.,.105,.41,13.1,.62,sn,px*1.7):i<2?heap(sp.x+uT*.0016+2.3,y*1.9,11.,.170,.64,17.7,.66,sn,px*1.9):i<3?heap(sp.x+uT*.0024+4.1,y*2.1,8.,.250,.99,22.4,.66,sn,px*2.1):heap(sp.x+uT*.0032+1.2,y*2.2,6.,.330,1.52,27.9,.70,sn,px*2.2);
    vec3 g=mix(lo,hi,smoothstep(.02,.75,A.w));g=mix(g,hi,A.z*.6);c=mix(c,mix(g,bk,.34-.05*f),A.x*cv);c=mix(c,mix(ln,bk,.45-.08*f),A.y*cv);}}
  // the round clouds in three rows: the far ones small and slow over the horizon, the near ones big, higher up and quicker
  if(y<.62&&uStorm<.99&&d.y>-.01){float amt=.52+.48*uCum,cv=1.-smoothstep(.15,.85,uStorm),big=mix(.62,1.,uCum),sn=dot(d.xz,vec2(-s.z,s.x))>0.?-1.:1.;
   vec3 cu=mix(mix(uCl,vec3(.99,.83,.69)*uCl,.72),uHor,.10),ln=mix(vec3(.10,.10,.14),uHor,.10),sd=mix(cu*vec3(.90,.84,.90),uCs,.22);cu=mix(cu,mix(uCl,uSunC,.30),uGl);sd=mix(sd,mix(uCm,uCs,.42),uGl);ln=mix(ln,uCs*.40,uGl*.7);
-  vec4 A=heap(sp.x+uT*.0012,y,30.,.085*big,.016,2.,amt+.15,sn),B=heap(sp.x+uT*.0030+1.,y,17.,.125*big,.042,5.6,amt*.82,sn),C=heap(sp.x+uT*.0062+2.,y,9.,.185*big,.135,8.3,amt*uCum*.70,sn);
+  vec4 A=heap(sp.x+uT*.0012,y,30.,.085*big,.016,2.,amt+.15,sn,px),B=heap(sp.x+uT*.0030+1.,y,17.,.125*big,.042,5.6,amt*.82,sn,px),C=heap(sp.x+uT*.0062+2.,y,9.,.185*big,.135,8.3,amt*uCum*.70,sn,px);
   c=mix(c,mix(mix(cu,sd,A.z),uHor,.38),A.x*cv);c=mix(c,mix(ln,uHor,.42),A.y*cv);
   c=mix(c,mix(mix(cu,sd,B.z),uHor,.14),B.x*cv);c=mix(c,mix(ln,uHor,.15),B.y*cv);c=mix(c,mix(cu,sd,C.z),C.x*cv);c=mix(c,ln,C.y*cv);}
  // the storm keeps the same torn edges, in four greys that roll over
