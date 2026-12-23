@@ -97,14 +97,16 @@ void main(){float d=distance(vW,cameraPosition);vec2 sl;float cr;wave(vP,d*1.5,s
  for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=a+M+1;ix.push(a,b,a+1,b,b+1,a+1)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);var sea=new THREE.Mesh(g,seaMat);sea.frustumCulled=false;scene.add(sea)}
 
-const sky=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat(`varying vec2 q;void main(){q=position.xy;gl_Position=vec4(position.xy,.99999,1.);}`,
+/* One triangle that covers the whole screen. Two triangles would meet along the diagonal, and some graphics cards draw a dotted line there. */
+const FULL=new THREE.BufferGeometry();FULL.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));FULL.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,2,0,0,2],2));
+const sky=new THREE.Mesh(FULL,mat(`varying vec2 q;void main(){q=position.xy;gl_Position=vec4(position.xy,.99999,1.);}`,
 `varying vec2 q;uniform mat4 uInv;uniform vec3 uTop,uHor,uCl,uCs,uSunC,uSunD;uniform vec3 uG1,uG2,uG3,uCm;uniform float uSunV,uStorm,uT,uNight,uCum,uGl;`+WGLSL.slice(WGLSL.indexOf('float h1'))+`
 // Fair-weather clouds, each one its own: a row of billows on a flat base, with smaller ones heaped on top. They drift, the billows swell and roll, and every cloud slowly gathers and thins.
 // a: bearing, already moved by the drift. n: places round the sky. size: how big. base: how high it floats. amt: how much cloud there is. sun: which side is lit.
 // returns x: inside, y: ink, z: the shaded side
-vec3 heap(float a,float y,float n,float size,float base,float sd,float amt,float sun){float s=6.2831853/n,u=a/s,w=max(fwidth(y),1e-5);vec3 o=vec3(0.);if(y<base*.8-w||y>base+size*1.35)return o;
+vec4 heap(float a,float y,float n,float size,float base,float sd,float amt,float sun){float s=6.2831853/n,u=a/s,w=max(fwidth(y),1e-5);vec4 o=vec4(0.);if(y<base*.8-w||y>base+size*1.35)return o;
  for(int j=-1;j<=1;j++){float c=floor(u)+float(j),m=mod(c,n);vec3 h=vec3(h1(vec2(m+1.,sd)),h1(vec2(m+37.,sd+4.)),h1(vec2(m+71.,sd+9.)));
-  float grow=smoothstep(.0,.30,amt*1.25-h.x*.95);if(grow<.03)continue;
+  float grow=smoothstep(.0,.30,amt*1.25-h.x*.95);if(grow<.2)continue;
   float S=size*mix(.55,1.,h.z)*sqrt(grow),X=(a-(c+.5+(h.y-.5)*.75)*s)/S,Y=(y-base*(.88+.24*h.y))/S,L=1.25+.75*h.y;if(abs(X)>L+.7||Y>1.35||Y<-.12)continue;
   float dm=9.,lit=9.,cu=0.,e1=w/S;
   for(int i=0;i<9;i++){float f=float(i);vec3 g=vec3(h1(vec2(f+3.,m+sd)),h1(vec2(f+19.,m+sd*2.)),h1(vec2(f+43.,m+sd*3.)));float life=uT*(.03+.03*g.x)+g.y*6.28,R;vec2 p;
@@ -117,13 +119,13 @@ vec3 heap(float a,float y,float n,float size,float base,float sd,float amt,float
    float t=an-(.35+1.5*g.y);cu=max(cu,(1.-smoothstep(e1*.4,e1*1.2,abs(r-R*(rag-.10))))*step(0.,t)*step(t,.55+.8*g.z));}
   float flo=.045*sin(X*3.1+h.x*9.)+.02*sin(X*9.+h.y*20.)+.16*smoothstep(.62,1.15,abs(X)/L);dm=max(dm,flo-Y);
   float in_=1.-smoothstep(-e1*.5,e1*.5,dm),ink=max((1.-smoothstep(e1*.45,e1*1.3,abs(dm+e1*.5)))*step(dm,e1*1.5),cu*step(dm,-e1*2.5)),sh=in_*step(0.,lit);
-  o=mix(o,vec3(1.,ink,sh),max(in_,ink));}
+  o=mix(o,vec4(1.,ink,sh,clamp(Y+.06*sin(X*2.3+h.y*9.),0.,1.)),max(in_,ink));}
  return o;}
 float fb(vec2 p){return ns(p)*.5+ns(p*2.03+7.)*.27+ns(p*4.1+3.)*.15+ns(p*8.3)*.08;}
 void main(){vec4 a=uInv*vec4(q,1.,1.);vec3 d=normalize(a.xyz/a.w-cameraPosition);float y=max(d.y,0.);vec3 s=normalize(uSunD);
  float k=acos(clamp(dot(d,s),-1.,1.)),w=fwidth(k)+1e-4;vec2 sp=vec2(atan(d.z,d.x),y);
  vec3 c=mix(uHor,uTop,smoothstep(0.,.50,pow(y,.8)));
- vec2 p=d.xz/(d.y+.13);p=mat2(.82,-.57,.57,.82)*p;p+=vec2(uT*.022,uT*.007);
+vec2 p=d.xz/(d.y+.13);p=mat2(.82,-.57,.57,.82)*p;p+=vec2(uT*.022,uT*.007);
  // dawn and dusk: five colours laid over each other like washes, lowest and warmest under the sun, pink and blue on the far side
  if(uGl>.01){float side=dot(normalize(d.xz),normalize(s.xz))*.5+.5,a1=ns(p*.75+vec2(uT*.004,3.)),a2=ns(p*1.9+11.);float h=(y+(ns(d.xz*2.6+y*5.)-.5)*.10+(a2-.5)*.035)*mix(1.7,.92,side);
   vec3 g=mix(uHor,uG3,smoothstep(.015,.095,h));g=mix(g,uG2,smoothstep(.07,.19,h));g=mix(g,uG1,smoothstep(.16,.30,h));g=mix(g,uTop,smoothstep(.27,.52,h));
@@ -133,28 +135,25 @@ void main(){vec4 a=uInv*vec4(q,1.,1.);vec3 d=normalize(a.xyz/a.w-cameraPosition)
  float az=max(dot(normalize(d.xz),normalize(s.xz)),0.);c=mix(c,mix(uHor,uSunC,.55),pow(az,5.)*exp(-y*4.5)*.75*uSunV);c=mix(c,uSunC,exp(-k*3.6)*.55*uSunV);
  // rays
  vec2 e=vec2(dot(d,normalize(cross(s,vec3(0.,1.,0.)))),d.y-s.y);float an=atan(e.y,e.x);float ray=smoothstep(.38,.72,ns(vec2(an*5.+uT*.02,3.))*.6+ns(vec2(an*13.-uT*.03,8.))*.4);c=mix(c,uSunC,ray*exp(-k*2.4)*.50*uGl*step(0.,e.y)*uSunV*smoothstep(.05,.16,k));
- // torn cloud: two flat colours with a ragged edge, combed across the sky toward one far point
- float n=fb(p*vec2(.62,2.1)+ns(p*vec2(.8,1.2)+vec2(uT*.0035,-uT*.0025))*.9)+(ns(p*vec2(5.,13.))-.5)*.085+(ns(p*vec2(13.,29.))-.5)*.040;float fw=fwidth(n)*.8+.0015;
- float gate=smoothstep(.0,.05,y);float th=.500+.05*(1.-smoothstep(.10,.42,y));float cl=smoothstep(th-fw,th+fw,n);
- vec3 warm=mix(uCl,uHor,exp(-y*5.)*.6);warm=mix(warm,uSunC,exp(-k*2.6)*.6*uSunV);vec3 cool=mix(uTop,mix(uTop,uCs,.75),exp(-y*4.)+.15*sin(sp.x));
- if(uNight>.01){vec2 g=vec2(atan(d.z,d.x)*38.,d.y*46.),gi=floor(g);float hs=h1(gi+3.);vec2 of=fract(g)-.5-(vec2(h1(gi+9.),h1(gi+21.))-.5)*.7;cool=mix(cool,vec3(1.,.97,.86),step(.80,hs)*(1.-smoothstep(.03,.075,length(of)*(1.4-hs*.6)))*uNight*smoothstep(.05,.2,y));}
- if(uGl>.01){// clouds lit from the sun's side: a burning rim, a warm middle and a dark heart, with loose pen lines and a little hatching
-  vec2 to=mat2(.82,-.57,.57,.82)*(s.xz/(max(s.y,0.)+.13))-(p-vec2(uT*.022,uT*.007));to/=length(to)+1e-3;float n2=fb((p+to*.16)*vec2(.62,2.1)+ns((p+to*.16)*vec2(.8,1.2)+vec2(uT*.0035,-uT*.0025))*.9),q1=n-th,lm=(n-n2)*3.2+exp(-k*2.2)*.30,b=.012+fw;
-  vec3 g=mix(uCm,uCs,smoothstep(.030-b,.055+b,q1-lm*.10));g=mix(g,uCl,1.-smoothstep(.018-b,.026+b,q1-lm*.09));g=mix(g,uSunC,exp(-k*3.)*.45);g=mix(g,uG2,(ns(p*2.7+5.)-.35)*.55);g=mix(g,uHor,exp(-y*11.)*.6);
-  float pen=(1.-smoothstep(fw*.5,fw*1.5,abs(q1)))*smoothstep(.40,.50,ns(p*3.1)),hs=q1/.016,hw=fw/.016;
-  pen=max(pen,(1.-smoothstep(hw*.4,hw*1.3,abs(fract(hs)-.5)))*step(hw,.30)*step(.010,q1)*(1.-smoothstep(.045,.06,q1))*smoothstep(.56,.62,ns(p*2.4+21.))*.7);
-  g=mix(g,uCs*.38,pen*.62*smoothstep(.04,.12,y)*(1.-uNight));warm=mix(warm,g,uGl);cool=mix(cool,c,uGl*(1.-uNight*.5));}
- vec3 day=mix(cool,warm,cl);c=mix(c,day,mix(.55,1.,gate));
+ // the sun, painted before every cloud so they pass in front of it, with a glow that fades out evenly
+ c=mix(c,mix(uSunC,vec3(1.),.35),(exp(-pow(k/.13,1.3))*.62)*uSunV);{float r=.050;c=mix(c,mix(vec3(1.,.985,.90),uSunC*vec3(1.08,1.06,1.02),uGl*.80),(1.-smoothstep(r-w*1.5,r+w*1.5,k))*uSunV);}
+ float gate=smoothstep(.0,.05,y);vec3 bk;
+ {vec3 cool=mix(uTop,mix(uTop,uCs,.75),exp(-y*4.)+.15*sin(sp.x));cool=mix(cool,c,max(uGl,smoothstep(.30,.0,k)*uSunV));bk=mix(c,cool,mix(.55,1.,gate));
+  if(uNight>.01){vec2 g=vec2(atan(d.z,d.x)*38.,d.y*46.),gi=floor(g);float hs=h1(gi+3.);vec2 of=fract(g)-.5-(vec2(h1(gi+9.),h1(gi+21.))-.5)*.7;cool=mix(cool,vec3(1.,.97,.86),step(.80,hs)*(1.-smoothstep(.03,.075,length(of)*(1.4-hs*.6)))*uNight*smoothstep(.05,.2,y)*step(.058,k));}
+  c=mix(c,cool,mix(.55,1.,gate));}
+ // the high clouds: the same round clouds further back, flatter and paler the higher they float, and lit from below when the sun is low
+ if(uStorm<.99&&d.y>.12){float cv=1.-smoothstep(.15,.85,uStorm),sn=dot(d.xz,vec2(-s.z,s.x))>0.?-1.:1.;vec3 lo=mix(mix(uCl,uHor,.25),mix(uCl,uSunC,.35),uGl),hi=mix(mix(uCl,uCs,.16),mix(uCl,mix(uCm,uCs,.45),.80),uGl),ln=mix(mix(vec3(.10,.10,.14),uTop,.35),uCs*.45,uGl*.7);lo=mix(lo,uSunC,exp(-k*3.)*.5*uSunV);
+  for(int i=0;i<4;i++){float f=float(i);vec4 A=i<1?heap(sp.x+uT*.0010+.4,y*1.7,17.,.105,.41,13.1,.62,sn):i<2?heap(sp.x+uT*.0016+2.3,y*1.9,11.,.170,.64,17.7,.66,sn):i<3?heap(sp.x+uT*.0024+4.1,y*2.1,8.,.250,.99,22.4,.66,sn):heap(sp.x+uT*.0032+1.2,y*2.2,6.,.330,1.52,27.9,.70,sn);
+   vec3 g=mix(lo,hi,smoothstep(.02,.75,A.w));g=mix(g,hi,A.z*.6);c=mix(c,mix(g,bk,.34-.05*f),A.x*cv);c=mix(c,mix(ln,bk,.45-.08*f),A.y*cv);}}
  // the round clouds in three rows: the far ones small and slow over the horizon, the near ones big, higher up and quicker
  if(y<.62&&uStorm<.99&&d.y>-.01){float amt=.52+.48*uCum,cv=1.-smoothstep(.15,.85,uStorm),big=mix(.62,1.,uCum),sn=dot(d.xz,vec2(-s.z,s.x))>0.?-1.:1.;
   vec3 cu=mix(mix(uCl,vec3(.99,.83,.69)*uCl,.72),uHor,.10),ln=mix(vec3(.10,.10,.14),uHor,.10),sd=mix(cu*vec3(.90,.84,.90),uCs,.22);cu=mix(cu,mix(uCl,uSunC,.30),uGl);sd=mix(sd,mix(uCm,uCs,.42),uGl);ln=mix(ln,uCs*.40,uGl*.7);
-  vec3 A=heap(sp.x+uT*.0012,y,30.,.085*big,.016,2.,amt+.15,sn),B=heap(sp.x+uT*.0030+1.,y,17.,.125*big,.042,5.6,amt*.82,sn),C=heap(sp.x+uT*.0062+2.,y,9.,.185*big,.135,8.3,amt*uCum*.70,sn);
+  vec4 A=heap(sp.x+uT*.0012,y,30.,.085*big,.016,2.,amt+.15,sn),B=heap(sp.x+uT*.0030+1.,y,17.,.125*big,.042,5.6,amt*.82,sn),C=heap(sp.x+uT*.0062+2.,y,9.,.185*big,.135,8.3,amt*uCum*.70,sn);
   c=mix(c,mix(mix(cu,sd,A.z),uHor,.38),A.x*cv);c=mix(c,mix(ln,uHor,.42),A.y*cv);
   c=mix(c,mix(mix(cu,sd,B.z),uHor,.14),B.x*cv);c=mix(c,mix(ln,uHor,.15),B.y*cv);c=mix(c,mix(cu,sd,C.z),C.x*cv);c=mix(c,ln,C.y*cv);}
  // the storm keeps the same torn edges, in four greys that roll over
  if(uStorm>.01){vec2 z=d.xz/(d.y+.16)*.75+vec2(uT*.034,uT*.014);float m=fb(z*vec2(.8,1.5)+fb(z*1.3+uT*.004)*1.1)+(ns(z*vec2(9.,17.))-.5)*.06;float f2=fwidth(m)+.022;
   vec3 g=mix(uTop*.78,uTop*1.12,smoothstep(.42-f2,.42+f2,m));g=mix(g,uCs*1.05,smoothstep(.52-f2,.52+f2,m));g=mix(g,uCl*.95,smoothstep(.62-f2,.62+f2,m));g=mix(g,mix(uHor,vec3(1.,.90,.62),.6),smoothstep(.45,.98,az)*exp(-pow((y-.17)/.15,2.))*smoothstep(.40,.66,m)*(1.-uNight)*.85);c=mix(c,g,uStorm*mix(.35,1.,smoothstep(.0,.14,y)));}
- float r=.050;c=mix(c,mix(uSunC,vec3(1.),.35),(1.-smoothstep(.085-w,.085+w,k))*.40*uSunV);c=mix(c,mix(vec3(1.,.985,.90),uSunC*vec3(1.08,1.06,1.02),uGl*.80),(1.-smoothstep(r-w,r+w,k))*uSunV);
  gl_FragColor=vec4(c,.92);}`,{depthWrite:false,uniforms:{uInv:{value:new THREE.Matrix4()}}}));
 sky.frustumCulled=false;sky.renderOrder=5; // last of the solid things, so only the sky you can see is painted
 scene.add(sky);
