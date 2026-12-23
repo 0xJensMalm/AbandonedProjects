@@ -1,5 +1,19 @@
 [
   {
+    "slug": "splatter",
+    "title": "Splatter",
+    "cat": "game",
+    "date": "2026-12-23",
+    "blurb": "An extremely gory wave shooter on a ruined pixel-art street: take the infected apart, then spend the cash on guns, walls and turrets before the next wave.",
+    "entry": "index.html",
+    "stack": ["vanilla JS", "Canvas 2D", "Web Audio"],
+    "files": 1,
+    "lines": 1157,
+    "note": "",
+    "wide": true,
+    "keys": [["W A S D", "move"], ["mouse", "aim and fire"], ["hold right click / G", "throw a grenade"], ["Q", "swap grenade"], ["Space", "kick and stomp"], ["R", "reload"], ["1-9 / wheel", "swap weapon"], ["Esc", "pause"]]
+  },
+  {
     "slug": "thewind",
     "title": "The Wind",
     "cat": "game",

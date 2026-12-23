@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Splatter</title>
+<meta name="claude:search" content="Splatter, a very gory single-player wave shooter in isometric pixel art. Fight infected crowds on a ruined street with guns, grenades and a chainsaw, then buy upgrades and build walls, traps and turrets between waves. Zombie horde survival game with dismemberment, for keyboard and mouse.">
+<style>html,body{margin:0;height:100%;background:#17101a;overflow:hidden}canvas{display:block;image-rendering:pixelated;cursor:none;user-select:none;-webkit-user-select:none;outline:none}</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<script>
+'use strict';
+// ---------- maths, noise, colour, projection ----------
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const irand = (a, b) => Math.floor(rand(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const chance = p => Math.random() < p;
+const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+function seeded(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash2(x, y, s = 0) { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }
+function vnoise(x, y, s = 0) {
+  const xi = Math.floor(x), yi = Math.floor(y); let u = x - xi, v = y - yi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+  const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const fbm = (x, y, s = 0) => vnoise(x, y, s) * .55 + vnoise(x * 2.1, y * 2.1, s + 1) * .3 + vnoise(x * 4.3, y * 4.3, s + 2) * .15;
+// distance-to-crack style noise: near 0 on thin winding lines
+const ridge = (x, y, s) => Math.abs(vnoise(x, y, s) - .5);
+
+// packed colours are 0xAABBGGRR so they can go straight into ImageData
+const rgb = (r, g, b) => (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
+const hex = h => rgb(h >> 16 & 255, h >> 8 & 255, h & 255);
+function mix(a, b, t) {
+  const k = t * 256 | 0, j = 256 - k;
+  return (0xff000000 | (((a >> 16 & 255) * j + (b >> 16 & 255) * k) >> 8) << 16 | (((a >> 8 & 255) * j + (b >> 8 & 255) * k) >> 8) << 8 | ((a & 255) * j + (b & 255) * k) >> 8) >>> 0;
+}
+const SHADE_D = hex(0x1c1228), SHADE_L = hex(0xfff2d8), INK = hex(0x17101a);
+const shade = (c, l) => l < 0 ? mix(c, SHADE_D, -l) : l > 0 ? mix(c, SHADE_L, l) : c;
+const dim75 = c => (0xff000000 | (c >>> 1 & 0x7f7f7f) + (c >>> 2 & 0x3f3f3f)) >>> 0;
+function addc(a, b, k) {
+  const r = Math.min(255, (a & 255) + (b & 255) * k), g = Math.min(255, (a >> 8 & 255) + (b >> 8 & 255) * k), bl = Math.min(255, (a >> 16 & 255) + (b >> 16 & 255) * k);
+  return (0xff000000 | bl << 16 | g << 8 | r) >>> 0;
+}
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+// 2:1 dimetric projection. +x runs down-right, +y runs down-left, z is up. One unit is about a metre.
+const KX = 16, KY = 8, KZ = 19.6, SC = 22.63;
+
+// ---------- baker: renders 3D primitives into outlined pixel-art sprites ----------
+const LW = (() => { const l = [.62, .16, .77], n = Math.hypot(...l); return l.map(v => v / n); })();
+const LV = [(LW[0] - LW[1]) * .7071, (LW[0] + LW[1]) * .3536 - LW[2] * .866, (LW[0] + LW[1]) * .6124 + LW[2] * .5];
+const lev = l => l > .72 ? 3 : l > .28 ? 2 : l > -.18 ? 1 : 0;
+function mat(h, o) { const c = h > 0xffffff ? h : hex(h); return Object.assign({ c, r: [shade(c, -.52), shade(c, -.27), c, shade(c, .2)] }, o); }
+const BLR = [hex(0x3d0610), hex(0x6a0a14), hex(0x96121a), hex(0xc22a2c)];
+const AX = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+class Baker {
+  constructor(n) { this.col = new Uint32Array(n); this.dep = new Float32Array(n); this.id = new Int16Array(n); this.fc = new Int8Array(n); this.parts = []; }
+  begin(w, h, ox, oy, s = 1) { w = Math.ceil(w); h = Math.ceil(h); this.w = w; this.h = h; this.ox = ox; this.oy = oy; this.s = s; const n = w * h; this.col.fill(0, 0, n); this.dep.fill(-1e9, 0, n); this.id.fill(0, 0, n); this.fc.fill(0, 0, n); this.parts.length = 0; this.nid = 0; }
+  part(id, blood, seed, x, y, z) { this.parts[id] = { bl: blood, sd: seed, ax: this.ox + (x - y) * KX * this.s | 0, ay: this.oy + ((x + y) * KY - z * KZ) * this.s | 0 }; }
+  sph(x, y, z, r, m, id) {
+    const s = this.s, w = this.w, cx = this.ox + (x - y) * KX * s, cy = this.oy + ((x + y) * KY - z * KZ) * s, cd = ((x + y) * 13.86 + z * 11.31) * s, R = r * SC * s, R2 = R * R;
+    const y0 = Math.max(0, Math.ceil(cy - R - .5)), y1 = Math.min(this.h - 1, Math.floor(cy + R - .5)), x0 = Math.max(0, Math.ceil(cx - R - .5)), x1 = Math.min(w - 1, Math.floor(cx + R - .5));
+    for (let py = y0; py <= y1; py++) for (let px = x0, dy = py + .5 - cy; px <= x1; px++) {
+      const dx = px + .5 - cx, q = R2 - dx * dx - dy * dy; if (q < 0) continue;
+      const d = Math.sqrt(q), i = py * w + px; if (cd + d <= this.dep[i]) continue;
+      this.dep[i] = cd + d; this.id[i] = id; this.fc[i] = 0;
+      this.col[i] = m.r[lev((dx * LV[0] + dy * LV[1] + d * LV[2]) / R)];
+    }
+  }
+  cap(a, b, r1, r2, m, id) {
+    const L = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * SC * this.s, n = Math.max(1, Math.ceil(L / 1.6));
+    for (let i = 0; i <= n; i++) { const t = i / n; this.sph(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(r1, r2, t), m, id); }
+  }
+  // oriented box. m.tex(face,u,v,w) may return a packed colour, 0 for a hole, or undefined for the plain colour.
+  box(c, h, m, id = 0, ax = AX) {
+    if (!id) id = 1000 + ++this.nid;
+    const s = this.s, w = this.w, S = SC * s, cx = this.ox + (c[0] - c[1]) * KX * s, cy = this.oy + ((c[0] + c[1]) * KY - c[2] * KZ) * s, cd = ((c[0] + c[1]) * 13.86 + c[2] * 11.31) * s;
+    const A = [], N = []; let ex = 0, ey = 0;
+    for (let i = 0; i < 3; i++) {
+      const a = ax[i], v = [(a[0] - a[1]) * .7071, (a[0] + a[1]) * .3536 - a[2] * .866, (a[0] + a[1]) * .6124 + a[2] * .5]; if (Math.abs(v[2]) < 1e-5) v[2] = 1e-5;
+      A.push(v); ex += Math.abs(v[0]) * h[i] * S; ey += Math.abs(v[1]) * h[i] * S;
+      const l = (a[0] * LW[0] + a[1] * LW[1] + a[2] * LW[2]) * (v[2] < 0 ? -1 : 1);
+      N.push(l > .72 ? .1 : l > .55 ? 0 : l > .3 ? -.14 : l > .05 ? -.34 : -.46);
+    }
+    const y0 = Math.max(0, Math.ceil(cy - ey - .5)), y1 = Math.min(this.h - 1, Math.floor(cy + ey - .5)), x0 = Math.max(0, Math.ceil(cx - ex - .5)), x1 = Math.min(w - 1, Math.floor(cx + ex - .5));
+    for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) {
+      const dx = px + .5 - cx, dy = py + .5 - cy; let hi = 1e9, lo = -1e9, f = 0;
+      for (let i = 0; i < 3; i++) {
+        const v = A[i], p = dx * v[0] + dy * v[1], H = h[i] * S; let a = (H - p) / v[2], b = (-H - p) / v[2];
+        if (v[2] < 0) { const t = a; a = b; b = t; } if (a < hi) { hi = a; f = i; } if (b > lo) lo = b;
+      }
+      if (hi < lo) continue; const i = py * w + px, D = cd + hi; if (D <= this.dep[i]) continue;
+      let k = m.c;
+      if (m.tex) {
+        const l = [0, 0, 0]; for (let j = 0; j < 3; j++) l[j] = (dx * A[j][0] + dy * A[j][1] + hi * A[j][2]) / S;
+        const t = m.tex(f, l[0], l[1], l[2]); if (t === 0) continue; if (t !== undefined) k = t;
+      }
+      this.dep[i] = D; this.id[i] = id; this.fc[i] = f + 1; this.col[i] = N[f] ? shade(k, N[f]) : k;
+    }
+  }
+  cyl(c, a, r, hh, m, id = 0) {
+    if (!id) id = 1000 + ++this.nid;
+    const s = this.s, w = this.w, S = SC * s, R = r * S, H = hh * S, cx = this.ox + (c[0] - c[1]) * KX * s, cy = this.oy + ((c[0] + c[1]) * KY - c[2] * KZ) * s, cd = ((c[0] + c[1]) * 13.86 + c[2] * 11.31) * s;
+    const V = [(a[0] - a[1]) * .7071, (a[0] + a[1]) * .3536 - a[2] * .866, (a[0] + a[1]) * .6124 + a[2] * .5]; if (Math.abs(V[2]) < 1e-4) V[2] = 1e-4;
+    const e = R + H, qa = 1 - V[2] * V[2];
+    for (let py = Math.max(0, cy - e | 0); py < Math.min(this.h, cy + e + 1); py++) for (let px = Math.max(0, cx - e | 0); px < Math.min(w, cx + e + 1); px++) {
+      const dx = px + .5 - cx, dy = py + .5 - cy, p = dx * V[0] + dy * V[1];
+      const qb = -p * V[2], qc = dx * dx + dy * dy - p * p - R * R, disc = qb * qb - qa * qc; if (disc < 0) continue;
+      let hi = qa < 1e-4 ? 1e9 : (-qb + Math.sqrt(disc)) / qa, lo = qa < 1e-4 ? -1e9 : (-qb - Math.sqrt(disc)) / qa, f = 0;
+      let t1 = (H - p) / V[2], t0 = (-H - p) / V[2]; if (t0 > t1) { const t = t0; t0 = t1; t1 = t; }
+      if (t1 < hi) { hi = t1; f = 1; } if (t0 > lo) lo = t0; if (hi < lo) continue;
+      const i = py * w + px, D = cd + hi; if (D <= this.dep[i]) continue;
+      const h = p + hi * V[2], nx = dx - h * V[0], ny = dy - h * V[1], nd = hi - h * V[2], rr = Math.hypot(nx, ny, nd);
+      let k = m.c; if (m.tex) { const t = m.tex(f, h / S, rr / S, Math.atan2(ny, nx)); if (t === 0) continue; if (t !== undefined) k = t; }
+      const l = f ? (V[0] * LV[0] + V[1] * LV[1] + V[2] * LV[2]) * (V[2] < 0 ? -1 : 1) : (nx * LV[0] + ny * LV[1] + nd * LV[2]) / R;
+      this.dep[i] = D; this.id[i] = id; this.fc[i] = f + 1; this.col[i] = shade(k, [-.5, -.3, -.04, .14][lev(l)]);
+    }
+  }
+  // small detail pixel(s) placed on a surface, e.g. eyes
+  dot(x, y, z, c, w = 1, h = 1, bias = 2.2) {
+    const s = this.s, X = Math.round(this.ox + (x - y) * KX * s - w / 2), Y = Math.round(this.oy + ((x + y) * KY - z * KZ) * s - h / 2), D = ((x + y) * 13.86 + z * 11.31) * s + bias * s;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const px = X + i, py = Y + j; if (px < 0 || py < 0 || px >= this.w || py >= this.h) continue; const k = py * this.w + px; if (this.id[k] && D > this.dep[k]) this.col[k] = c; }
+  }
+  // o.q: keep per-pixel ground depth (scenery). returns a cropped sprite
+  finish(o = {}) {
+    const { w, h, col, dep, id, fc, parts } = this, s = this.s, out = new Uint32Array(w * h), ink = o.ink || INK, thr = (o.thr || 2.6) * s; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, a = id[i]; let c = 0;
+      if (!a) {
+        if ((x > 0 && id[i - 1]) || (x < w - 1 && id[i + 1]) || (y > 0 && id[i - w]) || (y < h - 1 && id[i + w])) c = o.noline ? 0 : ink;
+      } else {
+        c = col[i]; const p = parts[a];
+        if (p && p.bl > 0) { const n = vnoise((x - p.ax) * .3 / s + 40, (y - p.ay) * .3 / s + 40, p.sd); if (n < p.bl) c = BLR[n < p.bl - .28 ? 1 : n < p.bl - .1 ? 2 : (x + y & 1) ? 2 : 1]; }
+        let line = 0, d = dep[i];
+        for (let k = 0; k < 4; k++) { const nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0); if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const j = ny * w + nx; if (!id[j]) continue; if (id[j] !== a) { if (dep[j] - d > thr) line = 2; else if (!line && a > 999 && dep[j] > d) line = 1; } else if (a > 999 && fc[j] !== fc[i] && fc[i] === 3 && !line) line = 3; else if (a <= 999 && dep[j] - d > thr * 2.2) line = 2; }
+        if (line === 2) c = mix(c, ink, .72); else if (line === 1) c = mix(c, ink, .35); else if (line === 3) c = mix(c, SHADE_L, .25);
+      }
+      if (c) { out[i] = c; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 < 0) return { w: 0, h: 0, ox: 0, oy: 0, c: new Uint32Array(0) };
+    const W = x1 - x0 + 1, H = y1 - y0 + 1, c = new Uint32Array(W * H), q = o.q ? new Float32Array(W * H) : null;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y + y0) * w + x + x0, j = y * W + x; c[j] = out[i];
+      if (q && out[i]) { let D = dep[i]; if (!id[i]) for (const k of [i - 1, i + 1, i - w, i + w]) if (dep[k] > D) D = dep[k]; q[j] = (11.31 * (y + y0 + .5 - this.oy) + 19.6 * D) / 362.1; }
+    }
+    return { w: W, h: H, ox: this.ox - x0, oy: this.oy - y0, c, q };
+  }
+}
+const BK = new Baker(900 * 700);
+const yawAx = y => { const c = Math.cos(y), s = Math.sin(y); return [[c, s, 0], [-s, c, 0], [0, 0, 1]]; };
+function eulerAx(yaw, pitch, roll) {
+  const [f, s] = yawAx(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), F = [f[0] * cp, f[1] * cp, sp], U = [-f[0] * sp, -f[1] * sp, cp], cr = Math.cos(roll), sr = Math.sin(roll);
+  return [F, [s[0] * cr + U[0] * sr, s[1] * cr + U[1] * sr, U[2] * sr], [U[0] * cr - s[0] * sr, U[1] * cr - s[1] * sr, U[2] * cr]];
+}
+
+// ---------- bitmap font ----------
+const FONT = {}; 'A0E11111F111111|B1E11111E11111E|C0E11101010110E|D1E11111111111E|E1F10101E10101F|F1F10101E101010|G0E11101711110F|H1111111F111111|I0E04040404040E|J0702020202120C|K11121418141211|L1010101010101F|M111B1515111111|N11191513111111|O0E11111111110E|P1E11111E101010|Q0E11111115120D|R1E11111E141211|S0F10100E01011E|T1F040404040404|U1111111111110E|V11111111110A04|W11111115151B11|X11110A040A1111|Y11110A04040404|Z1F01020408101F|00E11131519110E|1040C040404040E|20E11010608101F|31F02040201110E|402060A121F0202|51F101E0101110E|60608101E11110E|71F010204080808|80E11110E11110E|90E11110F01020C|.0000000000000C|,00000000000408|:00000C00000C00|;00000400000408|!04040404040004|?0E110106040004|+0004041F040400|-0000001F000000|/01010204081010|%19190204081313|$040F140E051E04|(02040808080402|)08040202020408|\'04040800000000|"0A0A0000000000|#0A0A1F0A1F0A0A|=00001F001F0000|<02040810080402|>08040201020408|&0C12140815120D|[0E08080808080E|]0E02020202020E|*000A041F040A00|_0000000000001F|~00040E1F0E0400'.split('|').forEach(g => {
+  const r = []; for (let i = 0; i < 7; i++) r.push(parseInt(g.substr(1 + i * 2, 2), 16)); let a = 5, b = -1; for (let x = 0; x < 5; x++) if (r.some(v => v >> (4 - x) & 1)) { a = Math.min(a, x); b = Math.max(b, x); } FONT[g[0]] = { r, a, w: b - a + 1 };
+});
+const textW = (s, k = 1) => { let w = 0; for (const ch of String(s).toUpperCase()) w += ((FONT[ch] ? FONT[ch].w : 2) + 1) * k; return w - k; };
+
+// ---------- framebuffer ----------
+let VW = 640, VH = 360, fb = new Uint32Array(VW * VH), zb = new Float32Array(VW * VH), camX = 0, camY = 0;
+function setView(w, h, buf) { VW = w; VH = h; fb = buf || new Uint32Array(w * h); zb = new Float32Array(w * h); }
+function rect(x, y, w, h, c, a = 1) { x |= 0; y |= 0; const x1 = Math.min(VW, x + w | 0), y1 = Math.min(VH, y + h | 0); for (let j = Math.max(0, y); j < y1; j++) for (let i = Math.max(0, x), k = j * VW + i; i < x1; i++, k++) fb[k] = a >= 1 ? c : mix(fb[k], c, a); }
+function frame(x, y, w, h, c) { rect(x, y, w, 1, c); rect(x, y + h - 1, w, 1, c); rect(x, y, 1, h, c); rect(x + w - 1, y, 1, h, c); }
+function text(s, x, y, c, k = 1, ol = INK) {
+  s = String(s).toUpperCase(); x |= 0; y |= 0;
+  for (let pass = ol ? 0 : 1; pass < 2; pass++) { let cx = x; for (const ch of s) { const g = FONT[ch]; if (g) for (let r = 0; r < 7; r++) for (let i = 0; i < g.w; i++) if (g.r[r] >> (4 - i - g.a) & 1) { if (pass) rect(cx + i * k, y + r * k, k, k, c); else rect(cx + i * k - 1, y + r * k - 1, k + 2, k + 2 + (k > 1 ? 1 : 0), ol); } cx += ((g ? g.w : 2) + 1) * k; } }
+}
+const ctext = (s, x, y, c, k = 1, ol = INK) => text(s, x - textW(s, k) / 2, y, c, k, ol);
+const rtext = (s, x, y, c, k = 1, ol = INK) => text(s, x - textW(s, k), y, c, k, ol);
+// draw a sprite in screen space with depth test. o.flash 0..1 white, o.xray colour when hidden, o.flat = no depth write
+function blit(sp, sx, sy, q, o) {
+  const x = Math.round(sx) - sp.ox, y = Math.round(sy) - sp.oy, w = sp.w, c = sp.c, x0 = Math.max(0, -x), x1 = Math.min(w, VW - x), y1 = Math.min(sp.h, VH - y), fl = o && o.flash, xr = o && o.xray, flat = o && o.flat, tint = o && o.tint, tk = o && o.tk;
+  for (let j = Math.max(0, -y); j < y1; j++) for (let i = x0, a = j * w + i, b = (y + j) * VW + x + i; i < x1; i++, a++, b++) {
+    let k = c[a]; if (!k) continue;
+    if (zb[b] > q) { if (xr && (x + i + y + j & 1)) fb[b] = mix(fb[b], xr, .6); continue; }
+    if (tint) k = mix(k, tint, tk); if (fl) k = mix(k, 0xffffffff, fl); fb[b] = k; if (!flat) zb[b] = q;
+  }
+}
+// ui sprite, no depth
+function icon(sp, x, y, dark) { x = Math.round(x - sp.w / 2); y = Math.round(y - sp.h / 2); for (let j = 0; j < sp.h; j++) for (let i = 0; i < sp.w; i++) { const k = sp.c[j * sp.w + i], X = x + i, Y = y + j; if (k && X >= 0 && Y >= 0 && X < VW && Y < VH) fb[Y * VW + X] = dark ? mix(k, INK, .65) : k; } }
+const scrX = (x, y) => (x - y) * KX - camX, scrY = (x, y, z = 0) => (x + y) * KY - z * KZ - camY;
+</script>
+<script>
+'use strict';
+// ---------- the town: ground, buildings, props, blood surface, collision ----------
+const MW = 48, MH = 52, SOX = 950, SOY = 130, SW = 1800, SH = 1040;
+const ARENA = { x0: 12.4, x1: 35.4, y0: 5, y1: 47 };
+const HR = 4; // height-map cells per unit
+const W = { props: [], cols: [], fires: [], barrels: [] };
+let gClean, gCol, gBlood, scCol, scQ, scId, hmap, hid;
+
+class Tex {
+  constructor(w, h, c) { this.w = Math.max(1, Math.round(w)); this.h = Math.max(1, Math.round(h)); this.c = new Uint32Array(this.w * this.h).fill(c); }
+  p(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.c[y * this.w + x] = c; }
+  g(x, y) { return this.c[clamp(y | 0, 0, this.h - 1) * this.w + clamp(x | 0, 0, this.w - 1)]; }
+  r(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.p(x + i, y + j, c); }
+  each(f) { for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) this.c[y * this.w + x] = f(x, y, this.c[y * this.w + x]); }
+}
+const K = { ink: hex(0x1d1620), glass: hex(0x27313a), glass2: hex(0x4b6470), wood: hex(0xb07a3c), wood2: hex(0x8a5a2a), orange: hex(0xd0702a), rust: hex(0x9a4f24), rust2: hex(0x6e3a22), steel: hex(0x7c7f86), steel2: hex(0x5b5e68), blue: hex(0x5b9aae), red: hex(0xc2453a), yellow: hex(0xe0b02c), white: hex(0xd9d6cb), brick: hex(0xb4583f), brick2: hex(0x92432f), mortar: hex(0x5a3230) };
+
+function wallTex(w, h, st, R) {
+  const base = st.col, t = new Tex(w, h, base), sd = R() * 999 | 0;
+  const brickAt = (x, y) => { const row = y / 5 | 0, bx = x + (row & 1) * 5, b = bx / 10 | 0; if (y % 5 === 4 || bx % 10 === 9) return K.mortar; const n = hash2(b, row, sd); const c = n < .25 ? K.brick2 : n > .85 ? shade(K.brick, .15) : K.brick; return y % 5 === 0 ? shade(c, .14) : c; };
+  if (st.wall === 'brick') t.each(brickAt);
+  else if (st.wall === 'tin') t.each((x, y) => { const s = [-.05, .12, 0, -.22][x & 3]; let c = shade(base, s); if (fbm(x * .06, y * .09, sd) > .6) c = mix(c, K.rust, .7); return y % 22 === 21 ? shade(c, -.4) : c; });
+  else t.each((x, y, c) => {
+    const n = fbm(x * .05, y * .07, sd);
+    if (n > .7) return brickAt(x, y); if (n > .685) return shade(base, -.45);
+    const s = vnoise(x * .45, 3, sd + 5); if (s > .72 && y < h * (s - .5) * 2.2) c = shade(c, -.12);
+    if (y > h - 5 - vnoise(x * .2, 1, sd) * 6) c = mix(c, hex(0x6d5f55), .35);
+    if (ridge(x * .05, y * .06, sd + 9) < .012) c = shade(c, -.38); return c;
+  });
+  const slot = 30, n = Math.max(1, Math.floor(w / slot)), pad = (w - n * slot) / 2, fl = Math.max(1, Math.round(h / 58));
+  for (let f = 0; f < fl; f++) for (let i = 0; i < n; i++) {
+    const x = pad + i * slot + 4 | 0, ground = f === fl - 1, top = (f * h / fl | 0) + 12, r = R(), H = h / fl | 0;
+    if (ground && r < .2) { // door
+      const c = pick2(R, [K.red, K.blue, K.wood2, hex(0x4a5a4a)]); t.r(x + 3, h - 36, 17, 36, K.ink); t.r(x + 4, h - 35, 15, 35, c); t.r(x + 6, h - 32, 11, 12, shade(c, -.25)); t.r(x + 6, h - 16, 11, 11, shade(c, -.25)); for (let k = 0; k < 22; k++) t.p(x + 4 + R() * 15, h - 35 + R() * 34, shade(c, -.5)); t.r(x + 16, h - 18, 1, 2, K.yellow);
+    } else if (ground && r < .46 && i < n - 1) { // roller shutter
+      const W2 = slot * 2 - 10, c = pick2(R, [K.steel, hex(0x8d8a86), hex(0x6d7f86)]); t.r(x, h - 40, W2, 40, K.ink); for (let y = h - 39; y < h; y++) t.r(x + 1, y, W2 - 2, 1, [shade(c, .15), c, shade(c, -.2), shade(c, -.5)][y & 3]);
+      for (let k = 0; k < 60; k++) if (vnoise(k, 1, sd) > .4) t.p(x + 1 + R() * (W2 - 3), h - 30 + R() * 29, K.rust); t.r(x - 2, h - 48, W2 + 4, 8, K.ink); const sc = pick2(R, [K.red, K.yellow, K.blue, hex(0x46566a)]); t.r(x - 1, h - 47, W2 + 2, 6, sc); for (let k = 0; k < W2 - 6; k += 5) if (R() < .8) t.r(x + 3 + k, h - 45, 3, 2, shade(sc, .6)); i++;
+    } else if (r < .62) { // boarded
+      t.r(x, top, 22, 20, K.ink); t.r(x + 1, top + 1, 20, 18, K.glass); const bc = pick2(R, [K.wood, hex(0xc99a4e), K.wood2]);
+      for (let k = 0; k < 3; k++) { const o = (R() * 5 | 0) - 2; for (let u = 0; u < 24; u++) { const y = top + 2 + k * 6 + (u * o / 24 | 0); t.r(x - 1 + u, y, 1, 4, u % 7 === 3 ? shade(bc, -.2) : bc); t.p(x - 1 + u, y + 4, K.ink); } }
+    } else if (r < .93) { // broken window
+      t.r(x, top, 22, 18, K.ink); t.r(x + 1, top + 1, 20, 16, shade(base, -.3)); t.r(x + 2, top + 2, 18, 14, K.glass); t.r(x + 10, top + 2, 1, 14, shade(base, -.3));
+      for (let k = 0; k < 14; k++) for (let u = 0; u < 18; u++) if (vnoise(u * .3, k * .3, sd + i * 7 + f) > .55) t.p(x + 2 + u, top + 2 + k, u + k & 4 ? K.glass2 : hex(0x7f9aa2)); t.r(x - 1, top + 18, 24, 2, shade(base, .25)); t.r(x - 1, top + 20, 24, 1, shade(base, -.5)); for (let k = 0; k < 4; k++) { const u = R() * 20 | 0; t.r(x + u, top + 21, 1, 3 + R() * 9 | 0, shade(base, -.22)); }
+    }
+  }
+  t.r(0, 0, w, 1, shade(base, .3)); return t;
+}
+const pick2 = (R, a) => a[R() * a.length | 0];
+// maps a wall texture on a box's vertical faces, and a function on its top
+const wallMat = (c, hx, hy, hz, tx, ty, top) => mat(c, { tex(f, u, v, w) { if (f === 0) return tx && tx.g((hy - v) * 16, (hz - w) * 20); if (f === 1) return ty && ty.g((u + hx) * 16, (hz - w) * 20); return top ? top(u, v) : undefined; } });
+function corrTop(R, base) {
+  const sd = R() * 999 | 0, along = R() < .5;
+  return (u, v) => {
+    const a = Math.floor((along ? u : v) * 16 + 4000), b = Math.floor((along ? v : u) * 16 + 4000), sx = a / 26 | 0, sy = b / 50 | 0, n = hash2(sx, sy, sd);
+    let c = n > .93 ? K.blue : n > .87 ? hex(0xcf9a3c) : n > .82 ? K.rust : shade(base, (n - .5) * .3); const q = (a & 3); c = shade(c, [.16, .02, -.2, -.36][q]);
+    if (fbm(a * .045, b * .05, sd + 3) > .62) c = mix(c, (a + b & 2) ? K.rust : K.rust2, .62); if (a % 26 === 0 || b % 50 === 0) c = shade(c, -.6); return c;
+  };
+}
+function flatTop(R, base) {
+  const sd = R() * 999 | 0; return (u, v) => {
+    const a = u * 16, b = v * 16, r = ridge(a * .07 + 50, b * .07 + 50, sd); let c = base; if (fbm(a * .03 + 9, b * .03 + 9, sd + 4) > .56) c = shade(c, -.1); if (r < .02) c = shade(c, -.16); else if (r > .3) c = shade(c, .1); if (hash2(a, b, sd) > .985) c = shade(c, -.3); return c;
+  };
+}
+const tarp = c => mat(c, { tex(f, u, v) { if (f !== 2) return; const n = vnoise(u * 5 + 20, v * 5 + 20, 3); return n > .72 ? K.rust : n > .6 ? shade(hex(c), .2) : undefined; } });
+const tyreM = mat(0x3a3a40, { tex(f, h, r, a) { if (f) return r < .19 ? hex(0x15121a) : r < .24 ? hex(0x6c6c70) : r < .33 ? hex(0x4e4e54) : hex(0x3c3c42); return Math.floor(a * 7) & 1 ? hex(0x2c2c32) : hex(0x44444a); } });
+const tyre = (B, x, y, z) => B.cyl([x, y, z + .11], AX[2], .42, .11, tyreM);
+
+function buildingSprite(st, R) {
+  const { w, d, h } = st, B = BK, bw = (w + d) * 16 + 60, bh = (w + d) * 8 + h * 20 + 90, hx = w / 2, hy = d / 2;
+  B.begin(bw, bh, bw / 2 + (d - w) * 0 | 0, bh - (w + d) * 4 - 20 | 0);
+  const tx = wallTex(d * 16, h * 20, st, R), ty = wallTex(w * 16, h * 20, st, R), base = st.col;
+  if (st.roof === 'flat') {
+    B.box([0, 0, h / 2 - .18], [hx, hy, h / 2 - .18], wallMat(base, hx, hy, h / 2 - .18, tx, ty, flatTop(R, shade(base, .05))));
+    const pm = mat(shade(base, .08)); for (const s of [-1, 1]) { B.box([s * (hx - .16), 0, h - .16], [.16, hy, .3], pm, 1500); B.box([0, s * (hy - .16), h - .16], [hx, .16, .3], pm, 1500); }
+    const z = h - .36, spot = () => [(R() - .5) * (w - 2.6), (R() - .5) * (d - 2.6)];
+    for (let i = 0, n = 3 + w * d / 14; i < n; i++) {
+      const [x, y] = spot(), r = R();
+      if (r < .3) B.box([x, y, z + .03], [.7 + R() * .5, .5 + R() * .4, .03], tarp(pick2(R, [0x5b9aae, 0x5b9aae, 0x8f8f8c, 0x6f8a68, 0xc2453a])), 0, yawAx((R() - .5) * .5));
+      else if (r < .5) { tyre(B, x, y, z); if (R() < .4) tyre(B, x + .08, y - .05, z + .22); }
+      else if (r < .64) { B.box([x, y, z + .28], [.75, .6, .28], mat(0xb3a08e, { tex: (f, u, v, q) => f !== 2 && (q * 20 + 20 | 0) % 5 === 0 ? hex(0x6d5a50) : undefined })); B.box([x, y, z + .6], [.8, .65, .05], tarp(0x5b9aae)); }
+      else if (r < .76) B.box([x, y, z + .06], [.55, .45, .06], mat(0x9a968c, { tex: (f, u, v) => f === 2 && Math.abs(u) < .36 && Math.abs(v) < .28 ? ((u * 16 + 40 | 0) & 1 ? hex(0x2a2226) : hex(0x5a4a40)) : undefined }));
+      else if (r < .86) { B.box([x, y, z + .9], [.03, .03, .9], mat(0x55585e)); B.box([x, y, z + 1.6], [.4, .02, .02], mat(0x55585e)); B.box([x, y, z + 1.35], [.3, .02, .02], mat(0x55585e)); }
+      else { const sd = R() * 99 | 0; B.box([x, y, z + .012], [1.1, .8, .01], mat(0x14101a, { tex: (f, u, v) => u * u / 1.1 + v * v / .55 > .55 + vnoise(u * 5 + 9, v * 5 + 9, sd) * .5 ? 0 : hex(0x120e18) })); }
+    }
+  } else {
+    B.box([0, 0, h / 2], [hx, hy, h / 2], wallMat(base, hx, hy, h / 2, tx, ty));
+    B.box([0, 0, h + .22], [hx + .45, hy + .3, .05], mat(st.rcol || 0x8a8580, { tex: (() => { const t = corrTop(R, hex(st.rcol || 0x8a8580)); return (f, u, v) => f === 2 ? t(u, v) : undefined; })() }), 0, eulerAx(0, -.055, 0));
+    for (let i = 0; i < 3; i++) { const x = (R() - .5) * (w - 2), y = (R() - .5) * (d - 2), z = h + .3 - x * .055; if (R() < .5) tyre(B, x, y, z); else B.box([x, y, z + .05], [.8, .6, .03], tarp(pick2(R, [0x5b9aae, 0xd0a038, 0x8f8f8c])), 0, eulerAx(R() - .5, 0, 0)); }
+  }
+  if (st.awn) { const c = st.awn; B.box([hx + .55, 0, h * .72], [.62, hy * .7, .04], mat(c, { tex: (f, u, v) => f === 2 ? ((v * 16 + 400 | 0) % 12 < 6 ? undefined : shade(hex(c), .5)) : undefined }), 0, eulerAx(0, -.35, 0)); }
+  if (st.lean) for (let i = 0; i < 2; i++) { const y = (R() - .5) * (d - 2); B.box([hx + .28, y, .62], [.68, .55, .03], mat(0x8f8a88, { tex: (f, u, v) => { const q = (v * 16 + 400 | 0) & 3; return vnoise(u * 3 + 5, v * 3 + 5, i) > .62 ? K.rust : shade(hex(0x8f8a88), [.15, 0, -.2, -.35][q]); } }), 0, eulerAx(Math.PI, 1.15, 0)); }
+  return B.finish({ q: true, thr: 4 });
+}
+
+// ---- street props. each returns a sprite around the prop's centre
+const PROP = {
+  car(R, c = 0xb85a30, burnt) {
+    const B = BK, body = mat(burnt ? 0x4a3f3c : c, { tex: (f, u, v, w) => { const n = fbm(u * 2.2 + 9, (v + w) * 2.6 + 9, burnt ? 3 : 8); return n > .6 ? K.rust : n > .56 ? K.rust2 : undefined; } });
+    B.begin(200, 170, 100, 100); const dk = mat(0x241f28), gl = mat(burnt ? 0x1a161c : 0x31424c, { tex: (f, u, v, w) => vnoise(u * 6 + 9, (v + w) * 6 + 9, 2) > .62 ? hex(0x7f9aa2) : undefined });
+    B.box([0, 0, .5], [.82, 1.8, .24], body); B.box([0, .1, .8], [.7, .95, .16], gl); B.box([0, .1, 1.02], [.72, .85, .07], body); for (const s of [-1, 1]) for (const t of [-1, 1]) { B.box([s * .69, .1 + t * .9, .86], [.05, .06, .16], body); B.cyl([s * .78, t * 1.12, .3], AX[0], .3, .1, tyreM); }
+    B.box([0, 1.82, .42], [.8, .05, .09], mat(0x8a8a8c)); B.box([0, -1.82, .42], [.8, .05, .09], mat(0x8a8a8c)); for (const s of [-1, 1]) B.box([s * .6, 1.82, .6], [.14, .04, .07], mat(burnt ? 0x2a2228 : 0xe8d890)); B.box([.1, 1.2, .76], [.55, .4, .03], dk, 0, eulerAx(.2, .25, .1));
+    return B.finish({ q: true });
+  },
+  apc() {
+    const B = BK, c = hex(0x5d5f6b), m = mat(0x5d5f6b, { tex: (f, u, v, w) => { const n = fbm(u * 1.5 + 9, (v + w) * 1.7 + 9, 5); if (f === 0 && w > .1 && w < .38 && (v * 16 + 400 | 0) % 18 < 9) return hex(0x20242c); if (f === 0 && (v * 16 + 400 | 0) % 18 === 13) return shade(c, -.4); return n > .66 ? K.rust : n > .55 ? shade(c, -.12) : undefined; } });
+    B.begin(260, 240, 130, 140); B.box([0, 0, .95], [1.05, 2.5, .55], m); B.box([0, 2.65, .75], [1, .3, .35], m); B.box([0, 0, 1.56], [.95, 2.3, .07], mat(0x6c6e7a)); B.box([.1, -.7, 1.72], [.5, .6, .1], mat(0x50525e)); B.box([-.1, 1.1, 1.7], [.35, .35, .06], mat(0x3c3e48));
+    for (const s of [-1, 1]) for (const t of [-1.6, 0, 1.6]) B.cyl([s * 1, t, .42], AX[0], .42, .14, tyreM); B.box([0, 2.98, .75], [.9, .04, .08], mat(0xc2453a)); return B.finish({ q: true });
+  },
+  barrier(R, along, col) {
+    const B = BK, a = along ? [.22, 1.1] : [1.1, .22], b = along ? [.36, 1.1] : [1.1, .36], sd = R() * 99 | 0, m = mat(0xb4b0a8, { tex: (f, u, v, w) => { const t = along ? v : u; if (col && f !== 2 && Math.floor((t + w) * 3 + 90) % 2) return vnoise(t * 5 + 9, w * 6, sd) > .3 ? K.yellow : undefined; return ridge(t * 2 + 9, w * 3 + 9, sd) < .02 ? shade(hex(0xb4b0a8), -.4) : hash2(t * 16, w * 20, sd) > .95 ? shade(hex(0xb4b0a8), -.18) : undefined; } });
+    B.begin(110, 90, 55, 55); B.box([0, 0, .16], [b[0], b[1], .16], m, 1001); B.box([0, 0, .6], [a[0], a[1], .3], m, 1001); return B.finish({ q: true });
+  },
+  tyres(R, n = 3) { const B = BK; B.begin(70, 80, 35, 55); for (let i = 0; i < n; i++) tyre(B, (R() - .5) * .16, (R() - .5) * .16, i * .22); return B.finish({ q: true }); },
+  barrel() { const B = BK; B.begin(50, 60, 25, 42); B.cyl([0, 0, .5], AX[2], .33, .5, mat(0xc03a2a, { tex: (f, h, r, a) => { if (f) return r > .27 ? undefined : r < .06 ? hex(0x2a1a1a) : hex(0xa03024); const y = (h + .5) * 20 | 0; return y === 6 || y === 13 ? hex(0x7e2018) : y > 7 && y < 12 ? K.yellow : vnoise(a * 3 + 9, h * 7 + 9, 4) > .72 ? K.rust2 : undefined; } })); return B.finish({ q: true }); },
+  dumpster(R) { const B = BK, m = mat(0x4d7358, { tex: (f, u, v, w) => f !== 2 && ((u + v) * 16 + 400 | 0) % 9 === 0 ? hex(0x35503e) : fbm(u * 3 + 9, (v + w) * 3 + 9, 6) > .62 ? K.rust : undefined }); B.begin(110, 100, 55, 62); B.box([0, 0, .55], [.55, 1, .5], m); B.box([-.1, .3, 1.1], [.5, .66, .05], mat(0x3a5a46), 0, eulerAx(0, .14, 0)); B.box([.1, -.6, 1.08], [.3, .25, .12], mat(0x2c2a34)); B.box([.25, -.45, 1.12], [.16, .2, .1], mat(0xd9d6cb), 0, yawAx(.5)); return B.finish({ q: true }); },
+  crate(R) { const B = BK, m = mat(0xb98a4a, { tex: (f, u, v, w) => { const a = f === 0 ? v : u, b = f === 2 ? v : w, x = Math.abs(a), y = Math.abs(b); if (x > .34 || y > .34) return undefined; return ((a * 20 + 40 | 0) % 5 === 0) ? hex(0x6b4722) : hex(0x9c6f38); } }); B.begin(60, 66, 30, 44); B.box([0, 0, .45], [.45, .45, .45], m, 0, yawAx((R() - .5) * .3)); return B.finish({ q: true }); },
+  lamp(R, bent) { const B = BK, m = mat(0x4c4a56); B.begin(90, 140, 45, 120); B.box([0, 0, .12], [.16, .16, .12], m); B.cap([0, 0, 0], [0, 0, 3.6], .07, .05, m, 1100); B.cap([0, 0, 3.6], [bent ? .5 : .9, 0, bent ? 2.9 : 3.75], .05, .05, m, 1100); B.box([bent ? .6 : 1, 0, bent ? 2.8 : 3.72], [.2, .1, .06], mat(0x86848e)); return B.finish({ q: true }); },
+  rubble(R, big) {
+    const B = BK; B.begin(120, 90, 60, 52); const n = big ? 11 : 5, s = big ? 1 : .55; for (let i = 0; i < n; i++) { const a = R() * TAU, r = Math.sqrt(R()) * s, k = (.12 + R() * .2) * (big ? 1.3 : 1), c = R() < .3 ? 0xb4583f : R() < .5 ? 0xa9a59d : 0x8a8580; B.box([Math.cos(a) * r, Math.sin(a) * r, k * .6 + (big ? (s - r) * .28 : 0)], [k * (1 + R() * .7), k, k * .7], mat(c), 0, eulerAx(R() * 3, R() * .8 - .4, R() * .8 - .4)); }
+    return B.finish({ q: true });
+  },
+  hyd() { const B = BK, m = mat(0xd0702a); B.begin(40, 50, 20, 36); B.cyl([0, 0, .3], AX[2], .15, .3, m); B.sph(0, 0, .62, .16, m, 1200); B.box([0, 0, .42], [.24, .07, .07], m); B.box([0, 0, .42], [.07, .24, .07], m); return B.finish({ q: true }); },
+};
+
+// ---- ground
+function groundAt(x, y, X, Y) {
+  const road = x > 15 && x < 31, side = y > 20 && y < 28, n = fbm(x * .35, y * .35, 1), n2 = vnoise(x * 3, y * 3, 7);
+  const isRoad = road || side, walk = !isRoad && ((x > 12 && x <= 15) || (x >= 31 && x < 34.6) || (x > 34.6 ? 0 : 0) || (y > 17.6 && y <= 20) || (y >= 28 && y < 30.4));
+  if (isRoad) {
+    let c = hex(0x72616a); if (n > .56) c = hex(0x7b6a70); else if (n < .4) c = hex(0x675661);
+    const st = vnoise(road && !side ? x * 5 : x * .6, road && !side ? y * .35 : y * 5, 12); if (st > .72) c = shade(c, -.1); else if (st < .2) c = shade(c, .05);
+    if (hash2(X, Y, 3) > .975) c = shade(c, hash2(X, Y, 4) > .5 ? .14 : -.18);
+    // paint
+    const wear = vnoise(x * 2.3, y * 2.3, 21);
+    if (!side && Math.abs(x - 23) < .13 && ((y + 100) % 3) < 1.7 && wear > .3) c = hex(0xc9b7a6);
+    if (!road && Math.abs(y - 24) < .13 && ((x + 100) % 3) < 1.7 && wear > .3) c = hex(0xc9b7a6);
+    if (road && !side && (Math.abs(x - 15.55) < .09 || Math.abs(x - 30.45) < .09) && wear > .25) c = hex(0xb99a80);
+    if (road && ((y > 17.9 && y < 19.6) || (y > 28.4 && y < 30.1)) && ((x + 100) % 1.6) < .8 && wear > .38) c = hex(0xbfae9f);
+    const cr = ridge(x * .5, y * .5, 31); if (cr < .009) c = shade(c, -.42); else if (cr < .016 && n2 > .5) c = shade(c, .12);
+    const ph = vnoise(x * .33 + 7, y * .33, 44); if (ph > .86) c = ph > .875 ? hex(0x4e4049) : hex(0x3d3039);
+    const cu = Math.min(road && !side ? Math.min(x - 15, 31 - x) : 9, side && !road ? Math.min(y - 20, 28 - y) : 9); if (cu < .16) c = shade(c, -.45); else if (cu < .5 && n2 > .4) c = mix(c, hex(0xa98f76), .4);
+    return c;
+  }
+  if (walk) {
+    const along = (x > 12 && x <= 15) || (x >= 31 && x < 34.6), u = along ? y : x, v = along ? x : y, s = 1.5, ro = Math.floor(v / s + .01), uu = u + (ro & 1) * .75, a = Math.floor(uu / s), fu = uu / s - a, fv = v / s + .01 - ro, r = hash2(a, ro, 5);
+    let c = r > .8 ? hex(0xb9b8b0) : r > .45 ? hex(0xa9a9a5) : r > .15 ? hex(0x989a9b) : hex(0x858890); const e = Math.min(fu, 1 - fu, fv, 1 - fv) * s;
+    if (r < .06) { c = hex(0x6b5c55); if (n2 > .6) c = hex(0x57494a); } else if (e < .05 + n2 * .05) c = hex(0x3b343d); else if (e < .13) c = shade(c, fu < .1 || fv < .1 ? .22 : -.18); else if (ridge(x * .9, y * .9, 51 + (r * 9 | 0)) < .013) c = shade(c, -.45); else if (n > .58) c = shade(c, -.1);
+    const ed = along ? (x < 20 ? 15 - x : x - 31) : (y < 24 ? 20 - y : y - 28); if (ed < .13) c = shade(c, .25); return c;
+  }
+  let c = n > .52 ? hex(0x8b7863) : hex(0x7c6a59); if (n2 > .72) c = shade(c, -.14); if (hash2(X, Y, 8) > .97) c = shade(c, .2); return c;
+}
+
+// ---- scene compositing
+function putProp(p) {
+  const s = p.spr, X = p.X, Y = p.Y; for (let j = 0; j < s.h; j++) { const y = Y + j; if (y < 0 || y >= SH) continue; for (let i = 0; i < s.w; i++) { const x = X + i, a = j * s.w + i; if (x < 0 || x >= SW || !s.c[a]) continue; const k = y * SW + x, q = s.q[a] + p.q; if (q > scQ[k]) { scQ[k] = q; scCol[k] = s.c[a]; scId[k] = p.id; } } }
+}
+function addProp(spr, x, y, o = {}) {
+  const p = Object.assign({ id: 0, spr: o.own ? Object.assign({}, spr, { c: spr.c.slice() }) : spr, x, y, q: x + y, X: Math.round((x - y) * KX + SOX) - spr.ox, Y: Math.round((x + y) * KY + SOY) - spr.oy }, o);
+  let i = 1; while (W.props[i]) i++; p.id = i; W.props[i] = p; putProp(p);
+  if (o.shadow) { const [rx, ry] = o.shadow; for (let j = -ry * 16 | 0; j <= ry * 16; j++) for (let i = -rx * 16 | 0; i <= rx * 16; i++) { /* contact shadow drawn below */ } }
+  if (o.box) { const [hx, hy, h] = o.box, c = { x0: x - hx, y0: y - hy, x1: x + hx, y1: y + hy, h, p }; p.col = c; W.cols.push(c); stampH(c, h, p.id); }
+  return p;
+}
+function stampH(c, h, id) { for (let j = Math.max(0, Math.round(c.y0 * HR)); j < Math.min(MH * HR, Math.round(c.y1 * HR)); j++) for (let i = Math.max(0, Math.round(c.x0 * HR)); i < Math.min(MW * HR, Math.round(c.x1 * HR)); i++) { const k = j * MW * HR + i; if (h === 0 || h > hmap[k]) { hmap[k] = h; hid[k] = h ? id : 0; } } }
+function recompose(X, Y, w, h) {
+  const x0 = Math.max(0, X), x1 = Math.min(SW, X + w); for (let y = Math.max(0, Y); y < Math.min(SH, Y + h); y++) { const o = y * SW; scCol.set(gCol.subarray(o + x0, o + x1), o + x0); scQ.fill(-1e6, o + x0, o + x1); scId.fill(0, o + x0, o + x1); }
+  for (const p of W.props) if (p && p.X < X + w && p.X + p.spr.w > X && p.Y < Y + h && p.Y + p.spr.h > Y) {
+    const s = p.spr; for (let j = Math.max(0, Y - p.Y); j < Math.min(s.h, Y + h - p.Y); j++) for (let i = Math.max(0, X - p.X); i < Math.min(s.w, X + w - p.X); i++) { const a = j * s.w + i, x = p.X + i, y = p.Y + j; if (!s.c[a] || x < 0 || y < 0 || x >= SW || y >= SH) continue; const k = y * SW + x, q = s.q[a] + p.q; if (q > scQ[k]) { scQ[k] = q; scCol[k] = s.c[a]; scId[k] = p.id; } }
+  }
+}
+function removeProp(p) {
+  W.props[p.id] = undefined; if (p.col) { W.cols.splice(W.cols.indexOf(p.col), 1); stampH(p.col, 0, 0); for (const c of W.cols) if (c.x0 < p.col.x1 && c.x1 > p.col.x0 && c.y0 < p.col.y1 && c.y1 > p.col.y0) stampH(c, c.h, c.p.id); }
+  recompose(p.X, p.Y, p.spr.w, p.spr.h);
+}
+function swapSprite(p, spr) { const X = Math.min(p.X, Math.round((p.x - p.y) * KX + SOX) - spr.ox); const old = [p.X, p.Y, p.spr.w, p.spr.h]; p.spr = Object.assign({}, spr, { c: spr.c.slice() }); p.X = Math.round((p.x - p.y) * KX + SOX) - spr.ox; p.Y = Math.round((p.x + p.y) * KY + SOY) - spr.oy; recompose(...old); putProp(p); }
+
+const heightAt = (x, y) => { const i = x * HR | 0, j = y * HR | 0; return i < 0 || j < 0 || i >= MW * HR || j >= MH * HR ? 0 : hmap[j * MW * HR + i]; };
+const propAt = (x, y) => { const i = x * HR | 0, j = y * HR | 0; return i < 0 || j < 0 || i >= MW * HR || j >= MH * HR ? null : W.props[hid[j * MW * HR + i]]; };
+
+// ---- blood surface. thickness accumulates; colour is derived from it, so sprays, drips and pools blend into one liquid
+const BL = { thin: hex(0x7e161c), a: hex(0xa3141c), b: hex(0x860e17), c: hex(0x650a13), edge: hex(0xc22a2e), gl: hex(0xe8696a), gl2: hex(0xb3222a), hot: hex(0xffc0b0) };
+function bloodColour(i, x, y) {
+  const t = gBlood[i], g = gClean[i]; if (t < 30) return mix(g, BL.thin, .38 + t * .009); if (t < 80) return mix(g, BL.a, .82);
+  const up = gBlood[i - SW] || 0, lf = gBlood[i - 1] || 0, dn = gBlood[i + SW] || 0; if (t >= 80 && (up < 60 || lf < 60)) return BL.edge; if (dn < 60) return BL.c;
+  if (t > 130) { const n = vnoise(x * .13, y * .3, 77); if (n > .82) return BL.gl; if (n > .72) return BL.gl2; return n < .4 ? BL.c : BL.b; } return BL.b;
+}
+function gPut(i, c) { gCol[i] = c; if (!scId[i]) scCol[i] = c; }
+function addBlood(X, Y, amt) { X |= 0; Y |= 0; if (X < 1 || Y < 1 || X >= SW - 1 || Y >= SH - 1) return; const i = Y * SW + X; gBlood[i] = Math.min(255, gBlood[i] + amt); gPut(i, bloodColour(i, X, Y)); }
+function propPaint(i, X, Y, c, k) { const p = W.props[scId[i]]; if (!p) return; const a = (Y - p.Y) * p.spr.w + X - p.X; const v = mix(p.spr.c[a], c, k); if (!p.owned) { p.spr = Object.assign({}, p.spr, { c: p.spr.c.slice() }); p.owned = 1; } p.spr.c[a] = v; scCol[i] = v; }
+function stainAt(X, Y, amt) { X |= 0; Y |= 0; if (X < 1 || Y < 1 || X >= SW - 1 || Y >= SH - 1) return; const i = Y * SW + X; if (scId[i]) propPaint(i, X, Y, amt > 90 ? BL.b : BL.a, amt > 40 ? .88 : .5); else addBlood(X, Y, amt); }
+const gx = (x, y) => (x - y) * KX + SOX, gy = (x, y, z = 0) => (x + y) * KY - z * KZ + SOY;
+const wetAt = (x, y) => { const X = gx(x, y) | 0, Y = gy(x, y) | 0; return X < 0 || Y < 0 || X >= SW || Y >= SH ? 0 : gBlood[Y * SW + X]; };
+// a droplet hitting the ground; vx,vy is world velocity so it streaks the right way
+function splat(x, y, size, vx = 0, vy = 0) {
+  const X = gx(x, y), Y = gy(x, y); let dx = (vx - vy) * 2, dy = (vx + vy); const L = Math.hypot(dx, dy); if (L > .01) { dx /= L; dy /= L; }
+  const len = Math.min(16, L * .42 * (.5 + size * .5)) | 0;
+  if (size < 1.2) { addBlood(X, Y, 50); for (let k = 1; k <= len * .6; k++) addBlood(X + dx * k, Y + dy * k, 36 - k * 2); return; }
+  const r = size; for (let j = -r | 0; j <= r; j++) for (let i = -r * 1.6 | 0; i <= r * 1.6; i++) if (i * i / (r * r * 2.4) + j * j / (r * r * .75) <= 1) addBlood(X + i, Y + j, 70);
+  for (let k = 1; k <= len; k++) { const w = r * (1 - k / (len + 1)); for (let j = -w * .5 | 0; j <= w * .5; j++) addBlood(X + dx * (k + r), Y + dy * (k + r) + j, 60 - k * 2); }
+  if (len > 3) addBlood(X + dx * (len + r + 3), Y + dy * (len + r + 3), 50); else for (let k = 0; k < size; k++) { const a = rand(TAU), d = r * rand(1.6, 3); addBlood(X + Math.cos(a) * d * 1.4, Y + Math.sin(a) * d * .6, 45); }
+}
+// stamp a sprite permanently onto the ground
+function stampGround(sp, x, y, k = 0) { const X = Math.round(gx(x, y)) - sp.ox, Y = Math.round(gy(x, y)) - sp.oy; for (let j = 0; j < sp.h; j++) for (let i = 0; i < sp.w; i++) { const c = sp.c[j * sp.w + i], a = X + i, b = Y + j; if (!c || a < 0 || b < 0 || a >= SW || b >= SH) continue; const n = b * SW + a; gClean[n] = k ? shade(c, -k) : c; gBlood[n] = 0; gPut(n, gClean[n]); } }
+function scorch(x, y, r) { const X = gx(x, y), Y = gy(x, y), R = r * 16; for (let j = -R * .6 | 0; j < R * .6; j++) for (let i = -R | 0; i < R; i++) { const d = Math.hypot(i, j * 2) / R + (vnoise((X + i) * .16, (Y + j) * .3, 5) - .5) * .5; if (d > .95) continue; const a = X + i | 0, b = Y + j | 0; if (a < 1 || b < 1 || a >= SW - 1 || b >= SH - 1) continue; if (d > .7 && ((a + b) & 1)) continue; const n = b * SW + a, k = d < .3 ? .72 : d < .6 ? .5 : .3; gClean[n] = shade(gClean[n], -k); gPut(n, gBlood[n] ? shade(gCol[n], -k) : gClean[n]); } }
+// between waves the old blood dries to brown and becomes part of the street, so fresh blood reads on top
+function dryBlood() { for (let i = SW + 1; i < SW * SH - SW; i++) if (gBlood[i]) { const t = gBlood[i]; gClean[i] = mix(gClean[i], hex(t > 100 ? 0x451418 : 0x5c1f20), t < 30 ? .3 : t < 80 ? .55 : .8); gBlood[i] = 0; gPut(i, gClean[i]); } }
+
+function genWorld() {
+  gClean = new Uint32Array(SW * SH); gBlood = new Uint8Array(SW * SH); scCol = new Uint32Array(SW * SH); scQ = new Float32Array(SW * SH).fill(-1e6); scId = new Uint16Array(SW * SH); hmap = new Float32Array(MW * MH * HR * HR); hid = new Uint16Array(MW * MH * HR * HR);
+  W.props = []; W.cols = []; W.fires = []; W.barrels = []; const R = seeded(77);
+  for (let Y = 0; Y < SH; Y++) for (let X = 0; X < SW; X++) { const a = (X + .5 - SOX) / KX, b = (Y + .5 - SOY) / KY; gClean[Y * SW + X] = groundAt((a + b) / 2, (b - a) / 2, X, Y); }
+  // long shadows the back row throws on the pavement keep the scene grounded
+  gCol = gClean.slice(); scCol.set(gCol);
+  const cols = [[-34, -23], [-22, -11], [-10, 1], [2, 12], [36.6, 46], [48, 58], [60, 70]], segs = [[-42, -33], [-32, -22], [-21, -12], [-11, -3], [-2, 8], [8.6, 18], [30, 40], [40.6, 50], [51, 61], [62, 72], [73, 83], [84, 94]];
+  const pal = [hex(0xd8d5ca), hex(0xd8d5ca), hex(0xc9b9a4), hex(0xb9c0bc), hex(0xcf7d3a), hex(0x8fa7aa), hex(0xc9a27a)]; let first = 0;
+  for (const c of cols) for (const s of segs) {
+    const w = c[1] - c[0], d = s[1] - s[0], x = (c[0] + c[1]) / 2, y = (s[0] + s[1]) / 2, X = gx(x, y), Y = gy(x, y); if (X < -200 || X > SW + 200 || Y < -120 || Y > SH + 160) continue;
+    const front = c[0] > 30, near = c[1] === 12, r = R(), st = { w, d, h: front ? 1.9 + R() * .4 : near ? 3.1 + R() * 1.4 : 2.6 + R() * 1.8, roof: front ? (r < .7 ? 'corr' : 'flat') : r < .35 ? 'corr' : 'flat', wall: R() < .22 ? 'brick' : R() < .15 ? 'tin' : 'plaster', col: pick2(R, pal), rcol: pick2(R, [0x8a8580, 0x8a8580, 0x9a7a66, 0x7d8790]) };
+    if (near) { st.lean = R() < .7; if (R() < .5) st.awn = pick2(R, [0xc2453a, 0x3f7f96, 0xd0a038]); if (!first++) st.col = pal[0]; } if (st.wall === 'brick') st.col = hex(0xb4583f); if (st.wall === 'tin') st.col = hex(0x7f8b90);
+    addProp(buildingSprite(st, R), x, y, { box: [w / 2, d / 2, st.h] });
+  }
+  const P = (k, x, y, box, ...a) => addProp(PROP[k](R, ...a), x, y, { box });
+  P('apc', 18.2, 34, [1.1, 2.8, 1.6]); P('car', 27.6, 15, [.85, 1.85, 1.05], 0xb85a30); P('car', 19.3, 12.5, [.85, 1.85, 1.05], 0x5b8f9f); P('car', 28.4, 38.2, [.85, 1.85, 1.05], 0, true); P('dumpster', 13.2, 32.4, [.55, 1, 1.1]);
+  P('dumpster', 33.6, 17, [.55, 1, 1.1]); for (const [x, y, a, c] of [[21, 18.4, 0, 1], [25.4, 30, 0, 1], [15.8, 23.2, 1, 0], [31, 25.4, 1, 0], [23.4, 41.5, 0, 0], [22.6, 8.4, 0, 1]]) P('barrier', x, y, a ? [.3, 1.1, .9] : [1.1, .3, .9], a, c);
+  for (const [x, y] of [[13, 15.4], [33.4, 33], [12.9, 42.6]]) P('crate', x, y, [.45, .45, .9]); P('crate', 13.9, 14.9, [.45, .45, .9]);
+  for (const [x, y, n] of [[14.4, 29.2, 3], [32.2, 12.3, 2], [30.2, 44, 3]]) { P('tyres', x, y, [.42, .42, n * .22], n); }
+  W.fires.push({ x: 14.4, y: 29.2, z: .62, s: 1.2 }, { x: 28.4, y: 37, z: .9, s: .8 }, { x: 30.2, y: 44, z: .62, s: .8 });
+  for (const [x, y, b] of [[14.8, 19.3, 0], [31.2, 29.3, 1], [14.8, 39, 0], [31.2, 9, 0]]) P('lamp', x, y, [.12, .12, 3], b); P('hyd', 14.7, 10.6, [.16, .16, .7]); P('hyd', 31.4, 40.8, [.16, .16, .7]);
+  for (const [x, y, b] of [[24.6, 25.7, 0], [17, 27, 0], [29.8, 21.6, 1], [20.6, 45, 1], [33.2, 45.4, 1], [13.2, 7.4, 1], [25.8, 6.6, 0], [22.3, 36.4, 0], [30, 32.8, 0], [16.4, 16.6, 0]]) { const p = P('rubble', x, y, b ? [.9, .9, .4] : null, b); }
+  for (let i = 0; i < 260; i++) { const x = rand2(R, 11, 36), y = rand2(R, 2, 50), X = gx(x, y) | 0, Y = gy(x, y) | 0, c = pick2(R, [K.brick, hex(0xa9a59d), hex(0x8a8580), hex(0xd9d6cb), K.wood]), w = 1 + R() * 4 | 0; for (let j = 0; j < Math.max(1, w * .6); j++) for (let k = 0; k < w; k++) gPut((Y + j) * SW + X + k, gClean[(Y + j) * SW + X + k] = j ? shade(c, -.25) : c); for (let k = 0; k <= w; k++) { const n = (Y + Math.ceil(w * .6)) * SW + X + k; gPut(n, gClean[n] = shade(gClean[n], -.5)); } }
+  for (const c of W.cols) for (let y = (c.y0 - .3) * 16 | 0; y < (c.y1 + .5) * 16; y++) for (let x = (c.x0 - .3) * 16 | 0; x < (c.x1 + .45) * 16; x++) { const X = gx(x / 16, y / 16) | 0, Y = gy(x / 16, y / 16) | 0, i = Y * SW + X; if (X < 0 || Y < 0 || X >= SW || Y >= SH || sh_.has(i)) continue; sh_.add(i); gPut(i, gClean[i] = shade(gClean[i], -.32)); } sh_.clear();
+  for (const [x, y] of [[21.5, 24.6], [26.5, 34.8], [17, 9.6], [33, 21.5]]) addBarrel(x, y, R);
+}
+const sh_ = new Set(), rand2 = (R, a, b) => a + R() * (b - a);
+function addBarrel(x, y) { const p = addProp(PROP.barrel(), x, y, { box: [.33, .33, 1], own: 1, barrel: 1, hp: 30 }); W.barrels.push(p); return p; }
+</script>
+<script>
+'use strict';
+// ---------- characters: a small 3D rig baked into pixel sprites, so any limb can come off ----------
+const HEAD = 1, ARML = 2, ARMR = 4, LEGL = 8, LEGR = 16, HALF = 32, HELM = 64; // missing-part bits (HALF = top of skull gone, HELM = helmet knocked off)
+const FLESH = mat(0xa81e26), GUT = mat(0xd4727a), GUT2 = mat(0xb9525e), BONE = mat(0xe9dfc4), BRAIN = mat(0xe39a9c);
+// two-bone IK, returns the middle joint
+function ik(a, c, l1, l2, pole) {
+  let d = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], L = Math.hypot(...d) || 1e-4; const mx = (l1 + l2) * .995; if (L > mx) { const k = mx / L; c[0] = a[0] + d[0] * k; c[1] = a[1] + d[1] * k; c[2] = a[2] + d[2] * k; d = d.map(v => v * k); L = mx; }
+  const u = d.map(v => v / L), x = clamp((l1 * l1 - l2 * l2 + L * L) / (2 * L), -l1, l1), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), p = pole[0] * u[0] + pole[1] * u[1] + pole[2] * u[2]; let q = [pole[0] - u[0] * p, pole[1] - u[1] * p, pole[2] - u[2] * p]; const n = Math.hypot(...q) || 1; q = q.map(v => v / n * h);
+  return [a[0] + u[0] * x + q[0], a[1] + u[1] * x + q[1], a[2] + u[2] * x + q[2]];
+}
+const skin = o => { const s = Object.assign({ skin: 0x93a07a, shirt: 0x5b7f9a, pants: 0x4b4d5c, shoes: 0x2c2830, hair: 0x2a2226, style: 'short', sleeve: .5, sc: 1, fat: 1, eye: 0xf4e27a }, o); s.m = { skin: mat(s.skin), shirt: mat(s.shirt), pants: mat(s.pants), shoes: mat(s.shoes), hair: mat(s.hair), vest: s.vest ? mat(s.vest) : null, helm: s.helm ? mat(s.helm) : null, belt: mat(0x3a2c28) }; return s; };
+/* pose: yaw, pitch/roll (whole body), z, lean, hz (hip height), fl/fr feet, hl/hr hands, [f,s,z] local; ht head tilt, hy head yaw */
+function drawHuman(B, sk, P, mask = 0, blood = 0, torn = 0, gun = null) {
+  const m = sk.m, sc = sk.sc, cy = Math.cos(P.yaw), sy = Math.sin(P.yaw), cp = Math.cos(P.pitch || 0), sp = Math.sin(P.pitch || 0), cr = Math.cos(P.roll || 0), sr = Math.sin(P.roll || 0), pz = P.pz || 0, rz = P.z || 0, rf = P.f || 0;
+  const T = v => { let f = v[0], s = v[1], z = v[2] - pz; const f1 = f * cp + z * sp; z = z * cp - f * sp; const s1 = s * cr + z * sr; z = z * cr - s * sr; f = (f1 + rf) * sc; s = s1 * sc; z = (z + pz + rz) * sc; return [f * cy - s * sy, f * sy + s * cy, z]; };
+  const cap = (a, b, r1, r2, mt, id) => B.cap(T(a), T(b), r1 * sc, r2 * sc, mt, id), sph = (a, r, mt, id) => { const q = T(a); B.sph(q[0], q[1], q[2], r * sc, mt, id); };
+  const hz = P.hz, ln = P.lean || 0, cz = hz + .5, cf = ln, fat = sk.fat, hip = [0, 0, hz], ch = [cf, 0, cz];
+  const cz2 = cz - .06, shL = [cf, -.29 * (1 + (fat - 1) * .5), cz2 + .02], shR = [cf, .29 * (1 + (fat - 1) * .5), cz2 + .02], nk = [cf + .02, 0, cz + .1], ht = P.ht || 0, hs = P.hs || 0, hd = [cf + .05 + ht, hs, cz + .33 - Math.abs(ht) * .35 - Math.abs(hs) * .3];
+  const bl = [0, blood * .34, blood * .55 + (torn ? .1 : 0), blood * .5, blood * .5, blood * .32, blood * .32], anc = [hip, hd, ch, shL, shR, hip, hip]; for (let i = 1; i < 7; i++) { const a = T(anc[i]); B.part(i, bl[i], 11 * i, a[0], a[1], a[2]); }
+  const top = P.half !== 2, low = P.half !== 1; // half: 1 = only upper body, 2 = only legs
+  // legs
+  if (low) {
+    const leg = (s, ft, id, off) => {
+      const h = [0, s * .11 * fat, hz - .02]; if (off) { const k = [h[0] + (ft[0] - h[0]) * .35, h[1], h[2] - .17]; cap(h, k, .13, .115, m.pants, id); sph([k[0], k[1], k[2] - .05], .1, FLESH, id); sph([k[0], k[1], k[2] - .13], .045, BONE, id); return; }
+      const f = [ft[0], ft[1] * fat, ft[2] + .09], k = ik(h, f, .3, .3, P.knee || [1, s * .15, .2]); cap(h, k, .135, .11, m.pants, id); cap(k, f, .11, .09, sk.shorts ? m.skin : m.pants, id); cap([f[0] - .02, f[1], f[2] - .02], [f[0] + .12, f[1] + s * .02, f[2] - .03], .085, .075, m.shoes, id);
+    };
+    leg(-1, P.fl, 5, mask & LEGL); leg(1, P.fr, 6, mask & LEGR); cap([0, -.09 * fat, hz + .02], [0, .09 * fat, hz + .02], .16, .16, m.pants, 2);
+    if (!top) { sph([0, 0, hz + .12], .15, FLESH, 2); sph([.03, .04, hz + .2], .09, GUT, 7); sph([-.04, -.06, hz + .2], .08, GUT2, 7); sph([-.05, 0, hz + .27], .05, BONE, 7); }
+  }
+  if (top) {
+    const w = .11 * fat;
+    if (sk.shirt !== null) { const mt = sk.bare ? m.skin : m.shirt; cap([0, -w * .8, hz + .1], [cf, -w, cz2], .16 * fat, .185, mt, 2); cap([0, w * .8, hz + .1], [cf, w, cz2], .16 * fat, .185, mt, 2); if (fat > 1.15) sph([.1 + cf * .3, 0, hz + .2], .25 * fat, mt, 2); }
+    if (m.vest) { cap([.03 + cf * .4, -w * .8, hz + .2], [cf + .02, -w * .8, cz2 - .02], .185, .195, m.vest, 2); cap([.03 + cf * .4, w * .8, hz + .2], [cf + .02, w * .8, cz2 - .02], .185, .195, m.vest, 2); for (const s of [-.13, 0, .13]) { const q = T([.21 + cf * .5, s, hz + .2]); B.sph(q[0], q[1], q[2], .062 * sc, mat(shade(m.vest.c, .16)), 8); } }
+    if (sk.pack) { const q = T([cf - .24, 0, cz2 - .06]), a = eulerAx(P.yaw, -(P.pitch || 0), 0); B.box(q, [.1 * sc, .16 * sc, .19 * sc], mat(sk.pack), 9, a); }
+    if (torn >= 1) { sph([cf * .7 + .13, .06, hz + .33], .1, FLESH, 2); if (torn >= 2) { sph([cf * .7 + .14, -.05, hz + .24], .13, FLESH, 2); for (let i = 0; i < 3; i++) cap([cf * .7 + .25, -.09, hz + .3 + i * .07], [cf * .7 + .25, .1, hz + .32 + i * .07], .018, .018, BONE, 7); } if (torn >= 3) { sph([cf * .4 + .16, 0, hz + .14], .13, FLESH, 2); for (let i = 0; i < 4; i++) cap([cf * .4 + .25 + (i & 1) * .05, -.08 + i * .05, hz + .16 - (i & 1) * .05], [.27 + (i & 1) * .06, -.04 + i * .04, hz - .1 - (i * 7 % 3) * .07], .045, .04, i & 1 ? GUT : GUT2, 7); } }
+    if (!low) { sph([0, 0, hz + .02], .16, FLESH, 2); for (let i = 0; i < 5; i++) { const a = i * 1.9; cap([-.05, Math.sin(a) * .08, hz], [-.25 - i * .07, Math.sin(a) * .16, .05 / 1], .05, .04, i & 1 ? GUT : GUT2, 7); } cap([-.02, 0, hz], [-.22, .02, hz - .06], .04, .035, BONE, 7); }
+    // arms
+    const arm = (s, sh, hn, id, off) => {
+      if (off) { const e = [sh[0] + .03, sh[1] + s * .04, sh[2] - .1]; cap(sh, e, .105, .1, sk.bare ? m.skin : m.shirt, id); sph([e[0], e[1] + s * .01, e[2] - .05], .085, FLESH, id); sph([e[0], e[1] + s * .01, e[2] - .11], .04, BONE, id); return; }
+      const h = hn.slice(), e = ik(sh, h, .26, .26, P.elb ? [P.elb[0], s * P.elb[1], P.elb[2]] : [-.2, s * .7, -.8]), up = sk.bare || sk.sleeve <= 0 ? m.skin : m.shirt; cap(sh, e, .105, .085, up, id); cap(e, h, .085, .07, sk.sleeve >= 1 ? m.shirt : m.skin, id); sph(h, .08, sk.glove ? mat(sk.glove) : m.skin, id);
+    };
+    arm(-1, shL, P.hl, 3, mask & ARML); arm(1, shR, P.hr, 4, mask & ARMR);
+    // head
+    if (mask & HEAD) { cap([cf, 0, cz + .02], [cf + .02, 0, cz + .1], .09, .08, FLESH, 1); sph([cf + .01, 0, cz + .16], .04, BONE, 1); }
+    else {
+      const fx = 1 - Math.abs(ht) * .4, H = (f, s, z) => T([hd[0] + f, hd[1] + s, hd[2] + z]); cap(nk, [hd[0] - .02, hd[1], hd[2] - .12], .09, .09, m.skin, 1);
+      if (mask & HALF) { sph([hd[0], hd[1], hd[2] - .07], .19, m.skin, 1); sph([hd[0], hd[1], hd[2] + .03], .15, FLESH, 1); sph([hd[0] - .05, hd[1] + .05, hd[2] + .08], .1, BRAIN, 7); sph([hd[0] + .08, hd[1] - .08, hd[2] + .08], .05, BONE, 7); const e = H(.21, .07, -.04); B.dot(e[0], e[1], e[2], INK, 1, 2); }
+      else {
+        sph(hd, .235, m.skin, 1); cap([hd[0] + .04, hd[1] - .04, hd[2] - .1], [hd[0] + .04, hd[1] + .04, hd[2] - .1], .16, .16, m.skin, 1);
+        const st = mask & HELM ? 'short' : sk.style;
+        if (st === 'helm') { sph([hd[0] - .015, hd[1], hd[2] + .06], .275, m.helm, 7); cap([hd[0] - .05, hd[1] - .24, hd[2] + .01], [hd[0] - .05, hd[1] + .24, hd[2] + .01], .06, .06, m.helm, 7); }
+        else if (st === 'afro') { sph([hd[0] - .07, hd[1], hd[2] + .11], .29, m.hair, 7); }
+        else if (st === 'cap') { sph([hd[0] - .02, hd[1], hd[2] + .06], .245, m.hair, 7); cap([hd[0] + .2, hd[1] - .08, hd[2] + .08], [hd[0] + .2, hd[1] + .08, hd[2] + .08], .055, .055, m.hair, 7); }
+        else if (st === 'band') { sph([hd[0] - .03, hd[1], hd[2] + .05], .24, m.hair, 7); for (let i = 0; i <= 10; i++) { const a = i / 10 * TAU; sph([hd[0] + Math.cos(a) * .215, hd[1] + Math.sin(a) * .215, hd[2] + .085], .048, mat(sk.band), 8); } cap([hd[0] - .24, hd[1], hd[2] + .04], [hd[0] - .4 - (P.flap || 0), hd[1] + .05, hd[2] - .08], .035, .03, mat(sk.band), 8); }
+        else if (st === 'long') { sph([hd[0] - .05, hd[1], hd[2] + .06], .25, m.hair, 7); cap([hd[0] - .13, hd[1], hd[2]], [hd[0] - .16, hd[1], hd[2] - .28], .19, .12, m.hair, 7); }
+        else if (st !== 'bald') sph([hd[0] - .045, hd[1], hd[2] + .055], .24, m.hair, 7);
+        const eye = hex(sk.eye), v = sk.human ? 0 : 1; for (const s of [-1, 1]) { const e = H(.2 * fx, s * .095, -.03); if (cy * .7071 + sy * .7071 > -.75) B.dot(e[0], e[1], e[2], v ? eye : INK, 1, 2, 1.6); if (v) { const b = H(.2, s * .095, .035); B.dot(b[0], b[1], b[2], INK, 1, 1, 1.6); } } if (v) { const q = H(.2, 0, -.15); B.dot(q[0], q[1], q[2], hex(0x4a0a12), 3, P.bite ? 3 : 2, 2); if (blood > .1) { const j = H(.19, .02, -.21); B.dot(j[0], j[1], j[2], hex(0xa3141c), 2, 2, 2); } }
+      }
+    }
+    if (gun) { const o = T([gun.f, gun.s, gun.z]), a = eulerAx(P.yaw + (gun.yw || 0), gun.p || 0, gun.r || 0); drawGun(B, gun.w, o, a, gun); }
+  }
+}
+// ---------- guns, as boxes in gun space: [f0,f1,z0,z1,halfwidth,colour] ----------
+const GM = 0x3c3d48, GD = 0x2a2a34, GL = 0x646674, GW = 0x8a5528, GO = 0x5c5a38;
+const GUNS = {
+  pistol: { b: [[-.02, .3, .02, .1, .035, GL], [-.02, .08, -.12, .03, .032, GD]], mz: .3, g: .02, h: .04, pist: 1 },
+  smg: { b: [[-.1, .38, 0, .11, .042, GM], [.38, .5, .03, .08, .025, GD], [.12, .2, -.22, 0, .03, GD], [-.04, .04, -.12, 0, .03, GD], [-.3, -.1, .03, .07, .02, GL]], mz: .5, g: 0, h: .3 },
+  shotgun: { b: [[-.08, .34, 0, .1, .042, GM], [.3, .86, .055, .1, .028, GL], [.3, .74, .0, .05, .026, GD], [.4, .62, -.03, .05, .045, GW], [-.42, -.06, -.07, .06, .036, GW]], mz: .86, g: -.02, h: .5, pump: 3 },
+  rifle: { b: [[-.12, .4, 0, .11, .042, GM], [.4, .66, .01, .09, .04, GW], [.62, .9, .04, .075, .02, GD], [.14, .24, -.2, .0, .032, GO], [-.02, .05, -.12, 0, .03, GD], [-.44, -.1, -.05, .07, .034, GW], [.02, .22, .11, .16, .02, GD]], mz: .92, g: 0, h: .5 },
+  sniper: { b: [[-.14, .46, 0, .11, .045, GO], [.44, 1.12, .045, .09, .024, GD], [1.08, 1.22, .03, .105, .042, GL], [.02, .34, .14, .2, .032, GD], [.12, .24, -.13, 0, .034, GD], [-.02, .05, -.12, 0, .03, GD], [-.48, -.12, -.07, .08, .036, GO]], mz: 1.22, g: 0, h: .44 },
+  chainsaw: { b: [[-.2, .22, -.07, .15, .085, 0xd0562a], [-.12, .1, .15, .19, .05, GD], [.22, .32, -.02, .1, .06, GD], [.3, 1.02, -.01, .1, .022, 0xa9abb2]], mz: 1, g: -.08, h: .2, saw: 1 },
+  flamer: { b: [[-.2, .4, -.01, .1, .05, 0x8c8f98], [.4, .85, .02, .075, .03, GD], [.82, .94, .0, .1, .05, 0xc2703a], [-.1, .3, -.16, -.03, .06, 0xc03a2a], [-.4, -.18, -.04, .06, .03, GD]], mz: .95, g: -.05, h: .5 },
+  minigun: { b: [[-.32, .2, -.09, .15, .1, GM], [.2, .28, -.06, .13, .09, GL], [.74, .8, -.05, .12, .08, GL], [-.1, .16, .15, .2, .03, GD], [-.24, .06, -.24, -.09, .09, GO]], mz: .92, g: -.18, h: .16, mini: 1 },
+  rocket: { b: [[-.5, .62, -.01, .16, .075, GO], [.6, .72, -.04, .19, .1, GM], [-.58, -.48, -.03, .18, .095, GM], [.0, .08, -.14, 0, .03, GD], [.72, .92, .02, .13, .05, 0xc2453a]], mz: .9, g: .04, h: .36 },
+};
+const GMAT = new Map(), gmat = c => { let m = GMAT.get(c); if (!m) GMAT.set(c, m = mat(c)); return m; };
+function drawGun(B, w, o, a, st = {}) {
+  const g = GUNS[w], P = (f, s, z) => [0, 1, 2].map(i => o[i] + a[0][i] * f + a[1][i] * s + a[2][i] * z);
+  g.b.forEach((b, i) => { if (st.nomag && (i === 2 || i === 3) && !g.pump && !g.pist) return; const k = g.pump === i ? -(st.pump || 0) * .14 : 0; B.box(P((b[0] + b[1]) / 2 + k, 0, (b[2] + b[3]) / 2), [(b[1] - b[0]) / 2, b[4], (b[3] - b[2]) / 2], gmat(b[5]), 20 + i, a); });
+  if (g.mini) for (let i = 0; i < 6; i++) { const t = i / 6 * TAU + (st.spin || 0), s = Math.cos(t) * .055, z = .035 + Math.sin(t) * .055; B.cap(P(.2, s, z), P(.92, s, z), .024, .024, gmat(i & 1 ? GL : GD), 40 + i); }
+  if (g.saw) for (let i = 0; i < 9; i++) { const t = (i + (st.spin || 0) % 1) / 9; for (const z of [.115, -.025]) { const q = P(.32 + t * .7, 0, z); B.dot(q[0], q[1], q[2], hex(0x3a2a30), 1, 1, 3); } }
+}
+// ---------- poses ----------
+const POSE = {
+  // zombies. style 0 arms out, 1 one arm out, 2 arms hanging
+  walk(yaw, ph, style = 0, run = 0) {
+    const s = Math.sin(ph), c = Math.cos(ph), st = run ? .34 : .2, lf = run ? .2 : .08, b = Math.abs(s) * .03, sw = Math.sin(ph) * .05;
+    const P = { yaw, hz: .6 - b, lean: run ? .2 : .1, ht: run ? .06 : .03, hs: style === 1 ? .07 : style === 2 ? -.06 : 0, fl: [s * st, -.12, Math.max(0, c) * lf], fr: [-s * st, .12, Math.max(0, -c) * lf], roll: sw * .8 };
+    const up = [.55, .16, 1.04]; P.hl = style === 2 ? [.12 - s * .16, -.36, .62] : [up[0], -up[1] - .02, up[2] + sw]; P.hr = style ? [.14 + s * .16, .36, .6] : [up[0] - .05, up[1] + .04, up[2] - .05 - sw];
+    if (run) { P.hl = [.3 - s * .3, -.28, .95 - s * .1]; P.hr = [.3 + s * .3, .28, .95 + s * .1]; } return P;
+  },
+  attack(yaw, t) { const k = t < .45 ? t / .45 : 1 - (t - .45) / .55, z = lerp(1.05, t < .45 ? 1.5 : .85, k), f = lerp(.4, t < .45 ? .3 : .6, k); return { yaw, hz: .58, lean: .1 + (t > .45 ? .14 : -.05), ht: .06, bite: 1, fl: [.18, -.13, 0], fr: [-.16, .13, 0], hl: [f, -.16, z], hr: [f, .16, z + .05] }; },
+  crawl(yaw, ph) { const s = Math.sin(ph); return { yaw, pitch: 1.32, pz: 0, z: .2, f: -.75, hz: .6, lean: -.06, ht: -.12, fl: [-.02 + s * .05, -.14, .02], fr: [-.02 - s * .05, .15, .02], hl: [.12, -.26, 1.42 + s * .16], hr: [.12, .26, 1.42 - s * .16], elb: [.3, .9, 0], bite: 1 }; },
+  stagger(yaw, k, v) { return { yaw, hz: .57, lean: -.16 * k, ht: -.1 * k, hs: (v ? .1 : -.1) * k, roll: (v ? .12 : -.12) * k, fl: [-.2 * k, -.15, 0], fr: [.2 * k, .15, 0], hl: [.25, -.45, 1 + .1 * k], hr: [.2, .5, 1.1] }; },
+  headless(yaw, ph) { const s = Math.sin(ph), c = Math.cos(ph * 1.3); return { yaw, hz: .57 + s * .02, lean: -.05 + s * .07, roll: c * .1, fl: [s * .12, -.15, 0], fr: [-s * .12, .15, 0], hl: [.25 + s * .15, -.32, 1.1 + c * .3], hr: [.25 - c * .15, .34, 1.1 + s * .3] }; },
+  // t 0..1, dir 1 = onto face, -1 = onto back
+  fall(yaw, t, dir, v) { const e = t * t * (3 - 2 * t), b = Math.sin(t * Math.PI), sp = [[.16, .5, 1.5], [.1, .62, 1.05], [-.05, .4, .6]][v], s2 = [[.5, 1.05], [.36, .55], [.55, 1.5]][v]; return { yaw, pitch: dir * e * 1.5, z: .13 * e - b * .02, f: -dir * e * .8, hz: .6 - b * .12, lean: dir * b * .12, ht: 0, hs: e * (v - 1) * .1, fl: [dir * (b * .3), -.12 - e * .1, 0], fr: [e * (v === 1 ? .3 : -.02), .12 + e * .12, e * (v === 1 ? .2 : 0)], hl: [lerp(.3, sp[0], e), -lerp(.3, sp[1], e), lerp(1, sp[2], e)], hr: [lerp(.3, .1, e), lerp(.3, s2[0], e), lerp(1, s2[1], e)], elb: [0, 1, 0] }; },
+};
+// ---------- casts ----------
+const RIOTV = 0x343a48;
+const ZSKINS = {
+  walker: [skin({ shirt: 0xc2453a, pants: 0x4d5a78, skin: 0x8f9f74, hair: 0x2a2226 }), skin({ shirt: 0x5b9aae, pants: 0x5a4a40, skin: 0x9aa884, style: 'bald' }), skin({ shirt: 0xe3dfd0, pants: 0xd0a038, skin: 0x7f8f6a, shorts: 1, sleeve: 0 }), skin({ bare: 1, pants: 0x3f6a86, skin: 0xa3ab84, hair: 0x4a3424, shorts: 1 }), skin({ shirt: 0xd9728a, pants: 0x8d4a6a, skin: 0x8a986e, style: 'afro', hair: 0x4c4850, sleeve: 0 }), skin({ shirt: 0x6f8a52, pants: 0x4a4438, skin: 0x94a27e, style: 'cap', hair: 0xc2453a }), skin({ shirt: 0xd08a3a, pants: 0x3c4250, skin: 0x86966c, style: 'long', hair: 0xb06a2a, sleeve: 1 })],
+  runner: [skin({ bare: 1, pants: 0x9a3a30, skin: 0xb58d74, style: 'bald', shorts: 1, eye: 0xffffff }), skin({ shirt: 0x2f3440, pants: 0x596070, skin: 0xb09078, hair: 0x201a20, sleeve: 0, eye: 0xffffff }), skin({ shirt: 0xe0b02c, pants: 0x2c3040, skin: 0xa98a70, hair: 0xd8742c, eye: 0xffffff })],
+  soldier: [skin({ shirt: 0x5f6142, pants: 0x55573c, vest: 0x4a4c34, helm: 0x6a6c48, style: 'helm', skin: 0x8f9f74, sleeve: 1 })],
+  riot: [skin({ shirt: 0x3f4658, pants: 0x3a3f50, vest: RIOTV, helm: 0x2c3444, style: 'helm', skin: 0x87946e, sleeve: 1, sc: 1.12, eye: 0xff9a3a })],
+  bloater: [skin({ shirt: 0x9aa05a, bare: 1, pants: 0x5a5648, skin: 0xa7b368, style: 'bald', fat: 1.55, sc: 1.12, eye: 0xd8ff6a })],
+  spitter: [skin({ bare: 1, pants: 0x55484e, skin: 0x7fa86a, style: 'long', hair: 0x35402c, sc: 1.02, eye: 0xc8ff50 })],
+  brute: [skin({ bare: 1, pants: 0x3c3a4a, skin: 0xa8786a, style: 'bald', fat: 1.35, sc: 1.65, eye: 0xff5a3a })],
+  butcher: [skin({ shirt: 0xd8cdb8, pants: 0x4b3a3c, skin: 0xb5877a, style: 'bald', fat: 1.5, sc: 2.15, sleeve: 0, eye: 0xff3020, vest: 0xb8a68e })],
+  crisp: [skin({ bare: 1, skin: 0x2e2428, pants: 0x241c22, shoes: 0x1c161a, style: 'bald', eye: 0xff8a30 })],
+};
+const SK_HERO = skin({ human: 1, skin: 0xd9a27a, shirt: 0x5a6470, pants: 0x6a6248, vest: 0x494e5a, shoes: 0x2c2830, hair: 0xb5521f, style: 'band', band: 0xd8352c, sleeve: .5, glove: 0x2c2a34, pack: 0x7a5a38 });
+// ---------- lazy sprite cache ----------
+let SPR = new Map(), OLD = new Map();
+function cached(key, make) { let s = SPR.get(key); if (s) return s; s = OLD.get(key) || make(); SPR.set(key, s); if (SPR.size > 5000) { OLD = SPR; SPR = new Map(); } return s; }
+const YAWS = 16, qyaw = a => ((Math.round(a / TAU * YAWS) % YAWS) + YAWS) % YAWS;
+function zSprite(kind, vr, anim, yaw, fr, mask, blood, torn, x = 0) {
+  const y = qyaw(yaw), b = clamp(Math.round(blood * 4), 0, 4), key = kind + vr + anim + '|' + y + '|' + fr + '|' + mask + '|' + b + '|' + torn + '|' + x;
+  return cached(key, () => {
+    const sk = ZSKINS[kind][vr % ZSKINS[kind].length], a = y / YAWS * TAU; let P;
+    if (anim === 'walk') P = POSE.walk(a, fr / 8 * TAU, x); else if (anim === 'run') P = POSE.walk(a, fr / 8 * TAU, x, 1); else if (anim === 'atk') P = POSE.attack(a, fr / 5); else if (anim === 'crawl') P = POSE.crawl(a, fr / 6 * TAU); else if (anim === 'stag') P = POSE.stagger(a, 1 - fr / 3, x); else if (anim === 'nohead') P = POSE.headless(a, fr / 6 * TAU); else P = POSE.fall(a, fr / 6, x % 2 ? 1 : -1, (x >> 1) % 3);
+    if (anim === 'crawl' && (mask & LEGL) && (mask & LEGR)) P.half = 1; if (anim === 'fall' && torn >= 8) P.half = torn - 7;
+    const s = sk.sc, w = 100 * s | 0, h = 90 * s | 0; BK.begin(w, h, w / 2 | 0, h * .66 | 0); drawHuman(BK, sk, P, mask, b / 4, torn > 7 ? 2 : torn, null); if (kind === 'butcher' && anim !== 'fall' && !(mask & ARMR)) cleaver(P, sk); return BK.finish({ thr: 2.2 });
+  });
+}
+function cleaver(P, sk) { const s = sk.sc, h = P.hr, cy = Math.cos(P.yaw), sy = Math.sin(P.yaw), o = [(h[0] * cy - h[1] * sy) * s, (h[0] * sy + h[1] * cy) * s, h[2] * s], a = eulerAx(P.yaw, .7, 0); BK.box([o[0] + a[0][0] * .15, o[1] + a[0][1] * .15, o[2] + a[0][2] * .15], [.2, .05, .05], mat(0x6a4426), 20, a); BK.box([o[0] + a[0][0] * .7, o[1] + a[0][1] * .7, o[2] + a[0][2] * .7 - .08], [.4, .035, .22], mat(0xb8bac2, { tex: (f, u, v, w) => vnoise(u * 6 + 9, w * 8 + 9, 3) > .58 ? BL.a : undefined }), 21, a); }
+// ---------- gibs: single body parts tumbling through 8 orientations ----------
+const GROT = 8;
+function gibSprite(type, skey, vr, rot) {
+  return cached('g' + type + skey + vr + '|' + rot, () => {
+    const sk = (ZSKINS[skey] || ZSKINS.walker)[vr % (ZSKINS[skey] || ZSKINS.walker).length], m = sk.m, s = sk.sc, a = eulerAx(rot / GROT * TAU, rot * 1.7, rot * .9), B = BK; B.begin(110, 110, 55, 55);
+    const P = (f, r, z) => [0, 1, 2].map(i => (a[0][i] * f + a[1][i] * r + a[2][i] * z) * s), cap = (p, q, r1, r2, mt, id) => B.cap(P(...p), P(...q), r1 * s, r2 * s, mt, id), sph = (p, r, mt, id) => { const q = P(...p); B.sph(q[0], q[1], q[2], r * s, mt, id); };
+    for (let i = 1; i < 7; i++) B.part(i, .38, i * 5, 0, 0, 0); const sl = sk.bare || sk.sleeve <= 0 ? m.skin : m.shirt;
+    switch (type) {
+      case 'arm': cap([-.22, 0, 0], [0, 0, .04], .1, .085, sl, 3); cap([0, 0, .04], [.24, 0, -.04], .085, .07, sk.sleeve >= 1 ? m.shirt : m.skin, 3); sph([.3, 0, -.04], .08, m.skin, 3); for (const k of [-1, 0, 1]) cap([.32, k * .04, -.04], [.4, k * .06, -.07], .025, .022, m.skin, 3); sph([-.26, 0, 0], .085, FLESH, 7); sph([-.33, 0, 0], .04, BONE, 7); break;
+      case 'leg': cap([-.28, 0, 0], [0, 0, .05], .125, .11, m.pants, 5); cap([0, 0, .05], [.26, 0, 0], .11, .09, sk.shorts ? m.skin : m.pants, 5); cap([.3, 0, 0], [.32, 0, .14], .085, .07, m.shoes, 6); sph([-.33, 0, 0], .1, FLESH, 7); sph([-.42, 0, 0], .045, BONE, 7); break;
+      case 'head': { sph([0, 0, 0], .235, m.skin, 1); sph([.04, 0, -.1], .16, m.skin, 1); if (sk.style !== 'bald' && sk.style !== 'helm') sph([-.045, 0, .055], .242, m.hair, 8); sph([-.03, 0, -.22], .1, FLESH, 7); sph([-.03, 0, -.3], .045, BONE, 7); for (const k of [-1, 1]) { const e = P(.215, k * .095, -.02); B.dot(e[0], e[1], e[2], hex(sk.eye), 1, 2, 1.5); } const q = P(.2, 0, -.14); B.dot(q[0], q[1], q[2], hex(0x4a0a12), 3, 2, 2); break; }
+      case 'jaw': cap([0, -.09, 0], [.1, 0, 0], .055, .05, m.skin, 1); cap([.1, 0, 0], [0, .09, 0], .05, .055, m.skin, 1); sph([.06, 0, .05], .035, BONE, 7); sph([.02, .05, .05], .03, BONE, 7); sph([0, 0, -.02], .06, FLESH, 7); break;
+      case 'skull': cap([-.05, 0, 0], [.05, .02, 0], .075, .06, BONE, 7); sph([0, .02, -.05], .07, FLESH, 8); if (sk.style !== 'bald') sph([0, 0, .05], .07, m.hair, 9); break;
+      case 'brain': sph([0, -.05, 0], .085, BRAIN, 7); sph([0, .05, 0], .08, BRAIN, 8); sph([.05, 0, -.03], .055, FLESH, 9); break;
+      case 'eye': sph([0, 0, 0], .075, mat(0xf2ead8), 7); { const q = P(.07, 0, 0); B.dot(q[0], q[1], q[2], INK, 2, 2, 1); } sph([-.09, 0, 0], .03, FLESH, 8); sph([-.13, .02, 0], .025, FLESH, 8); break;
+      case 'torso': cap([0, -.1, -.14], [0, -.11, .14], .16, .185, sk.bare ? m.skin : m.shirt, 2); cap([0, .1, -.14], [0, .11, .14], .16, .185, sk.bare ? m.skin : m.shirt, 2); if (m.vest) cap([.03, -.08, 0], [.03, .08, .1], .2, .2, m.vest, 2); sph([0, 0, -.26], .15, FLESH, 7); sph([0, .04, -.32], .08, GUT, 8); sph([0, 0, .3], .1, FLESH, 7); sph([0, 0, .37], .04, BONE, 9); break;
+      case 'ribs': for (let i = 0; i < 4; i++) for (const k of [-1, 1]) { cap([-.1, 0, i * .08 - .12], [.02, k * .15, i * .08 - .13], .028, .026, BONE, 7 + i); cap([.02, k * .15, i * .08 - .13], [.13, k * .06, i * .08 - .16], .026, .022, BONE, 7 + i); } cap([-.12, 0, -.22], [-.12, 0, .2], .045, .045, BONE, 12); sph([0, 0, -.05], .1, FLESH, 13); break;
+      case 'hips': cap([0, -.09, 0], [0, .09, 0], .17, .17, m.pants, 5); sph([0, 0, .13], .14, FLESH, 7); sph([.04, .05, .18], .08, GUT, 8); break;
+      case 'heart': sph([0, 0, 0], .085, mat(0x8e1420), 7); sph([.02, .05, .04], .06, mat(0xb8202c), 7); cap([0, 0, .06], [.02, .03, .14], .03, .025, GUT, 8); break;
+      case 'bone': cap([-.14, 0, 0], [.14, 0, 0], .035, .035, BONE, 7); sph([-.15, .03, 0], .045, BONE, 7); sph([-.15, -.03, 0], .045, BONE, 7); sph([.14, 0, 0], .06, FLESH, 8); break;
+      case 'meat': sph([0, 0, 0], .1, FLESH, 7); sph([.06, .05, .02], .075, mat(0x8a141c), 8); sph([-.05, .02, .05], .05, GUT, 9); break;
+      case 'bit': sph([0, 0, 0], .065, rot & 1 ? FLESH : mat(0x8a141c), 7); break;
+      case 'helmet': sph([0, 0, 0], .27, m.helm || mat(0x555555), 7); sph([0, 0, -.12], .22, mat(0x1c1820), 8); break;
+      case 'cap': sph([0, 0, 0], .22, m.hair, 7); cap([.2, -.08, 0], [.2, .08, 0], .055, .055, m.hair, 7); break;
+    }
+    return BK.finish({ thr: 2 });
+  });
+}
+const gunIcon = (w, dark) => cached('icon' + w, () => { BK.begin(200, 110, 80, 60, 2.1); drawGun(BK, w, [0, 0, 0], yawAx(-Math.PI / 4)); return BK.finish({ thr: 2 }); });
+</script>
+<script>
+'use strict';
+// ---------- blood, gibs, guts, smoke, fire, sparks, casings, lights ----------
+const GRAV = 13, ND = 16000, dX = new Float32Array(ND), dY = new Float32Array(ND), dZ = new Float32Array(ND), dU = new Float32Array(ND), dV = new Float32Array(ND), dW = new Float32Array(ND), dS = new Float32Array(ND), dOn = new Uint8Array(ND); let dI = 0, dLive = 0;
+const FX = { gibs: [], ropes: [], pools: [], spurts: [], puffs: [], sparks: [], shells: [], lights: [], drips: [], tracers: [], lens: [], pops: [] };
+let GORE = 1; // gore setting multiplier
+function resetFx() { for (const k in FX) FX[k].length = 0; dOn.fill(0); }
+function drop(x, y, z, u, v, w, s) { const i = dI; dI = (dI + 1) % ND; dX[i] = x; dY[i] = y; dZ[i] = z; dU[i] = u; dV[i] = v; dW[i] = w; dS[i] = s; dOn[i] = 1; }
+/* cone of droplets. (dx,dy,dz) direction, spd top speed, spr cone width. Mostly fine spray with a few fat globs, like the real thing */
+function burst(x, y, z, dx, dy, dz, n, spd, spr) {
+  n = n * GORE | 0; for (let i = 0; i < n; i++) {
+    const k = Math.random(), s = spd * (.12 + .88 * k * k), a = rand(TAU), r = spr * Math.sqrt(Math.random()) * (1.25 - k * .7), b = rand(-1, 1) * r;
+    const size = Math.random(); drop(x + rand(-.06, .06), y + rand(-.06, .06), z + rand(-.06, .06), dx * s + Math.cos(a) * r * spd * .4, dy * s + Math.sin(a) * r * spd * .4, dz * s + b * spd * .35 + rand(.4, 1.6), size > .985 ? 3.2 : size > .93 ? 2.2 : size > .72 ? 1.4 : .8);
+  }
+}
+const puff = (x, y, z, kind, r, life, o) => { if (FX.puffs.length < 900) FX.puffs.push(Object.assign({ x, y, z, vx: rand(-.3, .3), vy: rand(-.3, .3), vz: .3, r, dr: r * .8, t: 0, life, kind }, o)); };
+function mist(x, y, z, dx, dy, n, r = .22) { for (let i = 0; i < n; i++) puff(x, y, z, 'blood', r * rand(.6, 1.3), rand(.25, .55), { vx: dx * rand(3) + rand(-.6, .6), vy: dy * rand(3) + rand(-.6, .6), vz: rand(-.2, .8), dr: r * 2 }); }
+function pool(x, y, R, rate = 1) {
+  const X = gx(x, y) | 0, Y = gy(x, y) | 0, sd = irand(0, 999), l = [], M = R * 1.5 | 0; if (FX.pools.length > 70) { const p = FX.pools.shift(); while (p.i < p.l.length) step1(p); }
+  for (let j = -M >> 1; j <= M >> 1; j++) for (let i = -M; i <= M; i++) { const d = Math.hypot(i, j * 2) / R + (vnoise(i * .14 + 50, j * .28 + 50, sd) - .5) * .95; if (d < 1) l.push([i, j, d]); } l.sort((a, b) => a[2] - b[2]);
+  FX.pools.push({ X, Y, l, i: 0, rate: rate * l.length / 3.2 });
+}
+function step1(p) { const a = p.l[p.i++]; addBlood(p.X + a[0], p.Y + a[1], a[2] < .75 ? 150 : 85); }
+const spurt = (o, z, T, k = 1, part = '') => { FX.spurts.push({ o, z, T, t: 0, k, part, a: rand(TAU), acc: 0 }); };
+function gib(type, x, y, z, vx, vy, vz, sk = 'walker', vr = 0) {
+  const g = { type, sk, vr, x, y, z, vx, vy, vz, r: rand(GROT), sp: rand(-14, 14), t: 0, rest: 0, big: 'arm leg head torso ribs hips'.includes(type) }; FX.gibs.push(g); if (FX.gibs.length > 260) { const i = FX.gibs.findIndex(g => g.rest > .5); if (i >= 0) stampGib(FX.gibs.splice(i, 1)[0]); else FX.gibs.shift(); } return g;
+}
+function stampGib(g) { if (heightAt(g.x, g.y) > .05) return; const s = gibSprite(g.type, g.sk, g.vr, (g.r | 0) % GROT); stampGround(s, g.x, g.y, .08); }
+function rope(x, y, z, vx, vy, vz, n = 9, att = null) { const p = []; for (let i = 0; i < n; i++) { const a = rand(TAU), k = i / n; p.push({ x: x + Math.cos(a) * .04, y: y + Math.sin(a) * .04, z: z + rand(.05), a: x - vx * .016 * k, b: y - vy * .016 * k, c: z - vz * .016 * k }); } FX.ropes.push({ p, t: 0, att, L: rand(.1, .14) }); if (FX.ropes.length > 40) stampRope(FX.ropes.shift()); }
+function light(x, y, z, r, col, life, k = 1) { if (FX.lights.length < 60) FX.lights.push({ x, y, z, r, c: hex(col), life, t: 0, k }); }
+function spark(x, y, z, vx, vy, vz, life, kind = 0) { if (FX.sparks.length < 1200) FX.sparks.push({ x, y, z, vx, vy, vz, t: 0, life, kind }); }
+function sparks(x, y, z, dx, dy, n, spd = 7) { for (let i = 0; i < n; i++) { const a = rand(TAU); spark(x, y, z, dx * spd * rand(.2, 1) + Math.cos(a) * 2.4, dy * spd * rand(.2, 1) + Math.sin(a) * 2.4, rand(0, 5), rand(.12, .4)); } }
+function debris(x, y, z, dx, dy, n, col, spd = 4) { for (let i = 0; i < n; i++) { const a = rand(TAU); spark(x, y, z, dx * spd * rand(1) + Math.cos(a) * rand(2.4), dy * spd * rand(1) + Math.sin(a) * rand(2.4), rand(1, 5), rand(.4, .9), col); } }
+const lensHit = n => { for (let i = 0; i < n * .6 * GORE; i++) FX.lens.push({ x: rand(VW), y: rand(VH), r: rand(2.5, 10), t: 0, life: rand(1.2, 2.6), v: rand(2, 14), sd: irand(0, 99) }); if (FX.lens.length > 40) FX.lens.splice(0, FX.lens.length - 40); };
+
+function updateFx(dt) {
+  dLive = 0;
+  for (let i = 0; i < ND; i++) if (dOn[i]) {
+    dLive++; dW[i] -= GRAV * dt; dX[i] += dU[i] * dt; dY[i] += dV[i] * dt; dZ[i] += dW[i] * dt; const x = dX[i], y = dY[i], z = dZ[i], h = heightAt(x, y);
+    if (h > .05 && z < h) { // hit scenery: paint it where we see it
+      dOn[i] = 0; const X = gx(x, y, Math.max(0, z)) | 0, Y = gy(x, y, Math.max(0, z)) | 0, s = dS[i]; if (X < 2 || Y < 2 || X > SW - 3 || Y > SH - 3) continue;
+      const q = scQ[Y * SW + X]; if (q > x + y + 1.6 || q < x + y - 1.6) continue; const r = Math.max(0, Math.round(s - .6)); for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (a * a + b * b <= r * r + .5) stainAt(X + a, Y + b, 100); stainAt(X + irand(-2, 2), Y + irand(-2, 2), 60);
+      if (s > 1.3 && FX.drips.length < 220 && Math.random() < .45) FX.drips.push({ X, Y, n: irand(4, 6 + s * 9), v: rand(8, 26), a: 0 });
+    } else if (z <= 0) { dOn[i] = 0; splat(x, y, dS[i], dU[i], dV[i]); }
+  }
+  let L = FX.drips; for (let i = L.length; i--;) { const d = L[i]; d.a += d.v * dt; d.v *= 1 - .6 * dt; while (d.a >= 1 && d.n > 0) { d.a--; d.n--; d.Y++; stainAt(d.X, d.Y, 100); if (Math.random() < .12) d.X += pick([-1, 1]); } if (d.n <= 0) L.splice(i, 1); }
+  L = FX.pools; for (let i = L.length; i--;) { const p = L[i]; p.acc = (p.acc || 0) + p.rate * dt * (1.4 - p.i / p.l.length); while (p.acc >= 1 && p.i < p.l.length) { p.acc--; step1(p); } if (p.i >= p.l.length) L.splice(i, 1); }
+  L = FX.spurts; for (let i = L.length; i--;) {
+    const s = L[i], o = s.o; s.t += dt; if (s.t > s.T || o.gone) { L.splice(i, 1); continue; } const fade = 1 - s.t / s.T, beat = Math.pow(Math.max(0, Math.sin(s.t * 9.5)), 2) * .8 + .2; s.acc += dt * 230 * beat * fade * s.k * GORE;
+    const z = o.z !== undefined ? o.z + s.z : (o.corpse ? .2 : s.z); let ox = 0, oy = 0; if (o.yaw !== undefined && s.part === 'L') { ox = Math.sin(o.yaw) * .3; oy = -Math.cos(o.yaw) * .3; } else if (o.yaw !== undefined && s.part === 'R') { ox = -Math.sin(o.yaw) * .3; oy = Math.cos(o.yaw) * .3; }
+    s.a += rand(-3, 3) * dt; while (s.acc > 1) { s.acc--; const up = s.part ? .8 : 1, v = beat * fade * 5.6, c = s.part ? 1.6 : .75; drop(o.x + ox, o.y + oy, z, Math.cos(s.a) * c * beat + ox * 9 + rand(-.35, .35), Math.sin(s.a) * c * beat + oy * 9 + rand(-.35, .35), v * up * (o.corpse ? .45 : 1) + rand(-.4, .5), Math.random() < .12 ? 2 : 1.1); }
+  }
+  L = FX.gibs; for (let i = L.length; i--;) {
+    const g = L[i]; g.t += dt; if (g.rest) { g.rest += dt; if (g.rest > 16 && !g.big) { stampGib(g); L.splice(i, 1); } continue; }
+    g.vz -= GRAV * dt; const nx = g.x + g.vx * dt, ny = g.y + g.vy * dt; let h = heightAt(nx, ny);
+    if (h > g.z + .08 && h > .1) { if (heightAt(g.x, g.y) <= g.z + .08) { burst(g.x, g.y, g.z, g.vx * .1, g.vy * .1, 0, g.big ? 12 : 4, 3, .8); g.vx *= -.3; g.vy *= -.3; } h = heightAt(g.x, g.y); } else { g.x = nx; g.y = ny; }
+    g.z += g.vz * dt; g.r = (g.r + g.sp * dt + GROT * 9) % GROT; if (g.t < 1.6 && Math.random() < dt * (g.big ? 55 : 22) * GORE) drop(g.x, g.y, g.z, g.vx * .3, g.vy * .3, g.vz * .2, g.big ? rand(1, 2.4) : .9);
+    if (g.z <= h) { g.z = h; const v = -g.vz; if (v > 1.4) { g.vz = v * .34; g.vx *= .62; g.vy *= .62; g.sp *= .6; if (g.t < 4) { splat(g.x, g.y, g.big ? 2.6 : 1.5, g.vx, g.vy); if (g.big) { burst(g.x, g.y, .08, 0, 0, .4, 9, 2.6, 1.2); sfx('splat', g.x, g.y, .35); } } } else { g.vz = 0; g.vx *= 1 - 7 * dt; g.vy *= 1 - 7 * dt; g.sp *= 1 - 8 * dt; if (g.t < 5 && wetish(g)) addBlood(gx(g.x, g.y), gy(g.x, g.y), 60); if (Math.abs(g.vx) + Math.abs(g.vy) < .12) { g.rest = .01; if (g.big && h < .05 && g.t < 9) pool(g.x, g.y, rand(7, 13), .7); } } }
+  }
+  L = FX.ropes; for (let i = L.length; i--;) {
+    const r = L[i], p = r.p; r.t += dt; if (r.t > 5) { stampRope(r); L.splice(i, 1); continue; }
+    for (const n of p) { const vx = (n.x - n.a) * (n.z < .05 ? .6 : .985), vy = (n.y - n.b) * (n.z < .05 ? .6 : .985), vz = (n.z - n.c) * .985; n.a = n.x; n.b = n.y; n.c = n.z; n.x += vx; n.y += vy; n.z += vz - GRAV * dt * dt; if (n.z < .03) { if (n.c > .1) splat(n.x, n.y, 1.5); n.z = .03; } }
+    for (let k = 0; k < 4; k++) { if (r.att && !r.att.gone) { p[0].x = r.att.x; p[0].y = r.att.y; p[0].z = (r.att.z || 0) + .12; } for (let j = 1; j < p.length; j++) { const a = p[j - 1], b = p[j], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-4, m = (d - r.L) / d * .5; a.x += dx * m; a.y += dy * m; a.z += dz * m; b.x -= dx * m; b.y -= dy * m; b.z -= dz * m; } }
+    if (r.t < 1.5 && Math.random() < .4 * GORE) { const n = pick(p); drop(n.x, n.y, n.z, 0, 0, 0, 1); }
+  }
+  L = FX.puffs; for (let i = L.length; i--;) { const p = L[i]; p.t += dt; if (p.t > p.life) { L[i] = L[L.length - 1]; L.pop(); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const f = 1 - 2.4 * dt; p.vx *= f; p.vy *= f; p.r += p.dr * dt; if (p.kind === 'fire') p.vz += 2.2 * dt; }
+  L = FX.sparks; for (let i = L.length; i--;) { const p = L[i]; p.t += dt; if (p.t > p.life) { L[i] = L[L.length - 1]; L.pop(); continue; } p.vz -= GRAV * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.z < 0) { p.z = 0; p.vz *= -.4; p.vx *= .5; p.vy *= .5; } }
+  L = FX.shells; for (let i = L.length; i--;) { const s = L[i]; s.t += dt; s.vz -= GRAV * dt; const h = heightAt(s.x + s.vx * dt, s.y + s.vy * dt); if (h > s.z && h > .1) { s.vx *= -.4; s.vy *= -.4; } s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.z <= 0) { s.z = 0; if (s.vz < -1.2) { s.vz *= -.42; s.vx *= .6; s.vy *= .6; sfx('shell', s.x, s.y, .12); } else { L.splice(i, 1); const X = gx(s.x, s.y) | 0, Y = gy(s.x, s.y) | 0, k = Y * SW + X; if (X > 2 && Y > 2 && X < SW - 3 && Y < SH - 3) { const f = (s.a | 0) & 1; for (let j = 0; j < s.L; j++) gPut(k + (f ? j : j * (SW + 1)), gClean[k + (f ? j : j * (SW + 1))] = s.c); gPut(k + SW * (f ? 1 : 2), gClean[k + SW * (f ? 1 : 2)] = shade(gClean[k + SW], -.4)); } } } s.a += dt * 20; }
+  L = FX.lights; for (let i = L.length; i--;) { L[i].t += dt; if (L[i].t > L[i].life) L.splice(i, 1); } L = FX.tracers; for (let i = L.length; i--;) { L[i].t += dt; if (L[i].t > L[i].life) L.splice(i, 1); }
+  L = FX.lens; for (let i = L.length; i--;) { const p = L[i]; p.t += dt; p.y += p.v * dt; if (p.t > p.life) L.splice(i, 1); } L = FX.pops; for (let i = L.length; i--;) { L[i].t += dt; if (L[i].t > 1.1) L.splice(i, 1); }
+}
+const wetish = g => g.type !== 'helmet' && g.type !== 'cap' && Math.random() < .5;
+function stampRope(r) { const p = r.p; for (let pass = 0; pass < 2; pass++) for (let j = 1; j < p.length; j++) { const a = p[j - 1], b = p[j], X = gx(a.x, a.y), Y = gy(a.x, a.y), dx = gx(b.x, b.y) - X, dy = gy(b.x, b.y) - Y, n = Math.max(1, Math.hypot(dx, dy) | 0); for (let k = 0; k <= n; k++) { const x = X + dx * k / n | 0, y = Y + dy * k / n | 0; if (x < 3 || y < 3 || x > SW - 4 || y > SH - 4) continue; const put = (i, c) => { gClean[i] = c; gBlood[i] = 0; gPut(i, c); }, o = y * SW + x; if (!pass) { for (const e of [-1, 2, -SW, SW * 2, 1 - SW, 1 + 2 * SW, SW - 1, SW + 2]) put(o + e, hex(0x5a1018)); } else { put(o, GUT.r[3]); put(o + 1, GUT.r[2]); put(o + SW, GUT.r[2]); put(o + SW + 1, GUT.r[1]); } } } }
+
+// ---- drawing
+function px(x, y, q, c) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= VW || y >= VH) return; const i = y * VW + x; if (zb[i] <= q) fb[i] = c; }
+function line(x0, y0, x1, y1, q, c, a = 1) { const n = Math.max(1, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0); for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n | 0, y = y0 + (y1 - y0) * k / n | 0; if (x < 0 || y < 0 || x >= VW || y >= VH) continue; const i = y * VW + x; if (zb[i] <= q) fb[i] = a < 1 ? mix(fb[i], c, a) : c; } }
+function disk(x, y, r, q, c, al) { const r2 = r * r, y0 = Math.max(0, Math.ceil(y - r)), y1 = Math.min(VH - 1, y + r | 0), x0 = Math.max(0, Math.ceil(x - r)), x1 = Math.min(VW - 1, x + r | 0), A = al * 16, bx = x | 0, by = y | 0; for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const d = (i - x) * (i - x) + (j - y) * (j - y); if (d > r2) continue; const k = j * VW + i; if (zb[k] > q) continue; const e = d / r2; if (BAYER[(j - by & 3) * 4 + (i - bx & 3)] < A * (1.35 - e)) fb[k] = e < .3 && c[1] ? c[1] : c[0]; } }
+const D1 = hex(0xc4161e), D2 = hex(0x8a0c16), D3 = hex(0xe8383a);
+const PUFF = { blood: [[hex(0xa8121c), hex(0xc01c24)]], smoke: [[hex(0x8a8288), hex(0xa29a9c)]], dark: [[hex(0x2e2830), hex(0x40383e)]], dust: [[hex(0xa8937e), hex(0xbba690)]], acid: [[hex(0x7fa82a), hex(0xb6dc4a)]] };
+const FIRE = [hex(0xfff6c8), hex(0xffd84a), hex(0xff9a24), hex(0xe2521a), hex(0xa02a18), hex(0x43303a)];
+function drawFx() {
+  for (const r of FX.ropes) { const p = r.p; for (let pass = 0; pass < 2; pass++) for (let j = 1; j < p.length; j++) { const a = p[j - 1], b = p[j], x0 = scrX(a.x, a.y), y0 = scrY(a.x, a.y, a.z), x1 = scrX(b.x, b.y), y1 = scrY(b.x, b.y, b.z), q = a.x + a.y + .5; if (!pass) { for (const [i, k] of [[-1, 0], [2, 0], [0, -1], [0, 2], [1, -1], [1, 2]]) line(x0 + i, y0 + k, x1 + i, y1 + k, q, INK); } else { line(x0, y0 + 1, x1, y1 + 1, q, GUT.r[1]); line(x0 + 1, y0, x1 + 1, y1, q, GUT.r[2]); line(x0, y0, x1, y1, q, j & 1 ? GUT.r[3] : GUT.r[2]); } } }
+  for (const s of FX.shells) { const x = scrX(s.x, s.y), y = scrY(s.x, s.y, s.z), q = s.x + s.y; px(x, y, q, s.c); if ((s.a | 0) & 1) px(x + 1, y, q, s.c); else px(x, y + 1, q, s.c); if (s.L > 2) px(x + 1, y + 1, q, s.c); }
+  for (let i = 0; i < ND; i++) if (dOn[i]) {
+    const x = scrX(dX[i], dY[i]), y = scrY(dX[i], dY[i], dZ[i]); if (x < -8 || y < -8 || x > VW + 8 || y > VH + 8) continue; const q = dX[i] + dY[i] + .3, s = dS[i], vx = (dU[i] - dV[i]) * KX * .016, vy = ((dU[i] + dV[i]) * KY - dW[i] * KZ) * .016;
+    if (s < 1) { line(x - vx * .7, y - vy * .7, x, y, q, D1); } else if (s < 2) { line(x - vx, y - vy, x, y, q, D2); line(x - vx * .5 + 1, y - vy * .5, x + 1, y, q, D1); px(x, y, q, D3); } else { const r = s > 3 ? 2 : 1; line(x - vx * 1.1, y - vy * 1.1, x, y, q, D2); for (let b = -1; b <= r; b++) for (let a = -1; a <= r; a++) if (Math.abs(a - .5) + Math.abs(b - .5) < r + .8) px(x + a, y + b, q, b < 0 ? D3 : b === r ? D2 : D1); }
+  }
+  for (const p of FX.puffs) { const k = p.t / p.life, x = scrX(p.x, p.y), y = scrY(p.x, p.y, p.z), q = p.x + p.y + .6; if (p.kind === 'fire') { const i = clamp(k * 6 | 0, 0, 5); disk(x, y, p.r * 16 * (1 - k * .55), q, [FIRE[i], FIRE[Math.max(0, i - 1)]], i > 4 ? .5 : 1.1); } else disk(x, y, p.r * 16, q, PUFF[p.kind][0], (1 - k) * (p.al || .85)); }
+  for (const p of FX.sparks) { const x = scrX(p.x, p.y), y = scrY(p.x, p.y, p.z), q = p.x + p.y + .4; if (p.kind) { px(x, y, q, p.kind); if (p.life > .65) { px(x + 1, y, q, p.kind); px(x, y + 1, q, shade(p.kind, -.35)); } } else { const vx = (p.vx - p.vy) * KX * .02, vy = ((p.vx + p.vy) * KY - p.vz * KZ) * .02; line(x - vx, y - vy, x, y, q, p.t < p.life * .5 ? FIRE[1] : FIRE[3]); px(x, y, q, FIRE[0]); } }
+}
+function drawLens() { for (const p of FX.lens) { const a = clamp((p.life - p.t) * 1.5, 0, .8); for (let j = -p.r - 1 | 0; j <= p.r + p.v * p.t * .5; j++) for (let i = -p.r | 0; i <= p.r; i++) { const d = Math.hypot(i, j) / p.r + (vnoise(i * .4 + 9, j * .4 + 9, p.sd) - .5) * .5, tail = j > 0 && Math.abs(i) < 1.2; if (d < 1 || tail) { const x = p.x + i | 0, y = p.y + j | 0; if (x >= 0 && y >= 0 && x < VW && y < VH) { const k = y * VW + x; fb[k] = mix(fb[k], d < .45 ? D2 : D1, a * .75); } } } } }
+</script>
+<script>
+'use strict';
+// ---------- all sound is synthesised, there are no audio files ----------
+const AU = { ctx: null, on: true, vol: .7, last: {} };
+function audioInit() {
+  if (AU.ctx || typeof AudioContext === 'undefined') return; const c = AU.ctx = new AudioContext(); AU.out = c.createDynamicsCompressor(); AU.out.threshold.value = -14; AU.out.ratio.value = 7; AU.out.attack.value = .002; AU.out.release.value = .12; AU.m = c.createGain(); AU.m.gain.value = AU.vol; AU.out.connect(AU.m).connect(c.destination);
+  const n = c.sampleRate * 2, b = AU.noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const ir = c.createBuffer(2, c.sampleRate * 1.3, c.sampleRate); for (let k = 0; k < 2; k++) { const a = ir.getChannelData(k); for (let i = 0; i < a.length; i++) { const t = i / a.length; a[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.2) * (i % 4100 < 500 ? 1 : .4); } } AU.rev = c.createConvolver(); AU.rev.buffer = ir; const g = c.createGain(); g.gain.value = .2; AU.rev.connect(g).connect(AU.out);
+}
+function bus(x, y, v, wet) { const c = AU.ctx, g = c.createGain(), p = c.createStereoPanner(); let k = 1, pan = 0; if (x !== undefined && G.p) { const dx = (x - y) - (G.p.x - G.p.y), d = Math.hypot(x - G.p.x, y - G.p.y); k = 1 / (1 + d * d * .012); pan = clamp(dx / 22, -.8, .8); } g.gain.value = v * k; p.pan.value = pan; g.connect(p); p.connect(AU.out); if (wet) { const w = c.createGain(); w.gain.value = wet; p.connect(w).connect(AU.rev); } return g; }
+function nz(o, t, dur, type, f0, f1, q, v, at = .001) { const c = AU.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = AU.noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(f).connect(g).connect(o); s.start(t, Math.random() * 1.2, dur + .05); }
+function tone(o, t, dur, type, f0, f1, v, at = .001) { const c = AU.ctx, s = c.createOscillator(), g = c.createGain(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(10, f1), t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(g).connect(o); s.start(t); s.stop(t + dur + .02); }
+// layered shot: transient crack, body, sub thump, outdoor tail
+const shot = (o, t, k) => { nz(o, t, .03, 'highpass', 3500, 1800, .5, 1.1 * k.c); nz(o, t, k.d, 'lowpass', k.f, 180, .8, 1.3 * k.b); tone(o, t, .13 + k.d * .3, 'sine', k.s, 38, 1.4 * k.b); nz(o, t + .012, .05, 'bandpass', 1500, 900, 2, .5); };
+const SND = {
+  pistol: (o, t) => shot(o, t, { c: .8, d: .13, f: 3600, b: .8, s: 190 }), smg: (o, t) => shot(o, t, { c: .7, d: .09, f: 4200, b: .7, s: 210 }), rifle: (o, t) => shot(o, t, { c: 1, d: .15, f: 3800, b: .9, s: 165 }),
+  shotgun: (o, t) => { shot(o, t, { c: 1, d: .3, f: 2600, b: 1.35, s: 120 }); nz(o, t, .4, 'lowpass', 900, 90, 1, .9); }, sniper: (o, t) => { shot(o, t, { c: 1.4, d: .45, f: 5200, b: 1.5, s: 130 }); tone(o, t, .4, 'triangle', 90, 28, 1.1); }, minigun: (o, t) => shot(o, t, { c: .8, d: .07, f: 3400, b: .75, s: 150 }),
+  rocket: (o, t) => { nz(o, t, .7, 'bandpass', 500, 2400, .8, 1.1, .02); tone(o, t, .3, 'sine', 120, 40, 1); }, turret: (o, t) => shot(o, t, { c: .5, d: .08, f: 3000, b: .5, s: 240 }), mortar: (o, t) => { tone(o, t, .25, 'sine', 170, 50, 1.3); nz(o, t, .2, 'lowpass', 900, 200, 1, .7); },
+  pump: (o, t) => { nz(o, t, .06, 'bandpass', 1700, 1200, 4, .8); nz(o, t + .11, .07, 'bandpass', 2300, 1500, 4, .9); }, click: (o, t) => nz(o, t, .03, 'bandpass', 3000, 2500, 6, .6), magout: (o, t) => { nz(o, t, .05, 'bandpass', 1400, 900, 5, .8); nz(o, t + .06, .05, 'bandpass', 700, 500, 4, .6); }, magin: (o, t) => { nz(o, t, .05, 'bandpass', 900, 700, 5, .9); nz(o, t + .13, .05, 'bandpass', 2600, 1800, 5, .9); tone(o, t, .05, 'square', 180, 90, .2); },
+  shell: (o, t) => { const f = rand(3800, 5600); tone(o, t, .07, 'sine', f, f * .98, .5); tone(o, t, .04, 'sine', f * 1.52, f * 1.5, .3); }, ric: (o, t) => { const f = rand(2200, 3600); tone(o, t, .25, 'sawtooth', f, f * .35, .12); nz(o, t, .05, 'highpass', 4000, 3000, 1, .5); }, thud: (o, t) => nz(o, t, .1, 'lowpass', 700, 120, 1, .8),
+  // wet sounds: resonant noise sweeps plus little bubbles
+  hit: (o, t) => { nz(o, t, .09, 'bandpass', rand(500, 900), 180, 2.5, 1.2); nz(o, t + .015, .12, 'lowpass', 1500, 200, 4, .7); }, splat: (o, t) => { nz(o, t, .16, 'lowpass', rand(900, 1500), 130, 6, 1.1); for (let i = 0; i < 4; i++) { const f = rand(180, 520); tone(o, t + rand(.13), .05, 'sine', f, f * 2.1, .22); } },
+  gore: (o, t) => { nz(o, t, .32, 'lowpass', 1900, 90, 7, 1.5); tone(o, t, .2, 'sine', 130, 42, 1); for (let i = 0; i < 10; i++) { const f = rand(150, 700); tone(o, t + .03 + rand(.32), .06, 'sine', f, f * rand(1.4, 2.4), .24); } for (let i = 0; i < 4; i++) nz(o, t + rand(.16), .02, 'bandpass', rand(1800, 3400), 1500, 7, .9); }, crunch: (o, t) => { for (let i = 0; i < 6; i++) nz(o, t + rand(.09), .025, 'bandpass', rand(1200, 3600), 900, 8, 1.2); nz(o, t, .14, 'lowpass', 1100, 140, 5, 1); },
+  headpop: (o, t) => { nz(o, t, .05, 'bandpass', 2400, 900, 3, 1.6); tone(o, t, .11, 'sine', 420, 60, 1.2); nz(o, t + .02, .28, 'lowpass', 2200, 110, 8, 1.4); for (let i = 0; i < 7; i++) { const f = rand(240, 800); tone(o, t + .05 + rand(.25), .05, 'sine', f, f * 2, .2); } },
+  boom: (o, t) => { nz(o, t, .09, 'highpass', 1800, 700, .6, 1.4); nz(o, t, 1.1, 'lowpass', 1300, 45, 1, 2.2); tone(o, t, .75, 'sine', 95, 22, 2.2); nz(o, t + .1, 1.3, 'lowpass', 420, 50, 1, .9, .08); }, whoosh: (o, t) => nz(o, t, .25, 'bandpass', 500, 1300, 1.2, .5, .08), glass: (o, t) => { for (let i = 0; i < 9; i++) { const f = rand(2500, 7000); tone(o, t + rand(.2), .09, 'sine', f, f, .2); } nz(o, t, .15, 'highpass', 4000, 6000, 1, .7); },
+  groan: (o, t) => voice(o, t, rand(62, 100), rand(.7, 1.5), .5), shriek: (o, t) => voice(o, t, rand(210, 320), rand(.35, .7), .5, 1), roar: (o, t) => { voice(o, t, 48, 1.7, 1.1); nz(o, t, 1.5, 'bandpass', 420, 160, 1.4, .7, .15); }, bite: (o, t) => { nz(o, t, .08, 'bandpass', 1500, 500, 4, 1); nz(o, t + .05, .12, 'lowpass', 900, 160, 5, .9); }, spit: (o, t) => nz(o, t, .2, 'bandpass', 900, 2200, 3, .8), sizzle: (o, t) => nz(o, t, .5, 'highpass', 5000, 3500, 1, .35), hurt: (o, t) => { tone(o, t, .18, 'sawtooth', 170, 95, .5); nz(o, t, .1, 'lowpass', 900, 200, 2, .8); },
+  buy: (o, t) => { tone(o, t, .07, 'square', 660, 660, .2); tone(o, t + .07, .12, 'square', 990, 990, .2); }, no: (o, t) => tone(o, t, .15, 'square', 150, 110, .25), ui: (o, t) => tone(o, t, .03, 'square', 520, 500, .12), build: (o, t) => { nz(o, t, .06, 'bandpass', 600, 300, 3, 1.1); nz(o, t + .09, .06, 'bandpass', 1300, 600, 4, .9); }, pick: (o, t) => { tone(o, t, .05, 'triangle', 520, 780, .5); tone(o, t + .05, .08, 'triangle', 780, 1040, .4); }, horn: (o, t) => { tone(o, t, 1.6, 'sawtooth', 73, 71, .5, .1); tone(o, t, 1.6, 'sawtooth', 110, 107, .35, .1); }, clear: (o, t) => [196, 247, 294, 392].forEach((f, i) => tone(o, t + i * .11, .4, 'triangle', f, f, .35, .01)), beep: (o, t) => tone(o, t, .06, 'square', 1400, 1400, .15), zap: (o, t) => nz(o, t, .12, 'bandpass', 3000, 900, 5, .8),
+};
+function voice(o, t, f, d, v, hi) { const c = AU.ctx, s = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), g = c.createGain(); s.type = 'sawtooth'; s.frequency.setValueAtTime(f * .85, t); s.frequency.linearRampToValueAtTime(f * (hi ? 1.7 : 1.2), t + d * .35); s.frequency.linearRampToValueAtTime(f * .7, t + d); l.frequency.value = rand(17, 31); lg.gain.value = f * .16; l.connect(lg).connect(s.frequency); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + d * .25); g.gain.linearRampToValueAtTime(.0001, t + d); for (const [a, b, q] of (hi ? [[900, 1.2, 5], [2300, .7, 7]] : [[rand(330, 520), 1.4, 5], [rand(850, 1250), .7, 7]])) { const fl = c.createBiquadFilter(), m = c.createGain(); fl.type = 'bandpass'; fl.frequency.value = a; fl.Q.value = q; m.gain.value = b; s.connect(fl).connect(m).connect(g); } g.connect(o); s.start(t); l.start(t); s.stop(t + d); l.stop(t + d); }
+const GAP = { hit: .025, shell: .05, splat: .05, ric: .05, groan: .35, gore: .05, crunch: .04, shriek: .2, turret: .03, thud: .04, sizzle: .15, headpop: .03 };
+function sfx(n, x, y, v = 1) { if (!AU.ctx || !AU.on || !SND[n]) return; const t = AU.ctx.currentTime; if (t - (AU.last[n] || 0) < (GAP[n] || .01)) return; AU.last[n] = t; SND[n](bus(x, y, v * .55, /pistol|smg|rifle|shot|sniper|mini|boom|turret|mortar|horn|roar/.test(n) ? .8 : .15), t); }
+// continuous loops (chainsaw, flamethrower, minigun motor)
+const LOOP = {};
+function loop(n, on, rate = 1) { if (!AU.ctx) return; let l = LOOP[n]; const c = AU.ctx; if (!l) { if (!on) return; l = LOOP[n] = { g: c.createGain() }; l.g.gain.value = 0; l.g.connect(AU.out); if (n === 'flame') { const s = c.createBufferSource(), f = c.createBiquadFilter(); s.buffer = AU.noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = 1100; f.Q.value = 2; s.connect(f).connect(l.g); s.start(); } else { l.o = c.createOscillator(); l.o.type = 'sawtooth'; const w = c.createWaveShaper(), cv = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 4); } w.curve = cv; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = n === 'saw' ? 1800 : 900; l.o.connect(w).connect(f).connect(l.g); l.o.start(); } } const t = c.currentTime; l.g.gain.setTargetAtTime(on && AU.on ? (n === 'flame' ? .5 : n === 'saw' ? .16 : .07) : 0, t, .04); if (l.o) l.o.frequency.setTargetAtTime((n === 'saw' ? 78 : 110) * rate, t, .05); }
+// sparse drums and a drone; layers in with danger
+function music(dt) { if (!AU.ctx || !AU.on) return; const c = AU.ctx; if (AU.nt === undefined || AU.nt < c.currentTime - .5) { AU.nt = c.currentTime + .05; AU.st = AU.st || 0; } while (AU.nt < c.currentTime + .12) { const s = AU.st++, t = AU.nt, wave = G.state === 'wave', k = wave ? clamp(G.enemies.length / 22, .25, 1) : 0, b = s % 16, bar = (s >> 4) % 4, root = [41.2, 41.2, 49, 38.9][bar], o = bus(undefined, undefined, .34, 0); if (b === 0) tone(o, t, 2.1, 'sawtooth', root, root, wave ? .16 : .1, .3); if (wave) { if (b % 8 === 0 || (k > .5 && b === 6) || (k > .75 && b === 11)) tone(o, t, .22, 'sine', 120, 36, .9); if (b % 8 === 4) { nz(o, t, .13, 'bandpass', 1500, 700, .8, .55 * k + .1); } if (k > .4 && b % 2) nz(o, t, .03, 'highpass', 7000, 8000, 1, .16 * k); if (k > .3 && [0, 3, 6, 10, 12].includes(b)) tone(o, t, .13, 'square', root * (b === 10 ? 2.38 : 2), root * 2, .14 * k); } AU.nt += wave ? .125 : .17; } }
+</script>
+<script>
+'use strict';
+// ---------- game state, weapons, bullets, dismemberment, enemies ----------
+const G = { state: 'menu', t: 0, p: null, enemies: [], corpses: [], bullets: [], nades: [], builds: [], picks: [], fires: [], acid: [], wave: 0, cash: 0, trauma: 0, stop: 0, slow: 0, kx: 0, ky: 0, best: 0 };
+const IN = { mx: 0, my: 0, down: false, click: false, rdown: false, rup: false, keys: {}, hit: {} };
+// spr spread, rec camera and gun kick, pow gore power (1 pinprick .. 6 turns people inside out)
+const WPN = {
+  pistol: { name: 'M9 Sidearm', dmg: 24, rpm: 360, mag: 15, rel: 1, spr: .02, rec: .35, n: 1, knock: 1.6, pow: 1.2, price: 0, inf: 1, snd: 'pistol', desc: 'Never runs dry. Aim for heads.' },
+  smg: { name: 'Vermin SMG', dmg: 16, rpm: 860, mag: 34, rel: 1.3, spr: .06, rec: .28, n: 1, knock: 1.1, pow: 1.3, auto: 1, price: 450, res: 170, pack: 102, pp: 60, snd: 'smg', desc: 'Fast and messy. Shreds limbs.' },
+  shotgun: { name: 'Gravedigger', dmg: 17, rpm: 78, mag: 6, rel: .36, one: 1, spr: .13, rec: 1, n: 9, knock: 3, pow: 3, price: 600, res: 30, pack: 18, pp: 60, snd: 'shotgun', desc: 'Up close it cuts bodies in half.' },
+  rifle: { name: 'K-74 Rifle', dmg: 32, rpm: 620, mag: 30, rel: 1.6, spr: .032, rec: .42, n: 1, knock: 1.8, pow: 2, auto: 1, pierce: 1, price: 1200, res: 120, pack: 90, pp: 90, snd: 'rifle', desc: 'Accurate and punches through one body.' },
+  chainsaw: { name: 'Lumberjack', dmg: 300, rpm: 1200, mag: 100, rel: 1.4, spr: 0, rec: .1, n: 0, knock: 0, pow: 4, auto: 1, melee: 1, price: 900, res: 200, pack: 200, pp: 70, snd: '', desc: 'Get close. Get covered.' },
+  flamer: { name: 'Dragon', dmg: 13, rpm: 900, mag: 120, rel: 2, spr: .14, rec: .05, n: 1, knock: 0, pow: 1, auto: 1, flame: 1, price: 1700, res: 240, pack: 240, pp: 110, snd: '', desc: 'Sets crowds and the street on fire.' },
+  sniper: { name: 'Widowmaker .50', dmg: 260, rpm: 52, mag: 5, rel: 1.9, spr: .004, rec: 1.3, n: 1, knock: 7, pow: 6, pierce: 7, price: 2000, res: 20, pack: 15, pp: 110, snd: 'sniper', desc: 'One line, many bodies.' },
+  minigun: { name: 'Meat Grinder', dmg: 25, rpm: 1500, mag: 250, rel: 3, spr: .075, rec: .32, n: 1, knock: 1.6, pow: 2.4, auto: 1, pierce: 1, spin: .55, slow: .62, price: 3600, res: 500, pack: 500, pp: 220, snd: 'minigun', desc: 'Slow to start. Nothing left after.' },
+  rocket: { name: 'Doorbell RPG', dmg: 420, rpm: 70, mag: 1, rel: 1.5, spr: .01, rec: 1.2, n: 1, knock: 6, pow: 6, rocket: 1, slow: .85, price: 2800, res: 8, pack: 5, pp: 140, snd: 'rocket', desc: 'Knock knock.' },
+};
+const WORDER = Object.keys(WPN);
+const newGun = id => ({ id, mag: WPN[id].mag, res: WPN[id].res || 0, lv: { dmg: 0, mag: 0, rate: 0 } });
+const gDmg = g => WPN[g.id].dmg * (1 + .22 * g.lv.dmg), gMag = g => Math.round(WPN[g.id].mag * (1 + (WPN[g.id].mag < 3 ? .5 : .3) * g.lv.mag)), gRpm = g => WPN[g.id].rpm * (1 + .1 * g.lv.rate), gRel = g => WPN[g.id].rel * (1 - .09 * g.lv.rate) * (1 - .1 * G.p.up.hands);
+const resMax = g => (WPN[g.id].res || 0) * 2.5 * (1 + .3 * g.lv.mag) | 0;
+const ED = {
+  walker: { hp: 62, spd: 1.45, dmg: 9, cash: 12, mass: 1, cost: 1, from: 1 }, runner: { hp: 46, spd: 3.7, dmg: 8, cash: 16, mass: .8, cost: 1.4, from: 2 }, soldier: { hp: 120, spd: 1.65, dmg: 11, cash: 20, mass: 1.2, helm: 60, cost: 2, from: 3 },
+  bloater: { hp: 190, spd: 1.1, dmg: 12, cash: 32, mass: 2, cost: 3.2, from: 4 }, spitter: { hp: 85, spd: 1.8, dmg: 7, cash: 26, mass: 1, cost: 2.6, from: 5 }, riot: { hp: 270, spd: 1.35, dmg: 15, cash: 38, mass: 1.8, helm: 170, arm: .5, cost: 4.2, from: 6 }, brute: { hp: 950, spd: 2, dmg: 28, cash: 130, mass: 5, cost: 10, from: 7 }, butcher: { hp: 1900, spd: 1.95, dmg: 34, cash: 700, mass: 12, cost: 0, from: 5, boss: 1 },
+};
+const pop = (x, y, z, s, c = 0xffd84a) => { const l = FX.pops[FX.pops.length - 1]; if (l && l.t < .3 && c !== 0x9be07a) return; FX.pops.push({ x, y, z, s, c: hex(c), t: 0 }); }; // one call-out at a time, so text never hides the gore
+const shake = (v, x, y) => { if (x !== undefined) { const d = Math.hypot(x - G.p.x, y - G.p.y); v *= clamp(1.3 - d / 16, 0, 1); } G.trauma = Math.min(1, G.trauma + v); };
+
+function newGame() {
+  resetFx(); genWorld(); G.enemies = []; G.corpses = []; G.bullets = []; G.nades = []; G.builds = []; G.picks = []; G.fires = []; G.acid = []; bgrid.fill(null); G.wave = 0; G.cash = 150; G.trauma = 0; G.stats = { kills: 0, heads: 0, limbs: 0, gibs: 0, shots: 0 }; G.combo = 0; G.comboT = 0; G.deadT = 0; G.toast = null; G.queue = [];
+  G.p = { x: 23, y: 23, vx: 0, vy: 0, yaw: .8, hp: 100, max: 100, armor: 0, guns: [newGun('pistol')], cur: 0, cool: 0, rel: 0, relT: 0, kick: 0, bloom: 0, ph: 0, blood: 0, frags: 3, molos: 1, nade: 'frag', aimN: 0, spin: 0, spinA: 0, pump: 0, hurt: 0, kickT: 0, dead: 0, up: { hp: 0, plate: 0, boots: 0, hands: 0, pouch: 0, lust: 0 }, foot: 0, wetF: 0, flap: 0 }; flow(); camSnap();
+}
+const gun = () => G.p.guns[G.p.cur];
+function camSnap() { G.cx = (G.p.x - G.p.y) * KX; G.cy = (G.p.x + G.p.y) * KY; }
+
+// ---- collision and pathfinding
+const bgrid = new Array(MW * MH).fill(null), fl = new Float64Array(MW * MH);
+function collide(o, r, z = 0) {
+  for (const c of W.cols) { if (o.x < c.x0 - r || o.x > c.x1 + r || o.y < c.y0 - r || o.y > c.y1 + r) continue; const nx = clamp(o.x, c.x0, c.x1), ny = clamp(o.y, c.y0, c.y1), dx = o.x - nx, dy = o.y - ny, d = Math.hypot(dx, dy); if (d >= r) continue; if (d < 1e-4) { const a = o.x - c.x0, b = c.x1 - o.x, e = o.y - c.y0, f = c.y1 - o.y, m = Math.min(a, b, e, f); if (m === a) o.x = c.x0 - r; else if (m === b) o.x = c.x1 + r; else if (m === e) o.y = c.y0 - r; else o.y = c.y1 + r; } else { o.x = nx + dx / d * r; o.y = ny + dy / d * r; } o.bump = c; }
+}
+let solid = null;
+function buildSolid() { solid = new Uint8Array(MW * MH); for (const c of W.cols) { if (c.p && c.p.build) continue; for (let y = Math.max(0, Math.floor(c.y0 - .2)); y < Math.min(MH, c.y1 + .2); y++) for (let x = Math.max(0, Math.floor(c.x0 - .2)); x < Math.min(MW, c.x1 + .2); x++) if (x + .5 > c.x0 - .2 && x + .5 < c.x1 + .2 && y + .5 > c.y0 - .2 && y + .5 < c.y1 + .2) solid[y * MW + x] = 1; } }
+const heap = []; const hpush = (d, i) => { let k = heap.length; heap.push([d, i]); while (k) { const p = k - 1 >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } }, hpop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let k = 0; for (; ;) { let c = k * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[k][0] <= heap[c][0]) break; [heap[c], heap[k]] = [heap[k], heap[c]]; k = c; } } return r; };
+function flow() {
+  buildSolid(); fl.fill(1e9); heap.length = 0; const s = clamp(G.p.y | 0, 0, MH - 1) * MW + clamp(G.p.x | 0, 0, MW - 1); fl[s] = 0; hpush(0, s);
+  while (heap.length) { const [d, i] = hpop(); if (d > fl[i]) continue; const x = i % MW, y = i / MW | 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { if (!a && !b) continue; const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= MW || Y >= MH) continue; const j = Y * MW + X; if (solid[j] || (a && b && (solid[y * MW + X] || solid[Y * MW + x] || blk(X, y) || blk(x, Y)))) continue; const B = bgrid[j], c = d + (a && b ? 1.414 : 1) + (B ? (B.walk ? 1 : 5 + B.hp / 90) : 0); if (c < fl[j]) { fl[j] = c; hpush(c, j); } } }
+}
+const blk = (x, y) => { const b = bgrid[y * MW + x]; return b && !b.walk; };
+function los(x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d * 3); for (let i = 1; i < n; i++) if (heightAt(lerp(x0, x1, i / n), lerp(y0, y1, i / n)) > .25) return false; return true; }
+
+// ---- player
+const GP = w => { const g = GUNS[w]; return { w, f: g.pist ? .4 : g.saw ? .24 : .2, s: g.pist ? .02 : .13, z: g.mini || g.saw || w === 'flamer' ? .78 : w === 'rocket' ? 1.22 : 1.0 }; };
+function aimInfo() {
+  const p = G.p, mx = IN.mx + camX, my = IN.my + camY; let best = null, bq = -1;
+  for (const e of G.enemies) { if (e.nohead) continue; const s = e.sc, sx = (e.x - e.y) * KX, sy = (e.x + e.y) * KY, h = e.crawl ? 14 : 36 * s; if (Math.abs(mx - sx) < (e.crawl ? 14 : 9 * s) && my < sy + 5 && my > sy - h - 3 && e.x + e.y > bq) { bq = e.x + e.y; best = e; } }
+  if (best) return { x: best.x, y: best.y, z: clamp(((best.x + best.y) * KY - my) / KZ, .15, 1.75 * best.sc), e: best };
+  for (const c of G.corpses) { const sx = (c.x - c.y) * KX, sy = (c.x + c.y) * KY; if (Math.abs(mx - sx) < 15 && Math.abs(my - sy + 2) < 9) return { x: c.x, y: c.y, z: .16, c }; }
+  const a = mx / KX, b = (my + 1 * KZ) / KY; return { x: (a + b) / 2, y: (b - a) / 2, z: 1 };
+}
+const groundAim = () => { const a = (IN.mx + camX) / KX, b = (IN.my + camY) / KY; return { x: (a + b) / 2, y: (b - a) / 2 }; };
+function muzzle(k = 1) { const p = G.p, g = GP(gun().id), m = GUNS[gun().id].mz * k + g.f, c = Math.cos(p.yaw), s = Math.sin(p.yaw); return { x: p.x + c * m - s * g.s, y: p.y + s * m + c * g.s, z: g.z + .06 }; }
+function startReload() { const p = G.p, g = gun(), w = WPN[g.id]; if (p.rel || g.mag >= gMag(g) || (!w.inf && g.res <= 0)) return; p.rel = gRel(g); p.relT = p.rel; sfx('magout'); if (!w.one && !w.melee && !w.flame && !w.rocket) { const m = muzzle(.2); spark(m.x, m.y, .9, rand(-.6, .6), rand(-.6, .6), .5, 1, hex(0x3c3d48)); } }
+function switchGun(i) { const p = G.p; if (i < 0 || i >= p.guns.length || i === p.cur) return; p.cur = i; p.rel = 0; p.cool = .18; p.spin = 0; sfx('click'); }
+function updatePlayer(dt) {
+  const p = G.p, k = IN.keys; if (p.dead) { p.dead += dt; return; }
+  let sx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), sy = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0), w = WPN[gun().id]; const L = Math.hypot(sx, sy); let mx = 0, my = 0; if (L) { sx /= L; sy /= L; mx = (sx + sy) * .7071; my = (sy - sx) * .7071; }
+  let sp = 4.15 * (1 + .07 * p.up.boots) * (w.slow && (IN.down || w.slow > .8) ? w.slow : 1) * (IN.down && w.auto && !w.melee ? .86 : 1); for (const a of G.acid) if (Math.hypot(a.x - p.x, a.y - p.y) < a.r) sp *= .6;
+  p.vx = lerp(p.vx, mx * sp, 1 - Math.exp(-14 * dt)); p.vy = lerp(p.vy, my * sp, 1 - Math.exp(-14 * dt)); p.x += p.vx * dt; p.y += p.vy * dt; collide(p, .26); p.x = clamp(p.x, ARENA.x0, ARENA.x1); p.y = clamp(p.y, ARENA.y0, ARENA.y1); const v = Math.hypot(p.vx, p.vy); p.v = v; p.ph += v * dt * 3.6; p.flap = Math.sin(G.t * 9) * .03 + v * .02;
+  p.foot += v * dt; if (p.foot > .55) { p.foot = 0; const wet = wetAt(p.x, p.y); p.side = !p.side; if (wet > 60) p.wetF = 9; if (p.wetF > 0) { p.wetF--; const s = p.side ? .11 : -.11, X = gx(p.x - Math.sin(p.yaw) * s, p.y + Math.cos(p.yaw) * s), Y = gy(p.x, p.y); for (let i = 0; i < 3; i++) addBlood(X + i - 1, Y + (i & 1), 14 + p.wetF * 6); if (wet > 60) sfx('splat', p.x, p.y, .12); } }
+  for (const g of FX.gibs) if (g.rest && v > 1 && Math.abs(g.x - p.x) < .4 && Math.abs(g.y - p.y) < .4) { g.rest = 0; g.vx = p.vx * rand(.5, 1.1); g.vy = p.vy * rand(.5, 1.1); g.vz = rand(.8, 2); g.sp = rand(-12, 12); g.t = 3; }
+  const A = G.aim = aimInfo(), o = GP(gun().id), dx = A.x - p.x, dy = A.y - p.y, d = Math.hypot(dx, dy); if (d > .25) { const off = Math.asin(clamp(o.s / Math.max(d, .5), -.5, .5)); p.yaw = Math.atan2(dy, dx) - off; }
+  p.cool -= dt; p.kick = Math.max(0, p.kick - dt * 7); p.bloom = Math.max(0, p.bloom - dt * 2.6); p.pump = Math.max(0, p.pump - dt * 4); p.hurt = Math.max(0, p.hurt - dt * 2); p.kickT = Math.max(0, p.kickT - dt); p.blood = Math.max(0, p.blood - dt * .006);
+  for (let i = 0; i < 9; i++) if (IN.hit['Digit' + (i + 1)] && G.state === 'wave') switchGun(i); if (IN.wheel) { switchGun((p.cur + (IN.wheel > 0 ? 1 : p.guns.length - 1)) % p.guns.length); IN.wheel = 0; }
+  if (IN.hit.KeyR) startReload(); if (IN.hit.KeyQ) { p.nade = p.nade === 'frag' ? 'molo' : 'frag'; sfx('click'); }
+  if (IN.hit.Space && !p.kickT) kick();
+  const g = gun(); w = WPN[g.id];
+  if (p.rel) { p.rel -= dt; if (p.rel <= 0) { p.rel = 0; if (w.inf) g.mag = gMag(g); else if (w.one) { g.mag++; g.res--; if (g.mag < gMag(g) && g.res > 0 && !(IN.down && g.mag)) { p.rel = p.relT = gRel(g); sfx('click'); return; } } else { const n = Math.min(gMag(g) - g.mag, g.res); g.mag += n; g.res -= n; } sfx(w.one ? 'pump' : 'magin'); } }
+  const fire = G.state === 'wave' && (w.auto ? IN.down : IN.click) && !G.uiHover; if (w.spin) { p.spin = clamp(p.spin + (IN.down && !p.rel && G.state === 'wave' ? dt / w.spin : -dt * 1.6), 0, 1); p.spinA += p.spin * dt * 38; loop('mini', p.spin > .05, .4 + p.spin); } else { p.spin = 0; loop('mini', false); }
+  loop('saw', w.melee && G.state === 'wave' && !p.rel, IN.down && g.mag > 0 ? (G.sawBite > 0 ? .8 : 1.7) : .75); G.sawBite = Math.max(0, (G.sawBite || 0) - dt); if (w.melee && IN.down) p.spinA += dt * 9;
+  let flame = false; if (w.one && p.rel && IN.click && g.mag > 0) p.rel = 0;
+  if (fire && !p.rel) { if (g.mag <= 0) { if (IN.click || w.auto) { if (w.inf || g.res > 0) startReload(); else if (IN.click) sfx('click'); } } else if (!w.spin || p.spin >= 1) { let n = 0; while (p.cool <= 0 && g.mag > 0 && n++ < 3) { fireGun(g, w, A); p.cool += 60 / gRpm(g); } flame = w.flame; } } if (p.cool < 0) p.cool = 0; loop('flame', !!flame);
+  if (G.state === 'wave') { if ((IN.rdown || k.KeyG) && !p.aimN && nadeCount() > 0) p.aimN = .001; if (p.aimN) { p.aimN += dt; if (!IN.rdown && !k.KeyG) { throwNade(); p.aimN = 0; } } } else p.aimN = 0;
+}
+const nadeCount = () => G.p.nade === 'frag' ? G.p.frags : G.p.molos;
+function nadeTarget() { const p = G.p, a = groundAim(); let dx = a.x - p.x, dy = a.y - p.y; const d = Math.hypot(dx, dy) || 1, m = Math.min(d, 12); return { x: p.x + dx / d * m, y: p.y + dy / d * m, T: .45 + m * .055 }; }
+function throwNade() { const p = G.p, t = nadeTarget(); if (p.nade === 'frag') p.frags--; else p.molos--; G.nades.push({ kind: p.nade, x: p.x, y: p.y, z: 1.3, vx: (t.x - p.x) / t.T, vy: (t.y - p.y) / t.T, vz: (.5 * GRAV * t.T * t.T - 1.3) / t.T, fuse: t.T + (p.nade === 'frag' ? .55 : 9), r: 0 }); sfx('whoosh'); }
+function kick() {
+  const p = G.p, c = Math.cos(p.yaw), s = Math.sin(p.yaw); p.kickT = .42; sfx('whoosh'); let hit = 0;
+  for (const e of G.enemies.slice()) { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d > 1.5 + .3 * e.sc || (dx * c + dy * s) / d < .45) continue; hit = 1; if (e.crawl) { popHead(e, c, s, 3); kill(e, c, s, 3, 'stomp'); pop(e.x, e.y, .9, 'STOMP'); } else hurtEnemy(e, 30, 'torso', c, s, 1, e.x, e.y, .9, 9); }
+  for (const q of G.corpses.slice()) if (!hit && Math.hypot(q.x - p.x - c * .6, q.y - p.y - s * .6) < .8) { hit = 1; if (!(q.mask & HEAD)) { q.mask |= HEAD; headGore(q, c, s, 2, .15); } else gibCorpse(q, c, s, 2); break; } if (hit) { shake(.25); G.stop = .05; }
+}
+function hurtPlayer(d, x, y) {
+  const p = G.p; if (p.dead) return; d *= 1 - .09 * p.up.plate; if (p.armor > 0) { const a = Math.min(p.armor, d * .6); p.armor -= a; d -= a; } p.hp -= d; p.hurt = 1; const a = Math.atan2(p.y - y, p.x - x); burst(p.x, p.y, 1, Math.cos(a), Math.sin(a), .3, 16 + d, 4, .7); p.blood = Math.min(1, p.blood + .05); shake(.3); sfx('hurt'); G.hitA = a;
+  if (p.hp <= 0) { p.hp = 0; p.dead = .001; G.state = 'dead'; G.deadT = 0; G.slow = 1.4; spurt(p, .9, 5, 1.2); pool(p.x, p.y, 34); burst(p.x, p.y, 1, 0, 0, 1, 260, 6, 1); rope(p.x, p.y, .7, Math.cos(a) * 2, Math.sin(a) * 2, 2, 12, p); sfx('gore'); sfx('roar'); loop('saw', false); loop('flame', false); loop('mini', false); saveBest(); }
+}
+function saveBest() { G.best = Math.max(G.best, G.wave); try { localStorage.setItem('splatter.best', G.best); } catch (e) { } }
+
+function fireGun(g, w, A) {
+  const p = G.p, m = muzzle(), c = Math.cos(p.yaw), s = Math.sin(p.yaw); g.mag--; G.stats.shots++; p.kick = Math.min(1.4, p.kick + w.rec); 
+  if (w.melee) { sawCut(g, c, s); return; }
+  if (w.flame) { for (let i = 0; i < 2; i++) { const a = p.yaw + rand(-.13, .13), v = rand(9, 12.5); G.bullets.push({ x: m.x, y: m.y, z: m.z, vx: Math.cos(a) * v + p.vx * .5, vy: Math.sin(a) * v + p.vy * .5, vz: rand(-.6, .3), dmg: gDmg(g) * .5, flame: 1, life: rand(.45, .62), t: 0, hit: new Set() }); } light(m.x, m.y, 1, 70, 0xff8a30, .06, .7); return; }
+  const mdx = A.x - m.x, mdy = A.y - m.y, md = Math.hypot(mdx, mdy), an = md > 1.2 ? Math.atan2(mdy, mdx) : p.yaw, dz = md > 1.2 ? (A.z - m.z) / md : (A.z - m.z) / 1.5, sp = w.spr * (1 + p.bloom * 1.5 + p.v * .08);
+  if (w.rocket) { G.bullets.push({ x: m.x, y: m.y, z: m.z, vx: Math.cos(an) * 20, vy: Math.sin(an) * 20, vz: dz * 20, dmg: gDmg(g), rocket: 1, life: 2, t: 0, hit: new Set() }); for (let i = 0; i < 10; i++) puff(p.x - c * .7, p.y - s * .7, 1.3, 'smoke', rand(.1, .25), rand(.4, .9), { vx: -c * rand(5), vy: -s * rand(5) }); }
+  else for (let i = 0; i < w.n; i++) { const a = an + (rand(-1, 1) + rand(-1, 1)) * .5 * sp, v = 60 * rand(.94, 1.04); G.bullets.push({ x: p.x, y: p.y, z: m.z, mx: m.x, my: m.y, first: 1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: (dz + rand(-1, 1) * sp * .55) * v, dmg: gDmg(g), pow: w.pow, knock: w.knock, pierce: (w.pierce || 0), life: .75, t: 0, hit: new Set(), big: w.pow > 5 }); }
+  p.bloom = Math.min(1.6, p.bloom + .16 + w.rec * .3); G.kx -= (c - s) * w.rec * 3.4; G.ky -= (c + s) * w.rec * 1.7; shake(w.rec * .13); sfx(w.snd); if (g.id === 'shotgun' || g.id === 'sniper') { p.pump = 1; setTimeout(() => { if (G.p === p && !p.dead) sfx('pump'); }, 260); }
+  G.flash = { t: .045, x: m.x, y: m.y, z: m.z, a: p.yaw, k: w.pow > 2.5 ? 1.7 : w.rec > .4 ? 1.25 : 1, r: Math.random() }; light(m.x, m.y, .8, w.pow > 2.5 ? 150 : 105, 0xffc060, .07, w.pow > 2.5 ? 1.1 : .75); if (chance(.6)) puff(m.x, m.y, m.z, 'smoke', .06, rand(.25, .5), { vx: c, vy: s, al: .4 }); if (w.pow > 2.5) for (let i = 0; i < 4; i++) puff(m.x, m.y, m.z, 'smoke', .1, rand(.4, .8), { vx: c * rand(1, 4), vy: s * rand(1, 4), al: .5 });
+  if (!w.rocket) { const q = muzzle(.05), e = rand(1.6, 2.8); if (FX.shells.length < 120) FX.shells.push({ x: q.x, y: q.y, z: q.z, vx: -s * e - c * .5 + rand(-.3, .3), vy: c * e - s * .5 + rand(-.3, .3), vz: rand(2.4, 4), a: rand(4), t: 0, c: hex(g.id === 'shotgun' ? 0xc2352a : 0xe0b040), L: g.id === 'shotgun' || w.pow > 5 ? 3 : 2 }); }
+}
+function sawCut(g, c, s) {
+  const p = G.p; let n = 0; for (const e of G.enemies.slice()) { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d > 1.55 + e.sc * .2 || (d > .4 && (dx * c + dy * s) / d < .72)) continue; n++; const part = e.crawl ? 'head' : pick(['torso', 'torso', 'armL', 'armR', 'head', 'torso']); G.sawBite = .1; hurtEnemy(e, gDmg(g) * .05, part, -s * .6 + c * .4, c * .6 + s * .4, 2, e.x - c * .2, e.y - s * .2, part === 'head' ? 1.45 : rand(.8, 1.2), 0, 'saw'); e.vx *= .5; e.vy *= .5; burst(e.x - c * .2, e.y - s * .2, .95, -c * .4 + rand(-.5, .5), -s * .4 + rand(-.5, .5), .9, 15, 6.5, .5); if (chance(.12)) gib('bit', e.x, e.y, 1, rand(-3, 3), rand(-3, 3), rand(2, 5), e.k, e.vr); }
+  for (const q of G.corpses.slice()) if (Math.hypot(q.x - p.x - c * .9, q.y - p.y - s * .9) < .7) { n++; q.ghp -= 14; burst(q.x, q.y, .15, 0, 0, 1, 9, 5, .8); if (q.ghp <= 0) gibCorpse(q, c, s, 2); break; }
+  if (n) { shake(.07); p.blood = Math.min(1, p.blood + .012); if (chance(.09)) lensHit(1); sfx('hit', p.x, p.y, .5); } g.mag += .5; if (g.mag > 0 && g.mag < .6) g.mag = 0;
+}
+
+// ---- bullets
+function updateBullets(dt) {
+  const B = G.bullets; for (let i = B.length; i--;) {
+    const b = B[i]; b.t += dt; let dead = b.t > b.life; const ox = b.x, oy = b.y, oz = b.z;
+    if (b.rocket) { puff(b.x, b.y, b.z, 'fire', .1, .18); puff(b.x, b.y, b.z, 'smoke', .1, .7, { al: .6 }); light(b.x, b.y, b.z, 60, 0xff9a40, .05, .6); }
+    if (b.flame) { b.vx *= 1 - 1.5 * dt; b.vy *= 1 - 1.5 * dt; b.vz += .6 * dt; const f = b.t / b.life; if (chance(.8)) puff(b.x, b.y, b.z, 'fire', .06 + f * .2, .22 + f * .2, { vx: b.vx * .35, vy: b.vy * .35 }); }
+    b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; let ex = b.x, ey = b.y, ez = b.z, wall = null; const L = Math.hypot(ex - ox, ey - oy), n = Math.ceil(L / .22);
+    for (let k = 1; k <= n; k++) { const x = lerp(ox, ex, k / n), y = lerp(oy, ey, k / n), z = lerp(oz, ez, k / n), h = heightAt(x, y); if (z <= 0 || (h > z && h > .05)) { const p = h > z ? propAt(x, y) : null; if (p && p.build) continue; wall = { x: lerp(ox, ex, (k - 1) / n), y: lerp(oy, ey, (k - 1) / n), z: Math.max(.02, z), p }; ex = x; ey = y; ez = z; dead = true; break; } }
+    // enemies along the segment, nearest first
+    const sx = ex - ox, sy = ey - oy, S2 = sx * sx + sy * sy || 1e-6, hits = []; for (const e of G.enemies) { if (b.hit.has(e)) continue; const t = clamp(((e.x - ox) * sx + (e.y - oy) * sy) / S2, 0, 1), px_ = ox + sx * t, py_ = oy + sy * t, d = Math.hypot(e.x - px_, e.y - py_), r = (b.flame ? .5 : b.rocket ? .5 : .33) * e.sc; if (d > r) continue; const z = lerp(oz, ez, t); if (z > (e.crawl ? 1.05 : 1.85 * e.sc)) continue; hits.push([t, e, z, px_, py_]); }
+    if (!b.flame && !b.rocket) for (const q of G.corpses) { if (b.hit.has(q)) continue; const t = clamp(((q.x - ox) * sx + (q.y - oy) * sy) / S2, 0, 1), d = Math.hypot(q.x - ox - sx * t, q.y - oy - sy * t); if (d < .6 && lerp(oz, ez, t) < .42) hits.push([t, q, .15, ox + sx * t, oy + sy * t]); }
+    hits.sort((a, c) => a[0] - c[0]); const V = Math.hypot(b.vx, b.vy) || 1, dx = b.vx / V, dy = b.vy / V;
+    for (const [t, e, z, hx, hy] of hits) {
+      b.hit.add(e); if (b.rocket) { dead = true; ex = hx; ey = hy; break; } if (b.flame) { hurtEnemy(e, b.dmg, 'torso', dx, dy, 0, hx, hy, z, 0, 'fire'); e.burn = Math.min(6, (e.burn || 0) + .7); continue; }
+      if (e.corpse) { burst(e.x, e.y, .15, dx * .5, dy * .5, .8, 14 + b.pow * 8, 4 + b.pow, .6); sfx('hit', e.x, e.y, .6); e.ghp -= b.dmg * (b.pow > 2 ? 1.2 : .7); if (e.ghp <= 0) gibCorpse(e, dx, dy, b.pow); dead = true; ex = hx; ey = hy; break; }
+      const rel = z / e.sc, side = ((hx - e.x) * -Math.sin(e.yaw) + (hy - e.y) * Math.cos(e.yaw)) / e.sc; let part = 'torso'; if (e.crawl) part = z > .22 || chance(.45) ? 'head' : 'torso'; else if (rel > 1.28) part = 'head'; else if (rel < .62) part = side < 0 ? 'legL' : 'legR'; else if (Math.abs(side) > .2 && chance(.75)) part = side < 0 ? 'armL' : 'armR';
+      if (part === 'head' && e.mask & HEAD) part = 'torso'; hurtEnemy(e, b.dmg, part, dx, dy, b.pow, hx, hy, e.crawl ? .25 : z, b.knock); if (b.pierce-- > 0) { b.dmg *= .8; continue; } dead = true; ex = hx; ey = hy; ez = z; wall = null; break;
+    }
+    if (!b.flame && !b.rocket) { const s0 = b.first ? [b.mx, b.my] : [ox, oy]; b.first = 0; if ((ex - s0[0]) * dx + (ey - s0[1]) * dy > 0) FX.tracers.push({ x0: s0[0], y0: s0[1], z0: oz, x1: ex, y1: ey, z1: ez, t: 0, life: b.big ? .16 : .05, big: b.big }); }
+    if (wall && !b.flame && !b.rocket) impact(wall, dx, dy, b); if (wall && b.flame && chance(.12)) addFire(wall.x, wall.y, .45, 2.5); if (dead) { if (b.rocket) boom(wall ? wall.x : ex, wall ? wall.y : ey, 3.1, b.dmg); B.splice(i, 1); }
+  }
+}
+function impact(h, dx, dy, b) {
+  const X = gx(h.x, h.y, h.z) | 0, Y = gy(h.x, h.y, h.z) | 0; if (h.p) { if (h.p.barrel) { h.p.hp -= b.dmg; if (h.p.hp <= 0) { popBarrel(h.p); return; } } sparks(h.x, h.y, h.z, -dx, -dy, 5); debris(h.x, h.y, h.z, -dx, -dy, 3, hex(0xb0a598)); if (chance(.3)) sfx('ric', h.x, h.y, .4); for (const [i, j, c] of [[0, 0, INK], [1, 0, INK], [0, 1, hex(0x4a3e42)], [-1, 0, hex(0x9a9088)], [0, -1, hex(0x9a9088)]]) { const k = (Y + j) * SW + X + i; if (scId[k] === h.p.id) propPaint(k, X + i, Y + j, c, .85); } }
+  else { debris(h.x, h.y, .05, 0, 0, 4, hex(0x8b7b7c), 2); const k = Y * SW + X; if (k > SW && k < SW * SH - SW) { gPut(k, gClean[k] = hex(0x352a32)); gPut(k + 1, gClean[k + 1] = hex(0x4e4049)); } } puff(h.x, h.y, h.z, 'dust', .07, rand(.2, .45), { vx: -dx, vy: -dy, vz: .7, al: .7 }); sfx('thud', h.x, h.y, .25);
+}
+const popBarrel = p => { if (!W.props[p.id]) return; W.barrels.splice(W.barrels.indexOf(p), 1); removeProp(p); boom(p.x, p.y, 3.2, 320); };
+
+// ---- damage and gore
+const LIMB = { armL: ARML, armR: ARMR, legL: LEGL, legR: LEGR };
+function hurtEnemy(e, dmg, part, dx, dy, pow, x, y, z, knock = 0, src = '') {
+  if (e.gone) return; const d = ED[e.k]; let m = { head: 2.6, torso: 1, armL: .7, armR: .7, legL: .75, legR: .75 }[part]; const fire = src === 'fire';
+  if (part === 'head' && e.helm > 0 && !(e.mask & HELM)) { e.helm -= dmg; sparks(x, y, z, -dx, -dy, 7); sfx('ric', x, y, .7); if (e.helm <= 0) { e.mask |= HELM; gib('helmet', e.x, e.y, 1.6 * e.sc, dx * 3 + rand(-1, 1), dy * 3 + rand(-1, 1), rand(3, 5), e.k, e.vr); pop(e.x, e.y, 2 * e.sc, 'CRACKED', 0xcfd6e6); } m *= .15; } else if (d.arm && !fire && part === 'torso') m *= d.arm;
+  if (LIMB[part] && e.mask & LIMB[part]) part = 'torso'; dmg *= m; e.hp -= dmg; e.flash = 1; e.seen = 1; const kb = knock * .55 / d.mass; e.vx += dx * kb; e.vy += dy * kb; if (!d.boss && pow >= 1 && (knock > 2.5 || chance(.3 / d.mass))) e.stag = Math.max(e.stag, .2 + knock * .02);
+  if (!fire) { e.blood = Math.min(1, e.blood + dmg / e.max * .9 + .05); const n = (8 + pow * 9) * (part === 'head' ? 1.7 : 1); burst(x, y, z, dx, dy, .12, n, 5 + pow * 1.7, .34); burst(x, y, z, -dx, -dy, .25, n * .3, 3, .6); if (src !== 'saw' || chance(.25)) mist(x, y, z, dx, dy, pow > 2 ? 3 : 2); sfx('hit', x, y, .7); splatWall(x, y, z, dx, dy, pow); if (pow > 1.5 && chance(.3)) gib('bit', x, y, z, dx * rand(2, 6) + rand(-1, 1), dy * rand(2, 6) + rand(-1, 1), rand(1, 4), e.k, e.vr); }
+  if (e.nohead) { if (e.hp < -e.max * .5) { e.hp = -1; e.nohead = 0; settle(e, dx, dy, pow); } return; }
+  const lim = LIMB[part]; if (lim && !fire) { e.lim[part] = (e.lim[part] || 0) + dmg * (.7 + pow * .22); if (e.lim[part] > e.max * (d.boss ? .5 : .34)) sever(e, part, dx, dy, pow); }
+  if (part === 'torso' && !fire && !d.boss) { e.tt = (e.tt || 0) + dmg; const n = clamp(e.tt / e.max * 4 | 0, 0, 3); if (n > e.torn) { e.torn = n; if (n === 3) { rope(e.x, e.y, .6 * e.sc, dx * 2, dy * 2, 1, 9, null); gib('meat', x, y, z, dx * 3, dy * 3, 2, e.k, e.vr); sfx('gore', x, y, .5); } } }
+  if (e.hp <= 0) {
+    if (part === 'head' && (pow >= 1.8 || chance(.55) || src === 'saw')) { popHead(e, dx, dy, pow); kill(e, dx, dy, pow, 'head'); } else if (part === 'head') { e.mask |= HALF; gib('skull', x, y, z, dx * 4, dy * 4, 3, e.k, e.vr); gib('brain', x, y, z, dx * 3 + rand(-1, 1), dy * 3 + rand(-1, 1), 2, e.k, e.vr); burst(x, y, z, dx, dy, .2, 70, 8, .35); kill(e, dx, dy, pow, 'half'); } else kill(e, dx, dy, pow, fire ? 'fire' : src || part);
+  }
+}
+// exit spray on whatever is behind the target
+function splatWall(x, y, z, dx, dy, pow) { for (let r = .3; r < 2.6; r += .2) { const X = x + dx * r, Y = y + dy * r; if (heightAt(X, Y) > z) { const n = 5 + pow * 6 | 0; for (let i = 0; i < n; i++) { const zz = z + (rand(-.35, .35) + rand(-.35, .35)) * (1 + r * .4), a = gx(X, Y, zz) + rand(-8, 8), b = gy(X, Y, zz) + rand(-3, 3); if (a < 3 || b < 3 || a > SW - 3 || b > SH - 3) continue; const q = scQ[(b | 0) * SW + (a | 0)]; if (Math.abs(q - X - Y) > 1.4) continue; const s = irand(0, 2); for (let j = 0; j <= s; j++) for (let k = 0; k <= s; k++) stainAt(a + k, b + j, 100); if (chance(.3) && FX.drips.length < 220) FX.drips.push({ X: a | 0, Y: b | 0, n: irand(4, 20), v: rand(8, 24), a: 0 }); } return; } } }
+function sever(e, part, dx, dy, pow) {
+  const b = LIMB[part]; if (e.mask & b) return; e.mask |= b; G.stats.limbs++; const L = part.endsWith('L') ? -1 : 1, arm = part[0] === 'a', s = e.sc, ox = -Math.sin(e.yaw) * L * .28 * s, oy = Math.cos(e.yaw) * L * .28 * s, z = (arm ? 1.05 : .45) * s;
+  gib(arm ? 'arm' : 'leg', e.x + ox, e.y + oy, z, dx * rand(1.5, 4) + ox * 6, dy * rand(1.5, 4) + oy * 6, rand(2.5, 5), e.k, e.vr); burst(e.x + ox, e.y + oy, z, dx * .5 + ox * 2, dy * .5 + oy * 2, .4, 55, 6.5, .6); spurt(e, z, arm ? 5 : 3.5, arm ? .9 : .6, L < 0 ? 'L' : 'R'); sfx('crunch', e.x, e.y, .9); e.blood = Math.min(1, e.blood + .3);
+  if (!arm && !e.crawl) { e.crawl = 1; e.stag = .3; pool(e.x, e.y, 14); } if (!e.dead && e.hp > 0) { pop(e.x, e.y, 1.9 * s, arm ? 'DISARMED' : 'LEGLESS', 0xff7a5a); G.cash += 5; }
+}
+function headGore(o, dx, dy, pow, z) {
+  const s = o.sc || 1, x = o.x, y = o.y, k = o.k, v = o.vr, u = () => rand(-2.2, 2.2); burst(x, y, z, dx, dy, .5, 130 + pow * 25, 7 + pow, .7); burst(x, y, z, 0, 0, 1, 70, 6, .6); mist(x, y, z, dx, dy, 8, .26 * s);
+  for (let i = 0; i < 5; i++) gib('skull', x, y, z, dx * 3.5 + u(), dy * 3.5 + u(), rand(2, 6), k, v); for (let i = 0; i < 4; i++) gib('brain', x, y, z, dx * 4 + u(), dy * 4 + u(), rand(1, 5), k, v); gib('eye', x, y, z, dx * 2 + u(), dy * 2 + u(), rand(3, 6), k, v); if (chance(.6)) gib('eye', x, y, z, u(), u(), rand(3, 6), k, v); if (chance(.6)) gib('jaw', x, y, z, dx * 2 + u(), dy * 2 + u(), rand(2, 4), k, v); for (let i = 0; i < 5; i++) gib('bit', x, y, z, dx * 5 + u(), dy * 5 + u(), rand(1, 5), k, v);
+  sfx('headpop', x, y, 1); splatWall(x, y, z, dx, dy, 5); if (Math.hypot(x - G.p.x, y - G.p.y) < 3) { lensHit(2); G.p.blood = Math.min(1, G.p.blood + .07); }
+}
+function popHead(e, dx, dy, pow) { if (e.mask & HEAD) return; e.mask = (e.mask | HEAD) & ~HALF; if (e.helm > 0 && !(e.mask & HELM)) gib('helmet', e.x, e.y, 1.7 * e.sc, dx * 2 + rand(-2, 2), dy * 2 + rand(-2, 2), rand(5, 8), e.k, e.vr); headGore(e, dx, dy, pow, e.crawl ? .25 : 1.45 * e.sc); spurt(e, e.crawl ? .2 : 1.25 * e.sc, 4.5, 1.5); G.stop = Math.max(G.stop, .035); G.stats.heads++; }
+function gibAll(e, dx, dy, pow, z0) {
+  const s = e.sc, x = e.x, y = e.y, k = e.k, v = e.vr, f = 2 + pow * .9, u = () => rand(-f, f) * .75, z = z0 !== undefined ? z0 : .9 * s, go = (t, n = 1) => { for (let i = 0; i < n; i++) gib(t, x + rand(-.2, .2), y + rand(-.2, .2), z + rand(-.2, .4) * s, dx * f * rand(.4, 1.2) + u(), dy * f * rand(.4, 1.2) + u(), rand(2, 5.5 + pow * .5), k, v); }, big = s > 1.3 ? 2 : 1;
+  if (!(e.mask & (HEAD | HALF))) go('head'); if (!(e.mask & ARML)) go('arm'); if (!(e.mask & ARMR)) go('arm'); if (!(e.mask & LEGL)) go('leg'); if (!(e.mask & LEGR)) go('leg'); go(chance(.5) ? 'torso' : 'ribs'); go('hips'); go('heart'); go('meat', 5 * big); go('bit', 11 * big); go('bone', 2 * big); go('brain');
+  for (let i = 0; i < 1 + big; i++) rope(x, y, z, dx * f * .6 + u(), dy * f * .6 + u(), rand(2, 4.5), irand(8, 14)); burst(x, y, z, dx * .8, dy * .8, .5, 260 * big, 6.5 + pow, 1); burst(x, y, z, 0, 0, 1, 130 * big, 7, .8); mist(x, y, z, dx, dy, 14 * big, .4); pool(x, y, rand(20, 28) * Math.sqrt(s)); splatWall(x, y, z, dx, dy, 6); sfx('gore', x, y, 1.2); G.stats.gibs++; G.stop = Math.max(G.stop, .04);
+  const pd = Math.hypot(x - G.p.x, y - G.p.y); if (pd < 5) { lensHit(pd < 2.5 ? 7 : 3); G.p.blood = Math.min(1, G.p.blood + (5 - pd) * .05); } if (k === 'bloater') bile(x, y);
+}
+function bile(x, y) { for (let i = 0; i < 14; i++) puff(x, y, .8, 'acid', rand(.15, .4), rand(.5, 1.1), { vx: rand(-4, 4), vy: rand(-4, 4), vz: rand(2) }); G.acid.push({ x, y, r: 1.3, t: 0, life: 6 }); if (Math.hypot(x - G.p.x, y - G.p.y) < 2.3) hurtPlayer(14, x, y); for (const e of G.enemies) if (!e.nohead && Math.hypot(e.x - x, e.y - y) < 2) { e.hp -= 30; e.vx += (e.x - x) * 2; e.vy += (e.y - y) * 2; } sfx('sizzle', x, y); shake(.3, x, y); }
+function gibCorpse(q, dx, dy, pow) { const i = G.corpses.indexOf(q); if (i < 0) return; G.corpses.splice(i, 1); q.gone = 1; const b = q.half; if (b === 1) q.mask |= LEGL | LEGR; if (b === 2) q.mask |= HEAD | ARML | ARMR; gibAll(q, dx * .5, dy * .5, pow, .2); }
+function kill(e, dx, dy, pow, how) {
+  if (e.dead) return; e.dead = 1; const d = ED[e.k], i = G.enemies.indexOf(e), p = G.p; G.stats.kills++; G.combo++; G.comboT = 2.2; let c = d.cash * (how === 'head' || how === 'half' ? 1.5 : 1); if (how === 'head') pop(e.x, e.y, 2.1 * e.sc, 'HEADSHOT', 0xff4a3a);
+  const over = -e.hp / e.max, boss = d.boss, gibbed = how === 'boom' || (pow >= 5 && (how === 'torso' || over > .8)) || (pow >= 2.8 && over > .55 && how === 'torso' && chance(.6)) || (e.k === 'bloater' && how !== 'fire') || boss; if (gibbed) { c *= 1.3; pop(e.x, e.y, 2.1 * e.sc, boss ? 'BUTCHERED' : pick(['GIBBED', 'PULPED', 'SPLATTER']), 0xff4a3a); }
+  if (G.combo === 5 || G.combo === 10 || G.combo % 20 === 0) { const b = G.combo * 4; G.cash += b; G.toast = { s: G.combo >= 40 ? 'ABATTOIR' : G.combo >= 20 ? 'BLOODBATH' : G.combo >= 10 ? 'CARNAGE' : 'KILLING SPREE', b, t: 0 }; }
+  c = Math.round(c * (1 + G.wave * .02)); G.cash += c; G.gain = (G.gainT > 0 ? G.gain : 0) + c; G.gainT = 1.4; if (p.up.lust && (gibbed || how === 'head' || how === 'saw')) p.hp = Math.min(p.max, p.hp + p.up.lust * 1.5);
+  if (boss || chance(.085)) for (let n = boss ? 4 : 1; n--;) { const r = Math.random(); G.picks.push({ kind: r < .5 ? 'ammo' : r < .78 ? 'med' : 'nade', x: e.x + (boss ? rand(-1, 1) : 0), y: e.y + (boss ? rand(-1, 1) : 0), t: 0 }); }
+  if (gibbed) { G.enemies.splice(i, 1); e.gone = 1; gibAll(e, dx, dy, pow); if (boss) { G.slow = 1.2; shake(.8); for (let k = 0; k < 3; k++) setTimeout(() => { if (G.p === p) { burst(e.x, e.y, 1.5, 0, 0, 1, 260, 9, 1); sfx('gore', e.x, e.y); } }, 120 * k + 90); } return; }
+  // cut in half
+  if ((how === 'torso' || how === 'saw') && pow >= 2 && !e.crawl && !(e.mask & (LEGL | LEGR)) && chance(how === 'saw' ? .6 : pow >= 3 ? .5 : .12)) {
+    pop(e.x, e.y, 2.1 * e.sc, 'HALVED', 0xff4a3a); burst(e.x, e.y, .75 * e.sc, dx * .5, dy * .5, .6, 220, 7, .9); mist(e.x, e.y, .8, dx, dy, 8, .3); rope(e.x, e.y, .7 * e.sc, dx * 2, dy * 2, 2, 13); rope(e.x, e.y, .7 * e.sc, rand(-2, 2), rand(-2, 2), 2, 10); sfx('gore', e.x, e.y, 1.1); G.stop = Math.max(G.stop, .05);
+    const legs = Object.assign({}, e, { half: 2, torn: 9, lim: {}, vx: dx * .6, vy: dy * .6 }); toCorpse(legs, dx, dy, .85); spurt(legs, .7, 3, 1); if (chance(.35)) { e.dead = 0; e.crawl = 1; e.mask |= LEGL | LEGR; e.hp = e.max * .22; e.vx = dx * 5; e.vy = dy * 5; e.stag = .4; e.torn = 2; e.burn = 0; G.stats.kills--; pool(e.x, e.y, 20); return; } G.enemies.splice(i, 1); e.half = 1; e.torn = 8; e.vx += dx * 4; e.vy += dy * 4; toCorpse(e, dx, dy, .6); return;
+  }
+  if (how === 'head' && !e.crawl && chance(.5)) { e.nohead = rand(.5, 1.7); e.wob = rand(TAU); return; } settle(e, dx, dy, pow);
+}
+function settle(e, dx, dy) { const i = G.enemies.indexOf(e); if (i >= 0) G.enemies.splice(i, 1); toCorpse(e, dx, dy, 1); }
+function toCorpse(e, dx, dy, sz) {
+  e.corpse = 1; e.dead = 1; e.ft = e.crawl ? 1 : 0; e.ghp = 55 * e.sc * (e.half ? .6 : 1); e.fdir = (dx * Math.cos(e.yaw) + dy * Math.sin(e.yaw)) > 0 ? 1 : 0; e.fv = irand(0, 2); e.psz = sz; G.corpses.push(e); if (G.corpses.length > 75) { const q = G.corpses.shift(); q.gone = 1; stampGround(corpseSprite(q), q.x, q.y, .06); }
+}
+const corpseSprite = q => q.crawl && !q.half ? zSprite(q.skinK || q.k, q.vr, 'crawl', q.yaw, 1, q.mask, q.blood, q.torn > 7 ? 2 : q.torn) : zSprite(q.skinK || q.k, q.vr, 'fall', q.yaw, Math.round(Math.min(1, q.ft) * 6), q.mask, Math.max(.25, q.blood), q.torn, q.fdir + q.fv * 2);
+function updateCorpses(dt) { for (const q of G.corpses) { if (q.ft < 1) { q.ft += dt * 2.6; if (q.ft >= 1) { q.ft = 1; pool(q.x, q.y, (q.crisp ? 8 : rand(15, 26)) * (q.psz || 1) * Math.sqrt(q.sc)); burst(q.x, q.y, .1, 0, 0, .4, 16, 2.6, 1.4); sfx('splat', q.x, q.y, .6); } } else if (!q.pooled) { q.pooled = 1; if (q.crawl) pool(q.x, q.y, 14); } const v = Math.hypot(q.vx, q.vy); if (v > .05) { q.x += q.vx * dt; q.y += q.vy * dt; collide(q, .3); const f = 1 - 5 * dt; q.vx *= f; q.vy *= f; if (q.ft >= 1 && v > .6) for (let k = 0; k < 4; k++) addBlood(gx(q.x, q.y) + rand(-6, 6), gy(q.x, q.y) + rand(-3, 3), 40); } if (q.burn > 0) { q.burn -= dt; if (chance(dt * 14)) puff(q.x + rand(-.4, .4), q.y + rand(-.4, .4), .1, 'fire', .1, .4); } } }
+
+// ---- explosions, grenades, fire, acid
+function boom(x, y, r, dmg) {
+  shake(.95, x, y); sfx('boom', x, y, 1.5); scorch(x, y, r * .55); light(x, y, .6, r * 95, 0xffb050, .35, 1.7); G.stop = Math.max(G.stop, .045); for (let i = 0; i < 26; i++) { const a = rand(TAU), v = rand(r * 2.2); puff(x, y, rand(.2, .9), 'fire', rand(.15, .42), rand(.22, .6), { vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(3), dr: .8 }); } for (let i = 0; i < 18; i++) { const a = rand(TAU), v = rand(r * 1.2); puff(x + Math.cos(a) * .4, y + Math.sin(a) * .4, rand(.3, 1.2), 'dark', rand(.25, .5), rand(.8, 2), { vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(1, 3), al: .6 }); } sparks(x, y, .4, 0, 0, 30, 1); for (let i = 0; i < 26; i++) { const a = rand(TAU); spark(x, y, .3, Math.cos(a) * rand(9), Math.sin(a) * rand(9), rand(3, 9), rand(.5, 1.2), i & 1 ? hex(0x5a4a50) : 0); }
+  for (const g of FX.gibs) { const d = Math.hypot(g.x - x, g.y - y); if (d < r) { g.rest = 0; g.t = 0; const k = (1 - d / r) * 7; g.vx += (g.x - x) / (d + .2) * k; g.vy += (g.y - y) / (d + .2) * k; g.vz = rand(3, 7); g.sp = rand(-15, 15); } }
+  for (const q of G.corpses.slice()) { const d = Math.hypot(q.x - x, q.y - y); if (d < r * .75) gibCorpse(q, (q.x - x) / (d + .3), (q.y - y) / (d + .3), 4); }
+  for (const e of G.enemies.slice()) { const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy); if (d > r + .3) continue; const k = 1 - clamp((d - .7) / r, 0, .85), D = dmg * k, ux = dx / (d + .1), uy = dy / (d + .1); e.hp -= D; e.vx += ux * 9 * k / ED[e.k].mass; e.vy += uy * 9 * k / ED[e.k].mass; e.stag = .5; e.blood = 1; if (e.nohead) { e.hp = -1; settle(e, ux, uy); } else if (e.hp <= 0) kill(e, ux, uy, 5, 'boom'); else { if (chance(k)) sever(e, pick(['armL', 'armR', 'legL', 'legR']), ux, uy, 4); burst(e.x, e.y, 1, ux, uy, .4, 60, 7, .8); } }
+  const pd = Math.hypot(G.p.x - x, G.p.y - y); if (pd < r) hurtPlayer(Math.min(48, dmg * .22) * (1 - pd / r * .8), x, y); for (const p of W.barrels.slice()) if (Math.hypot(p.x - x, p.y - y) < r) { p.hp = 0; setTimeout(() => popBarrel(p), rand(80, 260)); }
+  for (const m of G.builds.slice()) if (m.k === 'mine' && !m.off && Math.hypot(m.x - x, m.y - y) < r * .7 && (m.x !== x || m.y !== y)) m.trip = .15;
+}
+function addFire(x, y, r, life) { for (const f of G.fires) if (Math.hypot(f.x - x, f.y - y) < .4) { f.t = Math.min(f.t, 0); return; } if (G.fires.length < 40) G.fires.push({ x, y, r, life, t: 0 }); }
+function updateHazards(dt) {
+  for (let i = G.nades.length; i--;) { const n = G.nades[i]; n.fuse -= dt; n.vz -= GRAV * dt; const X = n.x + n.vx * dt, Y = n.y + n.vy * dt, h = heightAt(X, Y); if (h > n.z && h > .1 && heightAt(n.x, n.y) <= n.z) { n.vx *= -.35; n.vy *= -.35; if (n.kind === 'molo') n.fuse = 0; } else { n.x = X; n.y = Y; } n.z += n.vz * dt; n.r += dt * 14; if (n.kind === 'acid') { puff(n.x, n.y, n.z, 'acid', .06, .3); if (Math.hypot(n.x - G.p.x, n.y - G.p.y) < .4 && n.z < 1.6) { hurtPlayer(n.dmg, n.x - n.vx, n.y - n.vy); n.fuse = 0; } } if (n.kind === 'molo') puff(n.x, n.y, n.z, 'fire', .05, .2); const g = Math.max(0, heightAt(n.x, n.y)); if (n.z <= g) { n.z = g; if (n.kind === 'molo' || n.kind === 'acid') n.fuse = 0; else { if (n.vz < -2) sfx('shell', n.x, n.y, .5); n.vz *= -.38; n.vx *= .55; n.vy *= .55; } }
+    if (n.fuse <= 0) { G.nades.splice(i, 1); if (n.kind === 'frag') boom(n.x, n.y, 3, 230 * (1 + .15 * G.p.up.pouch)); else if (n.kind === 'mortar') boom(n.x, n.y, 2.3, n.dmg); else if (n.kind === 'molo') { sfx('glass', n.x, n.y); sfx('sizzle', n.x, n.y); for (let k = 0; k < 13; k++) { const a = rand(TAU), r = Math.sqrt(Math.random()) * 2; addFire(n.x + Math.cos(a) * r, n.y + Math.sin(a) * r, .7, rand(5, 7.5)); } light(n.x, n.y, .5, 170, 0xff8a30, .4, 1); } else { G.acid.push({ x: n.x, y: n.y, r: .8, t: 0, life: 4 }); sfx('sizzle', n.x, n.y); } } }
+  for (let i = G.fires.length; i--;) { const f = G.fires[i]; f.t += dt; if (f.t > f.life) { G.fires.splice(i, 1); scorch(f.x, f.y, .5); continue; } if (chance(dt * 20)) puff(f.x + rand(-f.r, f.r) * .6, f.y + rand(-f.r, f.r) * .6, .05, 'fire', rand(.08, .2), rand(.3, .6), { vz: rand(.5, 1.6) }); if (chance(dt * 9)) light(f.x, f.y, .3, 60, 0xff8030, .16, .3); for (const e of G.enemies) if (Math.hypot(e.x - f.x, e.y - f.y) < f.r) e.burn = Math.max(e.burn || 0, 2.5); if (Math.hypot(G.p.x - f.x, G.p.y - f.y) < f.r * .7 && !G.p.dead && (G.p.bt = (G.p.bt || 0) + dt) > .3) { G.p.bt = 0; hurtPlayer(4, f.x, f.y); } }
+  for (let i = G.acid.length; i--;) { const a = G.acid[i]; a.t += dt; if (a.t > a.life) { G.acid.splice(i, 1); continue; } if (chance(dt * 9)) puff(a.x + rand(-a.r, a.r) * .7, a.y + rand(-a.r, a.r) * .7, .05, 'acid', .06, .5, { vz: .8 }); if (Math.hypot(G.p.x - a.x, G.p.y - a.y) < a.r && !G.p.dead && (a.h = (a.h || 0) - dt) <= 0) { a.h = .45; hurtPlayer(4, a.x, a.y); } }
+  for (const f of W.fires) { if (chance(dt * 26)) puff(f.x + rand(-.2, .2) * f.s, f.y + rand(-.2, .2) * f.s, f.z, 'fire', rand(.1, .24) * f.s, rand(.4, .85), { vx: 0, vy: 0, vz: rand(.8, 1.8) * f.s, dr: -.05 }); if (chance(dt * 4)) puff(f.x, f.y, f.z + 1.4, 'dark', .2, 2, { vz: 1.2, al: .4 }); if (chance(dt * 9)) light(f.x, f.y, f.z, 75 * f.s, 0xff8030, .18, .32); }
+  for (let i = G.picks.length; i--;) { const k = G.picks[i], p = G.p; k.t += dt; if (k.t > 40) { G.picks.splice(i, 1); continue; } if (!p.dead && Math.hypot(k.x - p.x, k.y - p.y) < .8) { let s; if (k.kind === 'med') { if (p.hp >= p.max) continue; p.hp = Math.min(p.max, p.hp + 30); s = '+30 HEALTH'; } else if (k.kind === 'nade') { if (chance(.6)) { p.frags++; s = '+1 FRAG'; } else { p.molos++; s = '+1 MOLOTOV'; } } else { const l = p.guns.filter(g => !WPN[g.id].inf); if (l.length) { const g = WPN[gun().id].inf ? pick(l) : gun(); g.res = Math.min(resMax(g), g.res + (WPN[g.id].pack * .5 | 0)); s = '+AMMO'; } else { G.cash += 25; s = '+$25'; } } pop(p.x, p.y, 2, s, 0x9be07a); sfx('pick'); G.picks.splice(i, 1); } }
+}
+
+// ---- enemies
+function spawnEnemy(k, x, y) { const d = ED[k], hp = d.hp * (1 + .075 * (G.wave - 1)) * (d.boss ? 1 + (G.wave / 5 - 1) * .55 : 1); G.enemies.push({ k, vr: irand(0, ZSKINS[k].length - 1), x, y, vx: 0, vy: 0, yaw: 0, hp, max: hp, sc: ZSKINS[k][0].sc, mask: 0, blood: rand(.3), torn: 0, helm: d.helm || 0, ph: rand(8), st: irand(0, 2), lane: rand(-1, 1), stag: 0, atk: 0, lim: {}, flash: 0, spd: d.spd * rand(.85, 1.15) * (1 + Math.min(.3, G.wave * .012)), cd: rand(2), snd: rand(4) }); if (d.boss) { sfx('roar'); G.toast = { s: 'THE BUTCHER', b: 0, t: 0 }; shake(.5); } }
+function updateEnemies(dt) {
+  const p = G.p, E = G.enemies; for (let i = E.length; i--;) {
+    const e = E[i]; if (!e || e.gone) continue; const d = ED[e.k]; e.flash = Math.max(0, e.flash - dt * 12); e.stag -= dt; e.cd -= dt; e.x += e.vx * dt; e.y += e.vy * dt; const fr = Math.exp(-6 * dt); e.vx *= fr; e.vy *= fr;
+    if (e.nohead) { e.nohead -= dt; e.wob += rand(-6, 6) * dt; e.ph += dt * 7; e.x += Math.cos(e.wob) * .7 * dt; e.y += Math.sin(e.wob) * .7 * dt; collide(e, .3); if (e.nohead <= 0) { e.nohead = 0; settle(e, Math.cos(e.wob), Math.sin(e.wob)); } continue; }
+    if (e.burn > 0) { e.burn -= dt; e.hp -= dt * (22 + e.max * .05); if (chance(dt * 22)) puff(e.x + rand(-.2, .2), e.y + rand(-.2, .2), rand(.1, 1.5) * e.sc * (e.crawl ? .2 : 1), 'fire', rand(.07, .17), rand(.25, .5)); if (chance(dt * 5)) light(e.x, e.y, .8, 50, 0xff8030, .15, .3); if (chance(dt * 1.2)) sfx('shriek', e.x, e.y, .4); if (e.hp < e.max * .4 && e.sc < 1.3) e.crisp = 1; if (e.hp <= 0) { if (e.sc < 1.3) { e.skinK = 'crisp'; e.crisp = 1; e.burn = 4; } kill(e, 0, 0, 0, 'fire'); continue; } }
+    if (e.hp <= 0) { kill(e, 0, 0, 1, 'bleed'); continue; }
+    if ((e.mask & (LEGL | LEGR)) || (e.mask & (ARML | ARMR)) === (ARML | ARMR)) { e.hp -= dt * e.max * .02; }
+    if (e.crawl && chance(dt * 26)) addBlood(gx(e.x, e.y) + rand(-3, 3), gy(e.x, e.y) + rand(-1.5, 1.5), 60); else if (e.blood > .5 && chance(dt * 5)) drop(e.x, e.y, .7, 0, 0, 0, 1);
+    e.snd -= dt; if (e.snd < 0) { e.snd = rand(4, 11); sfx(e.k === 'runner' ? 'shriek' : 'groan', e.x, e.y, e.sc > 1.3 ? .9 : .4); } e.slowK = 1; for (const b of G.builds) if (b.walk && !b.off && Math.abs(b.x - e.x) < .6 && Math.abs(b.y - e.y) < .6) trap(b, e, dt); if (e.gone || e.dead) continue; if (e.stag > 0) { collide(e, .28 * e.sc); continue; }
+    const dx = p.x - e.x, dy = p.y - e.y, D = Math.hypot(dx, dy), reach = .55 + .42 * e.sc; let tx = dx, ty = dy, target = null;
+    if (e.atk > 0) { e.atk += dt * (d.boss ? 1.5 : e.k === 'runner' ? 2.6 : 1.9); if (!e.hitD && e.atk > .55) { e.hitD = 1; if (e.tb) { if (!e.tb.off) hurtBuild(e.tb, d.dmg * (e.sc > 1.3 ? 3 : 1.3), e); } else if (D < reach + .35 && !p.dead) { hurtPlayer(d.dmg * (1 + .03 * G.wave) * ((e.mask & (ARML | ARMR)) ? .7 : 1), e.x, e.y); sfx('bite'); p.vx += dx / D * d.mass * 2; p.vy += dy / D * d.mass * 2; if (d.boss) shake(.5); } } if (e.atk >= 1) { e.atk = 0; e.tb = null; } continue; }
+    if (p.dead) { if (D < 1.1) { e.atk = .01; e.hitD = 1; if (chance(.3)) { burst(p.x, p.y, .2, 0, 0, 1, 18, 4, 1); sfx('bite'); } continue; } } else if (D < reach) { e.yaw = Math.atan2(dy, dx); e.atk = .01; e.hitD = 0; e.tb = null; continue; }
+    if (e.k === 'spitter' && !e.crawl && D < 8 && D > 2.5 && e.cd <= 0 && !(e.mask & HEAD) && los(e.x, e.y, p.x, p.y)) { e.cd = rand(2.2, 3.4); e.yaw = Math.atan2(dy, dx); e.stag = .35; const T = .35 + D * .07; G.nades.push({ kind: 'acid', x: e.x, y: e.y, z: 1.4, vx: (dx + p.vx * T * .6) / T, vy: (dy + p.vy * T * .6) / T, vz: (.5 * GRAV * T * T - .7) / T, fuse: 3, dmg: 11, r: 0 }); sfx('spit', e.x, e.y); continue; }
+    const cx = clamp(e.x | 0, 0, MW - 1), cy = clamp(e.y | 0, 0, MH - 1); if (e.see === undefined || (e.seeT -= dt) < 0) { e.see = D < 14 && los(e.x, e.y, p.x, p.y); e.seeT = rand(.2, .5); }
+    if (!e.see || D > 14) { let b = 1e9, bx = cx, by = cy; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const X = cx + i, Y = cy + j; if (X < 0 || Y < 0 || X >= MW || Y >= MH) continue; if (i && j && (solid[cy * MW + X] || solid[Y * MW + cx] || blk(X, cy) || blk(cx, Y))) continue; const v = fl[Y * MW + X] + (i && j ? .2 : 0); if (v < b) { b = v; bx = X; by = Y; } } { const w = D > 5 && !solid[clamp(by + (e.lane > 0 ? 1 : -1), 0, MH - 1) * MW + bx] && !solid[by * MW + clamp(bx + (e.lane > 0 ? 1 : -1), 0, MW - 1)] ? e.lane * .42 : 0; tx = bx + .5 - e.x; ty = by + .5 - e.y; const l = Math.hypot(tx, ty) || 1, ux = tx / l, uy = ty / l; tx = ux - uy * w; ty = uy + ux * w; } target = bgrid[by * MW + bx]; }
+    if (e.bump && e.bump.p && e.bump.p.build) target = e.bump.p.build; e.bump = null; if (target && !target.walk && !target.off && Math.max(Math.abs(target.x - e.x), Math.abs(target.y - e.y)) < .72 + .3 * e.sc) { e.yaw = Math.atan2(target.y - e.y, target.x - e.x); e.atk = .01; e.hitD = 0; e.tb = target; continue; }
+    const L = Math.hypot(tx, ty) || 1, sp = (e.crawl ? .8 : e.spd) * e.slowK * (e.burn > 0 && !e.crawl ? 1.25 : 1); let mx = tx / L, my = ty / L; e.yaw += clamp(angDiff(e.yaw, Math.atan2(my, mx)), -7 * dt, 7 * dt); const lx = e.x, ly = e.y; e.x += mx * sp * dt; e.y += my * sp * dt; for (let j = 0; j < i; j++) { const o = E[j], ax = e.x - o.x, ay = e.y - o.y, r = .3 * (e.sc + o.sc); if (Math.abs(ax) > r || Math.abs(ay) > r) continue; const q = Math.hypot(ax, ay) || .01; if (q < r) { const f = (r - q) / q * .5, m = ED[o.k].mass / (d.mass + ED[o.k].mass); e.x += ax * f * m; e.y += ay * f * m; o.x -= ax * f * (1 - m); o.y -= ay * f * (1 - m); } } collide(e, .28 * Math.min(1.5, e.sc)); e.x = clamp(e.x, .3, MW - .3); e.y = clamp(e.y, .3, MH - .3); e.ph += sp * dt * (e.k === 'runner' ? 2 : 3.2) / e.sc;
+    if (Math.hypot(e.x - lx, e.y - ly) < sp * dt * .25) { e.stuck = (e.stuck || 0) + dt; if (e.stuck > .6) { e.stuck = 0; e.see = false; e.seeT = 1.2; const a = rand(TAU); e.vx += Math.cos(a) * 2.5; e.vy += Math.sin(a) * 2.5; } } else e.stuck = 0;
+    { const f = fl[cy * MW + cx]; if (e.near === undefined || f < e.near - .5) { e.near = f; e.nearT = 0; } else if (D > 7 && (e.nearT += dt) > 14) { const s = SPAWNS[irand(0, 3)]; e.nearT = 0; e.near = 1e9; if (Math.abs(scrX(e.x, e.y) - VW / 2) > VW / 2 + 20 || Math.abs(scrY(e.x, e.y) - VH / 2) > VH / 2 + 40) { e.x = s[0] + rand(-s[2], s[2]); e.y = s[1]; } else e.near = undefined; } }
+    if (wetAt(e.x, e.y) > 60) e.wet = 8; if (e.wet > 0 && (e.fd = (e.fd || 0) + sp * dt) > .5) { e.fd = 0; e.wet--; const X = gx(e.x, e.y) + rand(-3, 3), Y = gy(e.x, e.y); addBlood(X, Y, 20 + e.wet * 6); addBlood(X + 1, Y, 20 + e.wet * 6); }
+  }
+}
+
+// ---------- blocks and automated defences ----------
+const BD = {
+  sandbag: { name: 'Sandbags', price: 25, hp: 170, h: .8, desc: 'Cheap cover. Shoot over it.' }, wall: { name: 'Concrete', price: 60, hp: 460, h: 1.2, desc: 'Solid block. Holds a crowd.' }, wire: { name: 'Razor wire', price: 40, hp: 160, walk: 1, desc: 'Slows and shreds legs.' }, mine: { name: 'Landmine', price: 45, hp: 1, walk: 1, desc: 'Step. Click. Mist.' }, saw: { name: 'Saw trap', price: 240, hp: 320, walk: 1, desc: 'Spinning blade. Feet first.' },
+  mg: { name: 'MG turret', price: 350, hp: 220, h: .9, tur: 1, range: 9, rpm: 420, dmg: 13, pow: 1.3, desc: 'Steady automatic fire.' }, shot: { name: 'Scatter turret', price: 500, hp: 280, h: .9, tur: 1, range: 5.2, rpm: 62, dmg: 14, n: 8, pow: 3, desc: 'Close range. Takes limbs.' }, flame: { name: 'Flame turret', price: 600, hp: 260, h: .9, tur: 1, range: 4.4, rpm: 700, dmg: 8, desc: 'Cooks anything near it.' }, mortar: { name: 'Mortar', price: 750, hp: 240, h: .7, tur: 1, range: 15, min: 3.2, rpm: 24, dmg: 150, desc: 'Lobs shells into the horde.' },
+};
+const BORDER = Object.keys(BD);
+function buildSprite(k, y = 0, lv = 1, dmgd = 0, spin = 0) {
+  return cached('b' + k + y + '|' + lv + dmgd + '|' + spin, () => {
+    const B = BK, a = y / 24 * TAU, ax = yawAx(a), at = (f, s, z) => [ax[0][0] * f + ax[1][0] * s, ax[0][1] * f + ax[1][1] * s, z], tc = mat([0, 0x6a6c48, 0x4f6f86, 0x9a3a34][lv]); B.begin(90, 90, 45, 60);
+    if (k === 'sandbag') { const c = [0xb39a6c, 0xa48b5f, 0xbfa678]; for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { if (dmgd && r === 2 && (i + dmgd) % 3) continue; if (dmgd > 1 && r === 1 && i === 2) continue; const u = (i % 2 - .5) * .5, v = ((i >> 1) - .5) * .5, m = mat(c[(i + r) % 3]); const A = r & 1 ? [[u - .13, v, 0], [u + .13, v, 0]] : [[u, v - .13, 0], [u, v + .13, 0]]; for (const p of A) p[2] = .14 + r * .24; B.cap(A[0], A[1], .15, .15, m, 100 + r * 4 + i); } }
+    else if (k === 'wall') { B.box([0, 0, .6 - dmgd * .06], [.49, .49, .6 - dmgd * .06], mat(0xa39f98, { tex: (f, u, v, w) => { const s = f === 0 ? v : u, t = f === 2 ? v : w; if (f !== 2 && (Math.abs(t) < .02 || (Math.abs(s - (t > 0 ? .1 : -.15)) < .03))) return hex(0x5e5a5e); if (dmgd && ridge(s * 2 + 9 + f, t * 2 + 9, 5) < .02 * dmgd) return INK; if (dmgd > 1 && vnoise(s * 4 + 9, t * 4 + 9, 8) > .7) return hex(0x6f6a6a); return hash2(s * 16, t * 20, 6) > .94 ? hex(0x8a8681) : undefined; } })); }
+    else if (k === 'wire') { const m = mat(0x9da2ad), n = 30; for (const s of [-.3, 0, .3]) for (let i = 0; i <= n; i++) { const t = i / n, q = t * TAU * 3.5, p = [t - .5, s + Math.cos(q) * .16, .18 + Math.sin(q) * .16]; B.sph(p[0], p[1], p[2], .022, m, 100); if (i % 4 === 0) B.sph(p[0], p[1], p[2] + .04, .03, mat(0xd5d9e2), 101); } for (const s of [-.45, .45]) B.cap([s, -.4, 0], [s, .4, .3], .03, .03, mat(0x6a4a2c), 102); }
+    else if (k === 'mine') { B.cyl([0, 0, .05], AX[2], .24, .05, mat(0x5a5c3a)); B.cyl([0, 0, .12], AX[2], .1, .03, mat(0xc2352a)); }
+    else if (k === 'saw') { B.box([0, 0, .05], [.46, .46, .05], mat(0x4c4e58, { tex: (f, u, v) => f === 2 && (Math.abs(u) > .4 || Math.abs(v) > .4) ? ((u + v) * 8 + 40 & 1 ? K.yellow : INK) : undefined })); B.cyl([0, 0, .16], AX[2], .38, .02, mat(0xc4c8d0, { tex: (f, h, r, q) => { if (!f) return; const w = (q + spin * .4) / TAU * 12; if (r > .3 && (w - Math.floor(w)) > .55) return 0; return r < .08 ? hex(0x4c4e58) : dmgd || vnoise(Math.cos(q + spin) * r * 9 + 9, Math.sin(q + spin) * r * 9 + 9, 4) > .62 ? BL.a : undefined; } })); }
+    else {
+      const d = mat(0x3c3d48), l = mat(0x7c7f8a); for (let i = 0; i < 3; i++) { const q = i / 3 * TAU + .5; B.cap([0, 0, .4], [Math.cos(q) * .38, Math.sin(q) * .38, .04], .05, .05, d, 100 + i); } B.cyl([0, 0, .42], AX[2], .16, .08, l);
+      if (k === 'mg') { B.box(at(-.02, 0, .68), [.24, .13, .14], tc, 110, ax); B.box(at(-.05, .2, .64), [.13, .07, .1], mat(0x5a5c3a), 111, ax); B.cap(at(.2, 0, .7), at(.72, 0, .7), .045, .04, d, 112); B.cap(at(.66, 0, .7), at(.76, 0, .7), .06, .06, l, 113); B.box(at(.05, 0, .85), [.06, .05, .05], mat(0xff4a3a), 114, ax); }
+      else if (k === 'shot') { B.box(at(-.02, 0, .68), [.22, .2, .15], tc, 110, ax); for (const s of [-.1, .1]) { B.cap(at(.18, s, .7), at(.56, s, .7), .075, .075, d, 112); B.sph(...at(.63, s, .7), .05, mat(0x14101a), 113); } B.box(at(-.05, 0, .86), [.1, .1, .04], mat(0xc2352a), 114, ax); }
+      else if (k === 'flame') { B.cyl(at(-.12, 0, .74), AX[2], .15, .22, mat(0xc03a2a), 110); B.box(at(.05, 0, .66), [.18, .1, .1], tc, 111, ax); B.cap(at(.2, 0, .68), at(.56, 0, .68), .05, .05, l, 112); B.cap(at(.54, 0, .68), at(.62, 0, .68), .08, .08, mat(0xc2703a), 113); }
+      else { B.box([0, 0, .3], [.3, .3, .08], tc, 110, ax); B.cap(at(-.08, 0, .34), at(.3, 0, 1.02), .14, .14, tc, 111); B.sph(...at(.36, 0, 1.13), .09, mat(0x14101a), 112); }
+    }
+    return B.finish({ q: true, thr: 2.2 });
+  });
+}
+const cellFree = (x, y) => { if (x < 13 || y < 5 || x > 34 || y > 46 || bgrid[y * MW + x]) return false; if (Math.hypot(x + .5 - G.p.x, y + .5 - G.p.y) < .75) return false; for (const c of W.cols) if (x + .9 > c.x0 && x + .1 < c.x1 && y + .9 > c.y0 && y + .1 < c.y1) return false; return true; };
+function placeBuild(k, cx, cy) { const d = BD[k], b = { k, x: cx + .5, y: cy + .5, cx, cy, hp: d.hp, max: d.hp, lv: 1, walk: d.walk || 0, yaw: Math.atan2(cy - G.p.y, cx - G.p.x), cool: 0, spin: 0, spent: d.price, kick: 0 }; bgrid[cy * MW + cx] = b; G.builds.push(b); if (!d.walk) { if (d.tur) { const c = { x0: cx + .15, y0: cy + .15, x1: cx + .85, y1: cy + .85, h: d.h, p: { build: b } }; b.col = c; W.cols.push(c); } else { b.prop = addProp(buildSprite(k), b.x, b.y, { box: [.5, .5, d.h], own: 1, build: b }); } } flow(); for (let i = 0; i < 6; i++) puff(b.x + rand(-.4, .4), b.y + rand(-.4, .4), .1, 'dust', .15, .5); return b; }
+function removeBuild(b) { b.off = 1; const i = G.builds.indexOf(b); if (i >= 0) G.builds.splice(i, 1); bgrid[b.cy * MW + b.cx] = null; if (b.prop) removeProp(b.prop); if (b.col) W.cols.splice(W.cols.indexOf(b.col), 1); flow(); }
+function hurtBuild(b, d, e) { b.hp -= d; sfx('thud', b.x, b.y, 1); debris(b.x, b.y, .6, 0, 0, 5, hex(b.k === 'sandbag' ? 0xb39a6c : 0xa39f98), 2); if (b.prop) { const s = b.hp < b.max * .35 ? 2 : b.hp < b.max * .7 ? 1 : 0; if (s !== (b.ds || 0)) { b.ds = s; swapSprite(b.prop, buildSprite(b.k, 0, 1, s)); } } if (b.hp <= 0) { debris(b.x, b.y, .6, 0, 0, 18, hex(b.k === 'sandbag' ? 0xb39a6c : 0x8a8681), 4); for (let i = 0; i < 9; i++) puff(b.x, b.y, .4, 'dust', .3, .8, { vx: rand(-2, 2), vy: rand(-2, 2) }); if (BD[b.k].tur) { sparks(b.x, b.y, .7, 0, 0, 20); light(b.x, b.y, .6, 90, 0xffa040, .2, 1); sfx('boom', b.x, b.y, .4); } else sfx('crunch', b.x, b.y); removeBuild(b); } }
+function trap(b, e, dt) {
+  if (b.k === 'mine') { if (!b.trip) { b.trip = .12; sfx('beep', b.x, b.y); } return; } const hv = ED[e.k].mass > 3;
+  if (b.k === 'wire') { e.slowK = hv ? .7 : .35; if ((e.wt = (e.wt || 0) - dt) < 0) { e.wt = .3; hurtEnemy(e, 7, chance(.5) ? 'legL' : 'legR', rand(-1, 1), rand(-1, 1), .8, e.x, e.y, .3, 0, 'saw'); b.hp -= hv ? 12 : 4; b.wear = Math.max(b.wear || 0, 1); if (b.hp <= 0) hurtBuild(b, 1); } }
+  else if (b.k === 'saw') { e.slowK = .5; b.act = .4; if ((e.wt = (e.wt || 0) - dt) < 0) { e.wt = .1; const a = rand(TAU); hurtEnemy(e, 16 * (.6 + b.lv * .4), e.crawl ? pick(['head', 'torso', 'armL']) : pick(['legL', 'legR']), Math.cos(a), Math.sin(a), 2.4, e.x, e.y, .3, 0, 'saw'); burst(e.x, e.y, .25, Math.cos(a), Math.sin(a), .8, 26, 7, .5); b.wear = 1; b.hp -= hv ? 5 : 1.3; if (b.hp <= 0) hurtBuild(b, 1); } }
+}
+function updateBuilds(dt) {
+  for (const b of G.builds.slice()) {
+    const d = BD[b.k]; if (b.k === 'mine') { if (b.trip && (b.trip -= dt) <= 0) { removeBuild(b); boom(b.x, b.y, 2.3, 210); } continue; } if (b.k === 'saw') { b.act = Math.max(0, (b.act || 0) - dt); b.spin = (b.spin + dt * (G.state === 'wave' ? 16 : 1)) % (TAU / 12 / .4); continue; } if (!d.tur) continue; b.kick = Math.max(0, b.kick - dt * 8); b.cool -= dt; if (G.state !== 'wave') { b.yaw += Math.sin(G.t + b.x) * .3 * dt; continue; }
+    if (!b.tg || b.tg.dead || b.tg.gone || (b.tt = (b.tt || 0) - dt) < 0) { b.tt = .4; b.tg = null; let bd = d.range * (1 + .08 * b.lv); for (const e of G.enemies) { if (e.nohead) continue; const D = Math.hypot(e.x - b.x, e.y - b.y); if (D < bd && D > (d.min || 0) && (b.k === 'mortar' || los(b.x + (e.x - b.x) / D * .75, b.y + (e.y - b.y) / D * .75, e.x, e.y))) { bd = D; b.tg = e; } } } const e = b.tg; if (!e) continue; const a = Math.atan2(e.y - b.y, e.x - b.x), df = angDiff(b.yaw, a); b.yaw += clamp(df, -6 * dt, 6 * dt); if (Math.abs(df) > .2 || b.cool > 0) continue;
+    const dm = d.dmg * (1 + .5 * (b.lv - 1)), rp = d.rpm * (1 + .2 * (b.lv - 1)); b.cool = 60 / rp; b.kick = 1; const c = Math.cos(b.yaw), s = Math.sin(b.yaw), mx = b.x + c * .75, my = b.y + s * .75;
+    if (b.k === 'mortar') { const D = Math.hypot(e.x - b.x, e.y - b.y), T = 1.1 + D * .04; G.nades.push({ kind: 'mortar', x: b.x, y: b.y, z: 1.1, vx: (e.x + (e.atk ? 0 : Math.cos(e.yaw) * e.spd * T * .8) - b.x) / T, vy: (e.y + (e.atk ? 0 : Math.sin(e.yaw) * e.spd * T * .8) - b.y) / T, vz: (.5 * GRAV * T * T - 1.1) / T, fuse: T, dmg: dm, r: 0 }); sfx('mortar', b.x, b.y); for (let i = 0; i < 5; i++) puff(b.x + c * .3, b.y + s * .3, 1.2, 'smoke', .15, .7, { vz: 2 }); light(b.x, b.y, 1, 80, 0xffb050, .08, .8); continue; }
+    if (b.k === 'flame') { const q = b.yaw + rand(-.14, .14), v = rand(8, 11); G.bullets.push({ x: mx, y: my, z: .72, vx: Math.cos(q) * v, vy: Math.sin(q) * v, vz: rand(-.3, .4), dmg: dm * .5, flame: 1, life: rand(.42, .55), t: 0, hit: new Set() }); if (chance(.3)) sfx('sizzle', b.x, b.y, .3); light(mx, my, .7, 60, 0xff8a30, .06, .5); continue; }
+    for (let i = 0; i < (d.n || 1); i++) { const D = Math.hypot(e.x - b.x, e.y - b.y), q = b.yaw + rand(-1, 1) * (d.n ? .16 : .035), v = 55, tz = e.crawl ? .2 : rand(.8, 1.5) * e.sc; G.bullets.push({ x: mx, y: my, z: .75, vx: Math.cos(q) * v, vy: Math.sin(q) * v, vz: (tz - .75) / D * v + rand(-2, 2) * (d.n ? 1.5 : .5), dmg: dm, pow: d.pow, knock: d.n ? 2.5 : .9, pierce: 0, life: .4, t: 0, hit: new Set() }); } sfx(d.n ? 'shotgun' : 'turret', b.x, b.y, d.n ? .6 : .7); light(mx, my, .7, 70, 0xffc060, .05, .6); b.fl = .05; if (FX.shells.length < 120) FX.shells.push({ x: b.x, y: b.y, z: .7, vx: -s * 2, vy: c * 2, vz: 3, a: rand(4), t: 0, c: hex(0xe0b040), L: 2 });
+  }
+}
+
+// ---------- waves ----------
+const SPAWNS = [[23, .8, 6, .4], [23, 51.2, 6, .4], [.8, 24, .4, 3], [47.2, 24, .4, 3]];
+function startWave() {
+  G.wave++; G.state = 'wave'; G.queue = []; const n = G.wave; let bud = 7 + n * 4.6 + Math.pow(n, 1.65); const types = Object.keys(ED).filter(k => !ED[k].boss && ED[k].from <= n); while (bud > 0) { let k = pick(types); if (chance(.42)) k = 'walker'; if (ED[k].cost > bud + 1 || (k === 'brute' && chance(.5))) k = 'walker'; bud -= ED[k].cost; G.queue.push(k); } const fresh = types.filter(k => ED[k].from === n); for (const k of fresh) G.queue.splice(irand(2, 5), 0, k, k);
+  if (n % 5 === 0) G.queue.splice(G.queue.length * .5 | 0, 0, 'butcher'); G.total = G.queue.length; G.spT = 1.2; G.side = irand(0, 3); G.toast = { s: 'WAVE ' + n, b: 0, t: 0 }; sfx('horn'); G.combo = 0; flow();
+}
+function updateWave(dt) {
+  if ((G.fT = (G.fT || 0) - dt) < 0) { G.fT = .3; flow(); } G.comboT -= dt; G.gainT = (G.gainT || 0) - dt; if (G.comboT < 0) G.combo = 0; G.spT -= dt;
+  if (G.queue.length && G.spT <= 0 && G.enemies.length < 75) { G.spT = Math.max(.12, 1.05 - G.wave * .05) * rand(.5, 1.3); if (chance(.22)) G.side = irand(0, 3); const n = G.wave > 6 ? 2 : 1; for (let i = 0; i < n && G.queue.length; i++) { let s = SPAWNS[G.side]; if (Math.hypot(s[0] - G.p.x, s[1] - G.p.y) < 13) s = SPAWNS[(G.side + 1 + irand(0, 2)) % 4]; spawnEnemy(G.queue.shift(), s[0] + rand(-s[2], s[2]), s[1] + rand(-s[3], s[3])); } }
+  if (!G.queue.length && !G.enemies.some(e => !e.nohead) && !G.p.dead) { if (!G.endT) { G.endT = 2.6; G.slow = .9; } G.endT -= dt; if (G.endT <= 0) { G.endT = 0; endWave(); } }
+}
+function endWave() { const b = 90 + G.wave * 35; G.cash += b; G.state = 'shop'; G.shopT = .7; G.tab = 0; G.toast = null; G.lastBonus = b; sfx('clear'); dryBlood(); for (const e of G.enemies.slice()) settle(e, 1, 0); G.p.hp = Math.min(G.p.max, G.p.hp + 25); G.p.rel = 0; G.fires.length = 0; G.acid.length = 0; loop('saw', false); loop('flame', false); loop('mini', false); while (W.barrels.length < 4) { for (let i = 0; i < 40; i++) { const x = rand(14, 33), y = rand(7, 45); if (cellFree(x | 0, y | 0)) { addBarrel((x | 0) + .5, (y | 0) + .5); break; } } if (chance(.1)) break; } saveBest(); }
+</script>
+<script>
+'use strict';
+// ---------- immediate-mode pixel UI ----------
+const U = { bg: hex(0x1b1620), bg2: hex(0x2a222e), bg3: hex(0x3a2f3c), line: hex(0x54444e), txt: hex(0xe9dfd0), dim: hex(0x9c8c8a), red: hex(0xd8352c), yel: hex(0xffd84a), grn: hex(0x8fd06a), blu: hex(0x6fb4cc), org: hex(0xf0913a) };
+let uiBusy = false;
+const over = (x, y, w, h) => IN.mx >= x && IN.my >= y && IN.mx < x + w && IN.my < y + h;
+function panel(x, y, w, h, c = U.bg) { rect(x, y, w, h, c, .94); frame(x, y, w, h, INK); frame(x + 1, y + 1, w - 2, h - 2, U.line); }
+function button(s, x, y, w, h, o = {}) {
+  const hv = over(x, y, w, h), off = o.off; if (hv) uiBusy = true; const c = off ? U.bg2 : o.c || U.bg3; rect(x, y, w, h, INK); rect(x + 1, y + 1, w - 2, h - 2, hv && !off ? shade(c, .18) : c); rect(x + 1, y + 1, w - 2, 1, shade(c, off ? 0 : .3)); rect(x + 1, y + h - 2, w - 2, 1, shade(c, -.4));
+  if (s) ctext(s, x + w / 2 + 1, y + (h - 7 * (o.k || 1)) / 2 + (hv && IN.down && !off ? 1 : 0), off ? U.dim : o.t || U.txt, o.k || 1, null); if (hv && IN.click) { if (off) { sfx('no'); return false; } sfx('ui'); return true; } return false;
+}
+const bar = (x, y, w, h, k, c) => { rect(x, y, w, h, INK); rect(x + 1, y + 1, w - 2, h - 2, U.bg2); const n = Math.round((w - 2) * clamp(k, 0, 1)); rect(x + 1, y + 1, n, h - 2, c); rect(x + 1, y + 1, n, 1, shade(c, .35)); };
+const pay = c => { if (G.cash < c) { sfx('no'); return false; } G.cash -= c; sfx('buy'); return true; };
+const lines = (s, w) => { const o = []; let l = ''; for (const k of s.split(' ')) { if (textW(l + k) > w && l) { o.push(l.trim()); l = ''; } l += k + ' '; } o.push(l.trim()); return o; };
+
+function hud() {
+  const p = G.p, g = gun(), w = WPN[g.id], b = VH - 10;
+  const hp = p.hp / p.max; bar(10, b - 12, 122, 12, hp, hp < .3 ? (G.t * 6 & 1 ? U.red : hex(0x8a1a18)) : U.red); text(Math.ceil(p.hp), 14, b - 9, U.txt); if (p.armor > 0) { bar(10, b - 19, 122, 6, p.armor / 100, U.blu); }
+  const gy_ = b - (p.armor > 0 ? 32 : 26); for (const [k, n, i] of [['frag', p.frags, 0], ['molo', p.molos, 1]]) { const x = 11 + i * 44, on = p.nade === k; if (on) rect(x - 2, gy_ - 3, 40, 14, INK, .55); icon(nadeSprite(k, 0), x + 6, gy_ + 4, !n); text('X' + n, x + 15, gy_ + 1, on ? U.yel : U.dim); }
+  icon(gunIcon(g.id), VW - 66, b - 32); rtext(w.name, VW - 10, b - 58, U.txt); const low = g.mag <= gMag(g) * .25, a = Math.ceil(g.mag); rtext(a, VW - 60, b - 14, low ? U.red : U.txt, 2); text(w.inf ? '/ --' : '/ ' + Math.floor(g.res), VW - 54, b - 8, U.dim);
+  for (let i = 0; i < p.guns.length; i++) { const x = VW - 12 - (p.guns.length - i) * 11; rect(x, b - 72, 10, 10, i === p.cur ? U.red : INK, i === p.cur ? 1 : .6); ctext(i + 1, x + 5, b - 70, i === p.cur ? U.txt : U.dim, 1, null); }
+  rtext('$' + G.cash, VW - 10, 10, U.yel, 2); if (G.gainT > 0) rtext('+' + G.gain, VW - 10, 28, U.org); if (G.state === 'wave') { const n = G.queue.length + G.enemies.filter(e => !e.nohead).length; text('WAVE ' + G.wave, 10, 10, U.txt, 2); text(n + ' LEFT', 10, 28, U.dim); if (G.combo > 2) { text('X' + G.combo, 10, 42, U.org, 2); rect(10, 59, Math.max(0, G.comboT / 2.2 * 40), 2, U.org); } }
+  const bs = G.enemies.find(e => ED[e.k].boss); if (bs) { const W2 = 240, x = (VW - W2) / 2; ctext('THE BUTCHER', VW / 2, 12, U.txt); bar(x, 22, W2, 9, bs.hp / bs.max, U.red); }
+  if (!p.rel && g.mag <= 0) ctext(w.inf || g.res > 0 ? 'RELOAD [R]' : 'OUT OF AMMO', VW / 2, VH * .5 + 34, G.t * 5 & 1 ? U.red : U.txt);
+}
+function toast(dt) { const t = G.toast; if (!t || G.state === 'menu') return; t.t += dt; if (t.t > 2.2) { G.toast = null; return; } const k = t.t < .12 ? 4 : 3, a = t.t > 1.9 ? 0 : 1; if (a || t.t * 20 & 1) { ctext(t.s, VW / 2, VH * .2, U.red, k); if (t.b) ctext('+$' + t.b, VW / 2, VH * .2 + 28, U.yel); } }
+function pops() { for (const p of FX.pops) { const y = scrY(p.x, p.y, p.z) - Math.sqrt(p.t) * 16; if (p.t < .85 || p.t * 24 & 1) ctext(p.s, scrX(p.x, p.y), y, p.c); } }
+function crosshair() {
+  const p = G.p, x = IN.mx | 0, y = IN.my | 0; if (G.state !== 'wave') { for (let j = 0; j < 9; j++) for (let i = 0; i <= j * .75; i++) { const e = i === 0 || i >= j * .75 - 1 || j === 8; rect(x + i, y + j, 1, 1, e ? INK : U.txt); } return; }
+  const A = G.aim, w = WPN[gun().id], head = A && A.e && !(A.e.mask & HEAD) && A.z / A.e.sc > 1.28, c = head ? U.red : A && A.e ? U.org : U.txt, r = 4 + (p.bloom + p.v * .06) * 5 + w.spr * 40 | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = 0; i < 4; i++) { const X = x + a * (r + i), Y = y + b * (r + i); rect(X - (a ? 0 : 1), Y - (b ? 0 : 1), a ? 1 : 3, b ? 1 : 3, INK); } for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = 0; i < 4; i++) rect(x + a * (r + i), y + b * (r + i), 1, 1, c); rect(x, y, 1, 1, c);
+  if (p.rel) { const k = 1 - p.rel / p.relT; rect(x - 13, y + 13, 27, 5, INK); rect(x - 12, y + 14, 25 * k, 3, U.yel); }
+}
+const nadeSprite = (k, r) => cached('n' + k + (r | 0) % 8, () => { const B = BK, a = eulerAx((r | 0) % 8 * .8, (r | 0) % 8 * .8, 0), P = z => a[2].map(v => v * z); B.begin(30, 40, 15, 22); if (k === 'frag') { B.sph(0, 0, 0, .15, mat(0x5a6a3a), 1); B.sph(...P(-.06), .13, mat(0x4a5a30), 1); B.cap(P(.12), P(.2), .06, .05, mat(0x8a8c92), 2); } else if (k === 'molo') { B.cap(P(-.12), P(.08), .1, .1, mat(0x6a9a4a), 1); B.cap(P(.1), P(.22), .045, .04, mat(0x6a9a4a), 1); B.sph(...P(.28), .06, mat(0xff9a24), 2); } else if (k === 'acid') B.sph(0, 0, 0, .12, mat(0x9fc832), 1); else B.cap(P(-.12), P(.12), .09, .06, mat(0x3c3d48), 1); return B.finish(); });
+const pickSprite = k => cached('p' + k, () => { const B = BK; B.begin(50, 50, 25, 32); const c = { ammo: 0x5c6a3a, med: 0xe9e4d8, nade: 0x7a5a38 }[k]; B.box([0, 0, .16], [.28, .2, .16], mat(c, { tex: (f, u, v, w) => k === 'med' ? (f === 2 && (Math.abs(u) < .06 && Math.abs(v) < .14 || Math.abs(v) < .06 && Math.abs(u) < .14) || f !== 2 && Math.abs(w) < .05 && Math.abs(f ? u : v) < .12 ? U.red : undefined) : f !== 2 && Math.abs(w) < .04 ? U.yel : undefined })); if (k === 'ammo') for (let i = -1; i < 2; i++) B.cap([i * .12, 0, .3], [i * .12, 0, .42], .04, .03, mat(0xe0b040), 200); if (k === 'nade') B.sph(0, 0, .38, .12, mat(0x5a6a3a), 201); return B.finish(); });
+
+function gunRow(id, x, y, w, h) {
+  const p = G.p, d = WPN[id], g = p.guns.find(q => q.id === id); panel(x, y, w, h, g ? U.bg2 : U.bg); icon(gunIcon(id), x + 46, y + 22, !g && G.cash < d.price); text(d.name, x + 92, y + 7, g ? U.txt : U.dim); lines(d.desc, w - 98).slice(0, 3).forEach((l, i) => text(l, x + 92, y + 18 + i * 9, U.dim, 1, null));
+  if (!g) { if (button('BUY  $' + d.price, x + 6, y + h - 19, w - 12, 14, { off: G.cash < d.price, c: hex(0x7a2420) }) && pay(d.price)) { p.guns.push(newGun(id)); p.cur = p.guns.length - 1; } return; }
+  const cw = (w - 12) / (d.inf ? 3 : 4) | 0; ['dmg', 'mag', 'rate'].forEach((k, i) => { const l = g.lv[k], c = Math.round((90 + d.price * .28) * (1 + l * .75) / 10) * 10, X = x + 6 + i * cw, max = l >= 5; if (button('', X, y + h - 31, cw - 2, 26, { off: max || G.cash < c }) && pay(c)) { g.lv[k]++; if (k === 'mag') g.mag = gMag(g); } ctext(k, X + cw / 2, y + h - 28, U.txt, 1, null); ctext(max ? 'MAX' : '$' + c, X + cw / 2, y + h - 19, max ? U.grn : G.cash < c ? U.dim : U.yel, 1, null); for (let j = 0; j < 5; j++) rect(X + cw / 2 - 11 + j * 4, y + h - 9, 3, 2, j < l ? U.red : U.line); });
+  if (!d.inf) { const X = x + 6 + 3 * cw, full = g.res >= resMax(g); if (button('', X, y + h - 31, cw, 26, { off: full || G.cash < d.pp }) && pay(d.pp)) g.res = Math.min(resMax(g), g.res + d.pack); ctext('AMMO', X + cw / 2, y + h - 28, U.txt, 1, null); ctext(full ? 'FULL' : '$' + d.pp, X + cw / 2, y + h - 19, full ? U.grn : G.cash < d.pp ? U.dim : U.yel, 1, null); rtext(Math.floor(g.res) + ' LEFT', x + w - 8, y + h - 43, U.dim, 1, null); }
+}
+const PERKS = [['hp', 'Thick skin', '+25 max health', 200], ['plate', 'Plating', '9% less damage taken', 250], ['boots', 'Running shoes', '+7% move speed', 180], ['hands', 'Fast hands', '10% quicker reloads', 220], ['pouch', 'Bomb nut', '+15% frag damage, +2 frags', 220], ['lust', 'Bloodlust', 'Messy kills heal you', 350]];
+function card(x, y, w, h, name, desc, price, off, tag, fn) { panel(x, y, w, h, U.bg2); text(name, x + 8, y + 8, U.txt); lines(desc, w - 14).slice(0, 2).forEach((l, i) => text(l, x + 8, y + 20 + i * 9, U.dim, 1, null)); if (button(tag || '$' + price, x + 6, y + h - 19, w - 12, 14, { off: off || G.cash < price, c: hex(0x7a2420) }) && pay(price)) fn(); }
+function shop() {
+  const p = G.p, WW = Math.min(VW - 16, 660), X = (VW - WW) / 2 | 0, Y = Math.max(6, (VH - 350) / 2 | 0), cw = (WW - 24) / 3 | 0; rect(0, 0, VW, VH, INK, .55); panel(X, Y, WW, Math.min(VH - 8, 346));
+  text('WAVE ' + G.wave + ' CLEARED', X + 10, Y + 9, U.red, 2); rtext('$' + G.cash, X + WW - 10, Y + 9, U.yel, 2); ['ARSENAL', 'SUPPLIES + PERKS'].forEach((s, i) => { if (button(s, X + 230 + i * 78, Y + 7, i ? 110 : 74, 16, { c: G.tab === i ? hex(0x7a2420) : U.bg3 })) G.tab = i; });
+  const y0 = Y + 30, h = 90; if (!G.tab) WORDER.forEach((id, i) => gunRow(id, X + 9 + (i % 3) * (cw + 3), y0 + (i / 3 | 0) * (h + 3), cw, h));
+  else {
+    const S = [['Medkit', 'Restore 50 health', 60, p.hp >= p.max, () => p.hp = Math.min(p.max, p.hp + 50)], ['Body armour', 'Absorbs 60% until it breaks', 120, p.armor >= 100, () => p.armor = 100], ['Frag grenade', 'You have ' + p.frags, 35, p.frags >= 12, () => p.frags++], ['Molotov', 'You have ' + p.molos, 45, p.molos >= 12, () => p.molos++]], c4 = (WW - 27) / 4 | 0, need = p.guns.reduce((a, g) => a + (WPN[g.id].inf ? 0 : (1 - g.res / resMax(g)) * resMax(g) / WPN[g.id].pack * WPN[g.id].pp * .9), 0) | 0;
+    S.forEach((s, i) => card(X + 9 + i * (c4 + 3), y0, c4, 68, s[0], s[1], s[2], s[3], s[3] ? 'FULL' : '', s[4])); if (button(need > 1 ? 'REFILL ALL AMMO  $' + need : 'ALL AMMO FULL', X + 9, y0 + 72, WW - 18, 18, { off: need < 2 || G.cash < need }) && pay(need)) for (const g of p.guns) if (!WPN[g.id].inf) g.res = resMax(g);
+    PERKS.forEach((k, i) => { const l = p.up[k[0]], c = Math.round(k[3] * (1 + l * .7) / 10) * 10; card(X + 9 + (i % 3) * (cw + 3), y0 + 96 + (i / 3 | 0) * 91, cw, 88, k[1], k[2], c, l >= 5, l >= 5 ? 'MAX' : '', () => { p.up[k[0]]++; if (k[0] === 'hp') { p.max += 25; p.hp += 25; } if (k[0] === 'pouch') p.frags += 2; }); for (let j = 0; j < 5; j++) rect(X + 17 + (i % 3) * (cw + 3) + j * 9, y0 + 96 + (i / 3 | 0) * 91 + 45, 7, 4, j < l ? U.red : U.line); });
+  }
+  const by = Y + Math.min(VH - 8, 346) - 32; if (button('BUILD DEFENCES', X + 9, by, WW / 2 - 12, 24, { k: 2 })) { G.state = 'build'; G.sel = 'sandbag'; } if (button('START WAVE ' + (G.wave + 1), X + WW / 2 + 3, by, WW / 2 - 12, 24, { k: 2, c: hex(0x8f2820) })) startWave();
+}
+function buildUI() {
+  const n = BORDER.length, cw = 50, tw = n * cw, X = (VW - tw) / 2 | 0, Y = VH - 66; panel(X - 6, Y - 6, tw + 12, 66); let tip = BD[G.sel] ? BD[G.sel].name + '. ' + BD[G.sel].desc : { up: 'Click a turret or saw to upgrade it.', sell: 'Click a piece to sell it for half.' }[G.sel];
+  BORDER.forEach((k, i) => { const d = BD[k], x = X + i * cw; if (button('', x, Y, cw - 2, 42, { c: G.sel === k ? hex(0x7a2420) : U.bg3 }) || IN.hit['Digit' + (i + 1)]) G.sel = k; if (over(x, Y, cw - 2, 42)) tip = d.name + '. ' + d.desc; icon(buildSprite(k, 0), x + cw / 2 - 1, Y + 17, G.cash < d.price); ctext('$' + d.price, x + cw / 2, Y + 33, G.cash < d.price ? U.dim : U.yel, 1, null); }); ctext(tip, VW / 2, Y + 47, U.txt, 1, null);
+  const rep = Math.ceil(G.builds.reduce((a, b) => a + (1 - b.hp / b.max) * BD[b.k].price * .5, 0)); let x = X - 6; const y = Y - 26; if (button('UPGRADE', x, y, 62, 17, { c: G.sel === 'up' ? hex(0x7a2420) : U.bg3 })) G.sel = 'up'; if (button('SELL', x + 65, y, 42, 17, { c: G.sel === 'sell' ? hex(0x7a2420) : U.bg3 })) G.sel = 'sell'; if (button(rep ? 'REPAIR ALL $' + rep : 'NO DAMAGE', x + 110, y, 96, 17, { off: !rep || G.cash < rep }) && pay(rep)) for (const b of G.builds) { b.hp = b.max; b.ds = 0; if (b.prop) swapSprite(b.prop, buildSprite(b.k)); } x = X + tw + 6; if (button('SHOP', x - 162, y, 50, 17)) G.state = 'shop'; if (button('START WAVE ' + (G.wave + 1), x - 109, y, 109, 17, { c: hex(0x8f2820) })) { startWave(); return; }
+  rtext('$' + G.cash, VW - 10, 10, U.yel, 2); text('BUILD PHASE', 10, 10, U.red, 2); text('WASD MOVE   CLICK PLACE   HOLD TO DRAG   ENTER START', 10, 28, U.dim);
+  if (uiBusy) return; const a = groundAim(), cx = Math.floor(a.x), cy = Math.floor(a.y), b = bgrid[cy * MW + cx];
+  if (BD[G.sel]) { const d = BD[G.sel], ok = cellFree(cx, cy) && G.cash >= d.price; tileHi(cx, cy, ok ? U.grn : U.red); const s = buildSprite(G.sel, qy24(Math.atan2(cy - G.p.y, cx - G.p.x))); blit(s, scrX(cx + .5, cy + .5), scrY(cx + .5, cy + .5), cx + cy + 2, { tint: ok ? U.grn : U.red, tk: .35, flat: 1 }); if (d.range) ring(cx + .5, cy + .5, d.range, U.txt); if (IN.click ? 1 : IN.down && !d.tur) { if (ok && pay(d.price)) { placeBuild(G.sel, cx, cy); sfx('build', cx, cy); } else if (IN.click) sfx('no'); } }
+  else if (b) { tileHi(cx, cy, U.yel); const d = BD[b.k], up = d.tur || b.k === 'saw'; let s; if (G.sel === 'sell') { s = 'SELL $' + (b.spent * .5 * b.hp / b.max | 0); if (IN.click) { G.cash += b.spent * .5 * b.hp / b.max | 0; removeBuild(b); sfx('buy'); } } else if (!up) s = 'NO UPGRADES'; else if (b.lv >= 3) s = 'LEVEL 3 MAX'; else { const c = Math.round(d.price * .7 * b.lv); s = 'LEVEL ' + (b.lv + 1) + ' $' + c; if (IN.click && pay(c)) { b.lv++; b.spent += c; b.max *= 1.4; b.hp = b.max; sfx('build', b.x, b.y); } } ctext(s, scrX(b.x, b.y), scrY(b.x, b.y, 1.6), U.yel); }
+}
+const qy24 = a => ((Math.round(a / TAU * 24) % 24) + 24) % 24;
+function tileHi(cx, cy, c) { const P = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]; for (let i = 0; i < 4; i++) line(scrX(cx + P[i][0], cy + P[i][1]), scrY(cx + P[i][0], cy + P[i][1]), scrX(cx + P[i + 1][0], cy + P[i + 1][1]), scrY(cx + P[i + 1][0], cy + P[i + 1][1]), cx + cy + 1, c); }
+function ring(x, y, r, c) { for (let i = 0; i < 90; i++) if (i % 3) { const a = i / 90 * TAU; px(scrX(x + Math.cos(a) * r, y + Math.sin(a) * r), scrY(x + Math.cos(a) * r, y + Math.sin(a) * r), 1e5, c); } }
+function logo(x, y, k) { const s = 'SPLATTER', w = textW(s, k); x = x - w / 2 | 0; const D = []; for (let i = 0; i < w; i++) { const n = vnoise(i * .11, 4, 3), l = Math.max(0, n - .5) * k * 11 * Math.min(1, G.t * .3) * (.8 + .2 * Math.sin(G.t * .6 + i)); if (l > 2 && fontAt(s, i / k | 0)) D.push([i, l]); } for (const [i, l] of D) rect(x + i - 1, y + 7 * k - 2, 4, l + 3, INK); for (const [i, l] of D) rect(x + i, y + 7 * k - 2, 2, l, i % 4 ? U.red : hex(0xa3141c)); text(s, x, y, U.red, k); let cx = 0; for (const ch of s) { const g = FONT[ch]; for (let r = 0; r < 7; r++) for (let i = 0; i < g.w; i++) if (g.r[r] >> (4 - i - g.a) & 1) { const X = x + cx + i * k, Y = y + r * k; if (!(r && g.r[r - 1] >> (4 - i - g.a) & 1)) rect(X, Y, k, 1, hex(0xff7a5a)); for (let q = 0; q < k * 2; q++) { const a = hash2(q, i + r * 9, cx) * k | 0, b = hash2(q, i + r * 9, cx + 1) * k | 0; if (vnoise((cx + i * k + a) * .12, (r * k + b) * .12, 6) > .55) rect(X + a, Y + b, 2, 1, hex(0x8a1016)); } } cx += (g.w + 1) * k; } }
+function fontAt(s, col) { let c = 0; for (const ch of s) { const g = FONT[ch]; if (col < c + g.w) return col >= c && (g.r[6] >> (4 - (col - c) - g.a) & 1); c += g.w + 1; } return 0; }
+function menuUI() {
+  rect(0, 0, VW, VH, INK, .28); logo(VW / 2, VH * .14, 9); ctext('HOLD THE STREET. PAINT IT RED.', VW / 2, VH * .14 + 96, U.txt); if (button('START', VW / 2 - 70, VH * .53, 140, 28, { k: 2, c: hex(0x8f2820) }) || IN.hit.Enter) { newGame(); startWave(); }
+  const L = [['WASD', 'MOVE'], ['MOUSE', 'AIM AND FIRE, HOVER A HEAD TO HEADSHOT'], ['RIGHT / G', 'HOLD AND RELEASE TO THROW, Q SWAPS TYPE'], ['SPACE', 'KICK AND STOMP'], ['R  1-9  WHEEL', 'RELOAD, SWAP WEAPON']]; const y = VH * .53 + 42; rect(VW / 2 - 185, y - 6, 370, 66, INK, .6); L.forEach((l, i) => { rtext(l[0], VW / 2 - 76, y + i * 11, U.yel, 1, null); text(l[1], VW / 2 - 66, y + i * 11, U.txt, 1, null); }); if (G.best) ctext('BEST WAVE ' + G.best, VW / 2, VH - 16, U.dim);
+}
+function deadUI() { const t = G.deadT; if (t < 1.6) return; const W2 = 250, x = (VW - W2) / 2 | 0, y = VH * .24 | 0, s = G.stats; panel(x, y, W2, 170); ctext('YOU ARE MEAT', VW / 2, y + 14, U.red, 3); [['WAVE REACHED', G.wave], ['KILLS', s.kills], ['HEADS POPPED', s.heads], ['LIMBS REMOVED', s.limbs], ['BODIES GIBBED', s.gibs], ['BEST WAVE', G.best]].forEach((r, i) => { text(r[0], x + 24, y + 48 + i * 12, U.dim, 1, null); rtext(r[1], x + W2 - 24, y + 48 + i * 12, U.txt, 1, null); }); if (button('AGAIN', x + 24, y + 134, W2 - 48, 24, { k: 2, c: hex(0x8f2820) }) || IN.hit.Enter) { newGame(); startWave(); } }
+function pauseUI() { rect(0, 0, VW, VH, INK, .6); ctext('PAUSED', VW / 2, VH * .3, U.txt, 4); const x = VW / 2 - 70; let y = VH * .3 + 44; if (button('RESUME', x, y, 140, 22, { k: 2 })) G.paused = false; y += 28; if (button('SOUND ' + (AU.on ? 'ON' : 'OFF'), x, y, 140, 18)) AU.on = !AU.on; y += 22; if (button('GORE ' + (GORE > 1.2 ? 'OBSCENE' : 'NORMAL'), x, y, 140, 18)) GORE = GORE > 1.2 ? 1 : 1.7; y += 22; if (button('QUIT TO TITLE', x, y, 140, 18)) { G.paused = false; toMenu(); } }
+</script>
+<script>
+'use strict';
+// ---------- frame loop and rendering ----------
+let lm = null, lmw = 0, lmh = 0;
+const DAY = [[.44, .47, .7], [1, 1, 1], [.92, .94, .98], [1.04, .9, .76], [.74, .66, .84]]; // night comes every fifth wave
+function toMenu() { newGame(); G.state = 'menu'; G.p.dead = 1; G.p.hidden = 1; G.p.x = 23; G.p.y = 47; G.wave = 1; G.demo = 0; camSnap(); G.cx = -20; G.cy = 45 * KY; flow(); }
+function demo(dt) { G.demo -= dt; if (G.enemies.length < 12 && chance(dt * 3)) { spawnEnemy(pick(['walker', 'walker', 'runner', 'soldier', 'bloater', 'riot']), rand(17, 29), rand(8, 14)); } if (G.demo < 0) { G.demo = rand(.35, 1); const e = pick(G.enemies.filter(e => !e.nohead && e.y > 16)); if (e) { const a = rand(TAU); if (chance(.2)) boom(e.x, e.y, 2.4, 260); else hurtEnemy(e, 200, pick(['head', 'head', 'torso', 'torso', 'legL', 'armR']), Math.cos(a), Math.sin(a), pick([2, 3, 5.5]), e.x, e.y, 1.2, 4); } } }
+function update(dt) {
+  G.t += dt; if (G.state === 'menu') demo(dt); if (G.state === 'wave' || G.state === 'dead' || G.state === 'build') updatePlayer(dt); if (G.state !== 'shop' && G.state !== 'build') { updateEnemies(dt); updateBullets(dt); if (G.state === 'wave') updateWave(dt); } else if (G.bullets.length) G.bullets.length = 0; updateHazards(dt); updateBuilds(dt); updateCorpses(dt); updateFx(dt);
+}
+function drawPlayer() {
+  const p = G.p; if (p.hidden) return; const c = Math.cos(p.yaw), s = Math.sin(p.yaw), g = gun(), o = GP(g.id), D = GUNS[g.id], w = WPN[g.id]; BK.begin(130, 110, 65, 72); let P, gn = null;
+  if (p.dead) { P = POSE.fall(p.yaw, Math.min(1, p.dead * 1.9), -1, 0); if (p.dead > .5) p.corpse = 1; }
+  else {
+    const mv = Math.min(1, p.v / 3), f = p.v > .1 ? (p.vx * c + p.vy * s) / p.v : 0, q = p.v > .1 ? (-p.vx * s + p.vy * c) / p.v : 0, S = Math.sin(p.ph), C = Math.cos(p.ph), st = .27 * mv, k = p.kick, G2 = Object.assign({}, o); G2.f -= k * (w.pow > 2.5 ? .16 : .09); G2.p = k * (w.pow > 2.5 ? .3 : .12); G2.spin = p.spinA; G2.pump = p.pump > .15 && p.pump < .8 ? 1 : 0; if (w.melee && IN.down && !p.rel && G.state === 'wave') { G2.f += .14 + rand(-.02, .02); G2.z += .1 + rand(-.02, .02); }
+    let hl = [G2.f + D.h - (G2.pump ? .14 : 0), G2.s - (D.pist ? .03 : .02), G2.z - .02], hr = [G2.f + D.g, G2.s + .02, G2.z - .04]; if (p.rel) { const t = 1 - p.rel / p.relT, b = Math.sin(t * Math.PI); G2.p = -.35 * b; G2.r = .35 * b; if (t > .2 && t < .75 && !w.one) G2.nomag = 1; hl = [lerp(hl[0], .1, b), lerp(hl[1], -.2, b), lerp(hl[2], .68, b)]; }
+    const kt = p.kickT > 0 ? Math.sin((.42 - p.kickT) / .42 * Math.PI) : 0; P = { yaw: p.yaw, hz: .6 - Math.abs(S) * .035 * mv, lean: .05 - k * .07 + mv * f * .06 - kt * .16, ht: .03 - k * .03, fl: [S * st * f + .08 * (1 - mv), -.13 + S * st * q, Math.max(0, C) * .13 * mv], fr: [-S * st * f - .08 * (1 - mv) + kt * .55, .13 - S * st * q, Math.max(0, -C) * .13 * mv + kt * .4], hl, hr, flap: p.flap }; gn = G2; if (D.saw && p.v < 9 && IN.down) gn.spin = p.spinA; }
+  drawHuman(BK, SK_HERO, P, 0, p.blood, p.dead ? 2 : 0, gn); const sp = BK.finish({ thr: 2.2 }); blit(sp, scrX(p.x, p.y), scrY(p.x, p.y), p.x + p.y + (p.dead ? -.4 : 0), { flash: p.hurt > .8 ? .5 : 0, xray: hex(0x6fd4ff), flat: p.dead });
+}
+function shadow(x, y, r, z = 0) { const X = scrX(x, y), Y = scrY(x, y, z), rx = r * 20, ry = r * 10; for (let j = Math.max(0, Math.ceil(Y - ry)); j <= Math.min(VH - 1, Y + ry); j++) for (let i = Math.max(0, Math.ceil(X - rx)); i <= Math.min(VW - 1, X + rx); i++) { const a = (i - X) / rx, b = (j - Y) / ry; if (a * a + b * b < 1) { const k = j * VW + i; if (zb[k] < -1e5) fb[k] = mix(fb[k], INK, .34); } } }
+function enemySprite(e) { const k = e.crisp ? 'crisp' : e.k; if (e.nohead) return zSprite(k, e.vr, 'nohead', e.yaw, e.ph % 6 | 0, e.mask, Math.max(.75, e.blood), e.torn); if (e.crawl) return zSprite(k, e.vr, 'crawl', e.yaw, (e.ph * 1.2) % 6 | 0, e.mask, e.blood, e.torn); if (e.stag > 0) return zSprite(k, e.vr, 'stag', e.yaw, clamp(3 - e.stag * 9 | 0, 0, 2), e.mask, e.blood, e.torn, e.st & 1); if (e.atk > 0) return zSprite(k, e.vr, 'atk', e.yaw, Math.min(5, e.atk * 6 | 0), e.mask, e.blood, e.torn); return zSprite(k, e.vr, e.k === 'runner' || e.burn > 0 ? 'run' : 'walk', e.yaw, (e.ph / TAU * 8 | 0) % 8, e.mask, e.blood, e.torn, e.st); }
+function render() {
+  // camera
+  const tr = G.trauma * G.trauma, sx = (Math.random() * 2 - 1) * tr * 9 + G.kx, sy = (Math.random() * 2 - 1) * tr * 7 + G.ky; camX = Math.round(clamp(G.cx + sx - VW / 2, -SOX, SW - SOX - VW)); camY = Math.round(clamp(G.cy - 12 + sy - VH / 2, -SOY, SH - SOY - VH));
+  const ox = camX + SOX, oy = camY + SOY; for (let y = 0; y < VH; y++) { const s = (y + oy) * SW + ox; fb.set(scCol.subarray(s, s + VW), y * VW); zb.set(scQ.subarray(s, s + VW), y * VW); }
+  const on = (o, m = 60) => { const x = scrX(o.x, o.y), y = scrY(o.x, o.y); return x > -m && y > -m && x < VW + m && y < VH + m + 40; }, p = G.p;
+  for (const a of G.acid) if (on(a)) { const X = scrX(a.x, a.y), Y = scrY(a.x, a.y), R = a.r * 20 * Math.min(1, a.t * 5) * Math.min(1, (a.life - a.t) * 2); for (let j = -R / 2 | 0; j <= R / 2; j++) for (let i = -R | 0; i <= R; i++) { const d = Math.hypot(i, j * 2) / (R + .1) + (vnoise(i * .2 + 9, j * .4 + 9, a.x * 9 | 0) - .5) * .6; if (d < .9) px(X + i, Y + j, -1e5, d > .75 ? hex(0x4c6a1c) : vnoise(i * .3 + G.t, j * .6, 3) > .66 ? hex(0xc8ec5a) : hex(0x7fa82a)); } }
+  // flat things on the street
+  for (const q of G.corpses) if (on(q)) blit(corpseSprite(q), scrX(q.x, q.y), scrY(q.x, q.y), q.x + q.y + .35, { flat: q.ft >= 1 }); for (const g of FX.gibs) if (g.rest && on(g)) blit(gibSprite(g.type, g.sk, g.vr, (g.r | 0) % GROT), scrX(g.x, g.y), scrY(g.x, g.y, g.z + .04), g.x + g.y + .3, { flat: 1 });
+  for (const b of G.builds) if (b.walk && on(b)) blit(b.k === 'saw' ? buildSprite('saw', 0, 1, b.wear ? 1 : 0, (b.spin * 6 | 0) % 6) : buildSprite(b.k), scrX(b.x, b.y), scrY(b.x, b.y), b.x + b.y + (b.k === 'wire' ? .1 : -.4), { flat: b.k !== 'wire' });
+  // movers, sorted back to front
+  const L = []; for (const e of G.enemies) if (on(e, 90)) { shadow(e.x, e.y, e.crawl ? .5 : .42 * e.sc); L.push([e.x + e.y, 0, e]); } if (!p.hidden) { shadow(p.x, p.y, .42); L.push([p.x + p.y, 1, p]); } for (const g of FX.gibs) if (!g.rest && on(g)) { if (g.big) shadow(g.x, g.y, .2); L.push([g.x + g.y, 2, g]); } for (const b of G.builds) if (!b.walk && !b.prop && on(b)) { shadow(b.x, b.y, .5); L.push([b.x + b.y, 3, b]); } for (const n of G.nades) { shadow(n.x, n.y, .14); L.push([n.x + n.y, 4, n]); } for (const k of G.picks) if (on(k) && (k.t < 34 || k.t * 8 & 1)) { shadow(k.x, k.y, .3); L.push([k.x + k.y, 5, k]); }
+  L.sort((a, b) => a[0] - b[0]); for (const [q, t, o] of L) { const X = scrX(o.x, o.y), Y = scrY(o.x, o.y); if (t === 0) blit(enemySprite(o), X, Y, q, { flash: o.flash > .5 ? .55 : 0, xray: hex(0xd8483c), tint: o.burn > 0 ? hex(0xff8a30) : 0, tk: .25 }); else if (t === 1) drawPlayer(); else if (t === 2) blit(gibSprite(o.type, o.sk, o.vr, (o.r | 0) % GROT), X, Y - o.z * KZ - 1, q + .2); else if (t === 3) { blit(buildSprite(o.k, qy24(o.yaw), o.lv), X - Math.cos(o.yaw - Math.PI / 4 + Math.PI / 2) * 0, Y + (o.kick > .5 ? 1 : 0), q); if (o.hp < o.max * .98) { rect(X - 9, Y + 6, 18, 3, INK); rect(X - 8, Y + 7, 16 * o.hp / o.max, 1, o.hp < o.max * .35 ? U.red : U.grn); } if (o.hp < o.max * .4 && chance(.1)) puff(o.x, o.y, .8, 'dark', .1, .8, { vz: 1.4 }); if ((o.fl = (o.fl || 0) - .016) > 0) flashAt(o.x + Math.cos(o.yaw) * .8, o.y + Math.sin(o.yaw) * .8, .72, o.yaw, .8); } else if (t === 4) blit(nadeSprite(o.kind, o.r), X, Y - o.z * KZ, q + .2); else blit(pickSprite(o.kind), X, Y - Math.abs(Math.sin(o.t * 3)) * 4, q); }
+  for (const b of G.builds) if (b.prop && b.hp < b.max * .98 && G.state === 'build') { const X = scrX(b.x, b.y), Y = scrY(b.x, b.y, 1.4); rect(X - 9, Y, 18, 3, INK); rect(X - 8, Y + 1, 16 * b.hp / b.max, 1, U.grn); }
+  for (const t of FX.tracers) { const k = 1 - t.t / t.life, a = rand(.0, .3), q = Math.max(t.x0 + t.y0, t.x1 + t.y1) + .5, x0 = scrX(lerp(t.x0, t.x1, a), lerp(t.y0, t.y1, a)), y0 = scrY(lerp(t.x0, t.x1, a), lerp(t.y0, t.y1, a), lerp(t.z0, t.z1, a)), x1 = scrX(t.x1, t.y1), y1 = scrY(t.x1, t.y1, t.z1); if (t.big) { line(x0, y0 - 1, x1, y1 - 1, q, FIRE[2], k * .6); line(x0, y0 + 1, x1, y1 + 1, q, FIRE[2], k * .6); } line(x0, y0, x1, y1, q, t.t < .02 ? FIRE[0] : FIRE[1], .35 + k * .5); }
+  drawFx(); if (G.flash && G.flash.t > 0) flashAt(G.flash.x, G.flash.y, G.flash.z, G.flash.a, G.flash.k, G.flash.r);
+  if (p.aimN && G.state === 'wave') { const t = nadeTarget(); for (let i = 1; i < 16; i++) { const k = i / 16 * t.T, vz = (.5 * GRAV * t.T * t.T - 1.3) / t.T, x = lerp(p.x, t.x, i / 16), y = lerp(p.y, t.y, i / 16); px(scrX(x, y), scrY(x, y, 1.3 + vz * k - .5 * GRAV * k * k), 1e5, U.txt); } ring(t.x, t.y, p.nade === 'frag' ? 3 : 2, U.red); }
+  lighting(); drawLens(); hurtEdge();
+}
+function flashAt(x, y, z, a, k, r = .5) {
+  const X = scrX(x, y), Y = scrY(x, y, z), q = x + y + 1, dx = (Math.cos(a) - Math.sin(a)) * KX, dy = (Math.cos(a) + Math.sin(a)) * KY, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, F = L * .75 * k * (.8 + r * .5) + 3; disk(X + ux * 2, Y + uy * 2, 4.4 * k, q, [FIRE[2], FIRE[1]], 1.4); for (let s = -2; s <= 2; s++) { const w = 1 - Math.abs(s) * .32; line(X - uy * s, Y + ux * s, X + ux * F * w, Y + uy * F * w, q, Math.abs(s) > 1 ? FIRE[2] : FIRE[1]); } for (const s of [-1, 1]) line(X, Y, X + (ux * .55 - uy * s) * 7 * k, Y + (uy * .55 + ux * s) * 7 * k, q, FIRE[2]); line(X, Y, X + ux * F * .6, Y + uy * F * .6, q, FIRE[0]); disk(X + ux * 2, Y + uy * 2, 2 * k, q, [FIRE[0]], 2);
+}
+function lighting() {
+  const A = DAY[G.state === 'menu' ? 4 : G.wave % 5], night = G.wave % 5 === 0 && G.state !== 'menu'; const w = (VW >> 1) + 1, h = (VH >> 1) + 1; if (!FX.lights.length && A[0] === 1) return; if (!lm || lmw !== w || lmh !== h) { lm = new Float32Array(w * h * 3); lmw = w; lmh = h; } for (let i = 0; i < w * h * 3; i += 3) { lm[i] = A[0]; lm[i + 1] = A[1]; lm[i + 2] = A[2]; }
+  const add = (X, Y, r, cr, cg, cb, k) => { X /= 2; Y /= 2; r /= 2; const ry = r * .62; for (let y = Math.max(0, Y - ry | 0); y < Math.min(h, Y + ry); y++) for (let x = Math.max(0, X - r | 0); x < Math.min(w, X + r); x++) { const a = (x - X) / r, b = (y - Y) / ry, d = 1 - a * a - b * b; if (d <= 0) continue; const v = (Math.ceil(d * d * 6) / 6) * k, i = (y * w + x) * 3; lm[i] += cr * v; lm[i + 1] += cg * v; lm[i + 2] += cb * v; } };
+  const nk = night ? 1.5 : 1; for (const l of FX.lights) { const k = l.k * (1 - l.t / l.life) * nk; add(scrX(l.x, l.y), scrY(l.x, l.y, l.z * .3), l.r, (l.c & 255) / 255 * k, (l.c >> 8 & 255) / 255 * k, (l.c >> 16 & 255) / 255 * k, 1); }
+  if (night && !G.p.dead) { const p = G.p, X = scrX(p.x, p.y) / 2, Y = scrY(p.x, p.y, .3) / 2, R = 150; add(X * 2, Y * 2, 100, .3, .28, .22, 1); for (let y = Math.max(0, Y - 90 | 0); y < Math.min(h, Y + 90); y++) for (let x = Math.max(0, X - R | 0); x < Math.min(w, X + R); x++) { const a = (x - X) * 2 / KX, b = (y - Y) * 2 / KY, wx = (a + b) / 2, wy = (b - a) / 2, d = Math.hypot(wx, wy); if (d > 12) continue; const t = Math.abs(angDiff(p.yaw, Math.atan2(wy, wx))); if (t > .42) continue; const v = Math.ceil((1 - t / .42) * 4) / 4 * (1 - d / 12) * 1.1, i = (y * w + x) * 3; lm[i] += v; lm[i + 1] += v * .93; lm[i + 2] += v * .75; } for (const e of G.enemies) if (e.burn > 0) add(scrX(e.x, e.y), scrY(e.x, e.y, .5), 70, .6, .3, .1, 1); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 3, r = lm[i], g = lm[i + 1], b = lm[i + 2]; if (r === 1 && g === 1 && b === 1) continue; for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) { const X = x * 2 + k, Y = y * 2 + j; if (X >= VW || Y >= VH) continue; const n = Y * VW + X, c = fb[n], R = (c & 255) * r, Gc = (c >> 8 & 255) * g, B = (c >> 16 & 255) * b; fb[n] = (0xff000000 | (B > 255 ? 255 : B) << 16 | (Gc > 255 ? 255 : Gc) << 8 | (R > 255 ? 255 : R)) >>> 0; } }
+}
+function hurtEdge() { const p = G.p; if (p.hidden) return; const k = Math.max(p.hurt * .7, p.hp < p.max * .3 ? .35 + .15 * Math.sin(G.t * 5) : 0); if (k < .03) return; const m = 34 * k + 8, c = hex(0x9a0c14); for (let y = 0; y < VH; y++) { const ey = Math.min(y, VH - 1 - y); for (let x = 0; x < VW; x++) { const e = Math.min(x, VW - 1 - x, ey); if (e > m) { x = VW - 2 - Math.floor(m); continue; } const a = (1 - e / m) * k * 16; if (BAYER[(y & 3) * 4 + (x & 3)] < a) fb[y * VW + x] = mix(fb[y * VW + x], c, .7); } } }
+function step(raw) {
+  uiBusy = false; const real = Math.min(raw, 1 / 20); if (G.state === 'shop' && (G.shopT = (G.shopT || 0) - real) > 0) IN.click = false; // a last panicked shot must not buy anything
+  let dt = real; if (G.stop > 0) { G.stop -= real; dt *= .06; } else if (G.slow > 0) { G.slow -= real; dt *= .28; } if (G.paused) dt = 0;
+  if (dt) update(dt); if (G.state === 'dead') G.deadT += real; if (!G.paused) music(real); if (G.flash) G.flash.t -= real; G.trauma = Math.max(0, G.trauma - real * 1.9); const f = Math.exp(-13 * real); G.kx *= f; G.ky *= f; const p = G.p; if (!p.hidden) { const lx = G.state === 'wave' ? (IN.mx - VW / 2) * .2 : 0, ly = G.state === 'wave' ? (IN.my - VH / 2) * .2 : 0, e = 1 - Math.exp(-7 * real); G.cx += ((p.x - p.y) * KX + lx - G.cx) * e; G.cy += ((p.x + p.y) * KY + ly - G.cy) * e; }
+  render(); if (G.state !== 'menu') pops(); if (G.state === 'wave') hud(); toast(real); if (G.paused) pauseUI(); else if (G.state === 'menu') menuUI(); else if (G.state === 'dead') deadUI(); else if (G.state === 'shop') shop(); else if (G.state === 'build') { if (IN.hit.Enter) startWave(); else buildUI(); } if (IN.mx >= 0) { if (G.paused) { const s = G.state; G.state = 'menu'; crosshair(); G.state = s; } else crosshair(); }
+  if (typeof document !== 'undefined' && !document.hasFocus()) { const m = 'CLICK THE GAME TO USE THE KEYBOARD', w = textW(m) + 16; rect(VW / 2 - w / 2, 4, w, 15, INK, .85); ctext(m, VW / 2, 8, U.yel); }
+  IN.click = false; IN.hit = {}; IN.wheel = 0;
+}
+// ---------- browser glue ----------
+if (typeof document !== 'undefined') {
+  const cv = document.getElementById('c'), cx = cv.getContext('2d', { alpha: false }); let img, last = 0, sc = 1; try { G.best = +localStorage.getItem('splatter.best') || 0; } catch (e) { }
+  const size = () => { const d = window.devicePixelRatio || 1, w = innerWidth * d, h = innerHeight * d; sc = Math.max(1, Math.floor(Math.min(w / 640, h / 350))); let vw = Math.ceil(w / sc), vh = Math.ceil(h / sc); while (vw * vh > 620000) { sc++; vw = Math.ceil(w / sc); vh = Math.ceil(h / sc); } vw = Math.min(vw, SW - 200); vh = Math.min(vh, SH - 100); cv.width = vw; cv.height = vh; cv.style.width = vw * sc / d + 'px'; cv.style.height = vh * sc / d + 'px'; sc /= d; img = cx.createImageData(vw, vh); setView(vw, vh, new Uint32Array(img.data.buffer)); };
+  addEventListener('resize', size); size(); const pos = e => { const r = cv.getBoundingClientRect(); IN.mx = (e.clientX - r.left) / sc; IN.my = (e.clientY - r.top) / sc; };
+  addEventListener('mousemove', pos); addEventListener('mousedown', e => { audioInit(); if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume(); pos(e); if (e.button === 0) { IN.down = true; IN.click = true; } if (e.button === 2) IN.rdown = true; window.focus(); cv.focus({ preventScroll: true }); }); addEventListener('mouseup', e => { if (e.button === 0) IN.down = false; if (e.button === 2) IN.rdown = false; }); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('wheel', e => { IN.wheel = Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
+  addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; audioInit(); if (!e.repeat) { IN.keys[e.code] = true; IN.hit[e.code] = true; if (e.code === 'Escape' && (G.state === 'wave' || G.state === 'build' || G.state === 'shop')) G.paused = !G.paused; if (e.code === 'KeyM') AU.on = !AU.on; } if (/Space|Arrow|Tab/.test(e.code)) e.preventDefault(); }); addEventListener('keyup', e => { IN.keys[e.code] = false; }); addEventListener('blur', () => { IN.keys = {}; IN.down = IN.rdown = false; if (G.state === 'wave') G.paused = true; });
+  toMenu(); let iw = innerWidth, ih = innerHeight; const tick = t => { if (iw !== innerWidth || ih !== innerHeight) { iw = innerWidth; ih = innerHeight; size(); } const dt = (t - last) / 1000 || .016; last = t; const a = performance.now(); step(dt); cx.putImageData(img, 0, 0); G.ms = (G.ms || 0) * .95 + (performance.now() - a) * .05; if (G.paused) { loop('saw', false); loop('flame', false); loop('mini', false); } requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
