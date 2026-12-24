@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Slime Mold Lab</title>
+<meta name="description" content="A slime mold lab. Five real species grow, feed, pulse and prune their vein networks on oak, agar, bark and slate. Place oats, leaves, mushrooms, stones and salt, cut veins, and watch the network solve mazes or redraw the Tokyo railway.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:ital,wght@0,500;0,700;1,500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#14100c;--panel:#1d1813;--card:#29221b;--line:#4a3f33;--ink:#f4ecdf;--soft:#bfb19d;--hot:#f6c313;--on:#1f1600}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;overscroll-behavior:none}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.35 "Familjen Grotesk",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 372px;overflow:hidden}
+#bench{position:relative;min-height:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}#cv.move{cursor:grab}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--soft)}button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:var(--on)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#tray{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;max-width:calc(100% - 20px)}
+.bar{display:flex;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:5px;gap:3px;box-shadow:0 8px 26px #0008}
+.bar button{background:none;border-color:transparent;display:grid;justify-items:center;gap:1px;padding:5px 9px;font-size:14px;line-height:1.15}.bar button:hover{background:var(--card)}.bar button[aria-pressed=true]{background:var(--hot)}
+.bar svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bar .z{font-size:23px;align-content:center;min-width:42px}
+#time{position:absolute;left:16px;top:14px;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:4px 14px 4px 4px;font-variant-numeric:tabular-nums;font-weight:700;display:flex;align-items:center;gap:11px}#hold{width:44px;padding:0;display:grid;place-items:center;border-radius:7px}#hold svg{width:24px;height:24px;fill:currentColor}
+aside{background:var(--panel);padding:18px 18px 26px;overflow-y:auto;border-left:1.5px solid #000}
+h1{font-size:31px;line-height:1.05;margin:0 0 14px;letter-spacing:-.01em}h2{font-size:17px;margin:22px 0 8px}
+#stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#stages button{padding:0;overflow:hidden;text-align:left;display:block}
+#stages img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#3a2a1c}#stages span{display:block;padding:3px 5px 5px;font-size:13px;white-space:nowrap}
+#note{color:var(--soft);margin:10px 0 0;min-height:2.7em}
+#kinds{display:grid;gap:6px}#kinds button{display:grid;grid-template-columns:34px 1fr;column-gap:11px;text-align:left;padding:7px 11px;align-items:center}
+#kinds i{grid-row:1/4;width:34px;height:34px;border-radius:50% 46% 54% 48%;box-shadow:inset -5px -6px 9px #0006,inset 5px 5px 7px #fff7}#kinds em{font-size:14px;opacity:.8}#kinds b{line-height:1.2}#kinds small{font-size:14px;line-height:1.25}
+#kinds em,#kinds small{color:var(--soft)}#kinds [aria-pressed=true] :is(em,small){color:var(--on);opacity:1}
+.row{display:flex;gap:7px;margin-top:8px}.row button{flex:1}.seg{gap:0}.seg button{border-radius:0;margin-left:-1.5px}.seg button:first-child{border-radius:10px 0 0 10px;margin:0}.seg button:last-child{border-radius:0 10px 10px 0}
+label{display:grid;grid-template-columns:1fr 1fr;margin-top:9px}label b{grid-column:1/-1}label small{font-size:14px;color:var(--soft)}label small+small{text-align:right}
+input[type=range]{grid-column:1/-1;width:100%;height:28px;margin:0;accent-color:var(--hot);cursor:pointer}
+#net{position:absolute;right:16px;top:14px;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:5px 12px 6px;pointer-events:none}
+table{border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}thead th{color:var(--soft);font-weight:500;font-size:14px}th{text-align:left;font-weight:700;padding:4px 0}th:not(:first-child),td{text-align:right;padding-left:8px;white-space:nowrap}th i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
+#tabs{margin:0 0 14px}section>h2:first-child{margin-top:0}
+#who{display:flex;gap:7px;margin-bottom:12px}#who button{flex:1;display:grid;place-items:center;padding:0}#who i{width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 2px var(--panel)}
+#name{margin:0 0 6px;font-size:21px}.line{touch-action:pan-y;position:relative;margin:0 0 13px}.line figcaption{display:flex;justify-content:space-between;align-items:baseline;color:var(--soft)}.line b{color:var(--ink);font-size:23px}
+.line svg{display:block;width:100%;height:54px;border-bottom:1.5px solid var(--line)}.ln{fill:none;stroke:var(--hot);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}.fill{fill:var(--hot);opacity:.13}.line line{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
+.tip{position:absolute;bottom:58px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:6px;padding:2px 8px;font-size:14px;white-space:nowrap;pointer-events:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two small{display:block;color:var(--soft);font-size:15px}.two b{font-size:25px}#mood{margin:4px 0 12px;color:var(--soft)}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:7px 11px;align-items:center}.bars i{height:10px}.bars u{display:block;height:100%;min-width:2px;background:var(--hot);border-radius:0 4px 4px 0;transition:width .3s}.bars em{font-style:normal;font-variant-numeric:tabular-nums;text-align:right}
+dl{display:grid;grid-template-columns:1fr auto;gap:0;margin:0}dt,dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}dt small{color:var(--soft);font-size:14px;margin-left:5px}dd{font-weight:700;text-align:right}
+#stop{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+@media(max-width:1080px) and (min-width:761px){.bar button{padding:5px 7px}.bar span{font-size:13px}}
+/* phones held upright: the bench fills the screen and the panel slides up from the tabs */
+@media(max-width:760px) and (min-height:501px){body{height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+aside{border:0;padding:0 14px calc(8px + env(safe-area-inset-bottom));overscroll-behavior:contain}body.open aside{height:min(56dvh,470px)}h1{display:none}
+#tabs{position:sticky;top:0;z-index:2;margin:0 -14px;padding:8px 14px;background:var(--panel)}body:not(.open) aside section{display:none}body.open aside{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#stages{display:flex;overflow-x:auto;margin:0 -14px;padding:3px 14px}#stages button{flex:0 0 92px}#note{min-height:0}
+#tray{bottom:0;left:0;transform:none;width:100%;max-width:none}#tools{width:100%;border-width:1.5px 0;border-radius:0;box-shadow:none}#zoom{display:none}#bench{display:flex;flex-direction:column}#cv{position:static;flex:1;min-height:0;height:0}#tray{position:static}#net b{display:none}#net thead th:first-child{font-size:0}}
+@media(max-height:500px){body{height:100dvh;grid-template-columns:minmax(0,1fr) 292px}aside{padding:10px calc(14px + env(safe-area-inset-right)) 20px 14px;overscroll-behavior:contain}h1{display:none}#stages{grid-template-columns:repeat(3,minmax(0,1fr))}#note{min-height:0}#zoom{display:none}#tray{bottom:6px;width:calc(100% - 12px);max-width:560px}#tools{width:100%}#time{margin-left:env(safe-area-inset-left)}}
+@media(max-width:760px),(max-height:500px){.bar{padding:3px;gap:0}.bar button{padding:4px 0;font-size:12px;min-width:0;min-height:50px;flex:1 1 0;align-content:center}.bar svg{width:23px;height:23px}
+#time{left:8px;top:8px;font-size:14px;gap:8px;padding-right:11px}#net{right:8px;top:8px;padding:3px 9px}#net :is(th,td):nth-child(3){display:none}#net.many thead{display:none}table{font-size:13px}thead th{font-size:13px}}
+@media(max-width:380px){.bar button{font-size:11px}}
+</style></head><body>
+<main id="bench"><canvas id="cv" tabindex="0" aria-label="The bench. Use the chosen tool by pressing or dragging. Scroll or pinch to zoom, arrow keys to move."></canvas>
+<div id="time"><button id="hold" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="holdp"/></svg></button><span id="clock">0 h 00 min</span></div>
+<div id="net"><table><thead><tr><th>Alive now</th><th>Energy</th><th>Nuclei</th><th>Meals</th></tr></thead><tbody id="read"></tbody></table></div>
+<div id="tray"><div class="bar" id="tools" role="group" aria-label="Tools"></div><div class="bar" id="zoom"><button class="z" id="out" aria-label="Zoom out">−</button><button class="z" id="in" aria-label="Zoom in">+</button></div></div>
+<p id="stop" hidden>This lab needs WebGL 2 with float textures. Try a current desktop browser.</p></main>
+<aside><h1>Slime Mold Lab</h1>
+<div class="row seg" id="tabs" role="group" aria-label="Panel"><button id="tab-lab">Lab</button><button id="tab-data">Live data</button></div>
+<section id="p-lab"><div id="stages" role="group" aria-label="Stages"></div><p id="note"></p>
+<div class="row"><button id="play">Pause</button><button id="again">Start over</button></div>
+<div class="row"><button id="clear">Clear board</button><button id="nofood">Remove food</button></div>
+<div class="row seg" role="group" aria-label="Speed"><button id="v-0">Slow</button><button id="v-1">Normal</button><button id="v-2">Fast</button></div>
+<h2 id="pick">Species</h2><div id="kinds" role="group" aria-labelledby="pick"></div>
+<h2>Behaviour</h2><div id="dials"></div><div class="row"><button id="reset">Reset sliders</button></div></section>
+<section id="p-data" hidden><div id="who" role="group" aria-label="Species"></div><h2 id="name"></h2><div id="lines"></div>
+<h2>Energy per hour</h2><div class="two"><div><small>Eating</small><b id="eat"></b></div><div><small>Burning</small><b id="burn"></b></div></div><p id="mood"></p>
+<div class="bars"><span>Staying alive</span><i><u id="b-keep"></u></i><em id="n-keep"></em><span>Pumping</span><i><u id="b-pump"></u></i><em id="n-pump"></em><span>Growing</span><i><u id="b-grow"></u></i><em id="n-grow"></em></div>
+<h2>Body</h2><dl><dt>Cells <small>one giant cell</small></dt><dd id="s-cells"></dd><dt>Area covered</dt><dd id="s-area"></dd><dt>Meals joined</dt><dd id="s-meals"></dd><dt>Loops</dt><dd id="s-loops"></dd><dt>Thick veins</dt><dd id="s-thick"></dd><dt>Length vs shortest route</dt><dd id="s-short"></dd></dl></section></aside>
+<script src="stages.js"></script><script src="sim.js"></script><script src="gfx.js"></script><script src="app.js"></script></body></html>
