@@ -7,8 +7,8 @@
     "blurb": "Five real slime mold species creep over wet logs, oak and agar, weave webs of fine veins and thicken the busy ones into trunks. Place food, stones and salt, cut veins, and watch the live data as the network finds its routes.",
     "entry": "index.html",
     "stack": ["vanilla JS", "WebGL2", "Web Worker"],
-    "files": 17,
-    "lines": 397,
+    "files": 18,
+    "lines": 421,
     "note": "",
     "wide": true,
     "keys": [["tap / drag", "use the tool"], ["wheel / pinch", "zoom"], ["space", "pause"]]

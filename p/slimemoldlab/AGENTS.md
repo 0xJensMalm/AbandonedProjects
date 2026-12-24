@@ -1,0 +1,104 @@
+# Slime Mold Lab: notes for agents
+
+An interactive lab where five real slime mold species grow vein networks on wood, agar and slate. Plain HTML, CSS and JavaScript with WebGL2. No build step and no dependencies.
+
+Public page: https://0xjensmalm.github.io/AbandonedProjects/project.html?p=slimemoldlab
+
+## What the owner wants
+
+- Realism first, in looks and in behaviour. The goal is a real plasmodium: a closed polygon mesh behind a lobed front, a few thick trunks, small veins that visibly become big ones. Parallel strands ("spaghetti") and blobs that pulse in and out are failures.
+- Emergent behaviour: small changes should lead to surprising results.
+- Glossy, lit, wet-looking graphics. Species must be easy to tell apart.
+- Works on phones.
+- Judge every visual change by looking at rendered pictures. A good number does not mean a good picture.
+
+## Files
+
+| File | Job |
+|---|---|
+| `sim.js` | The engine: `SPECIES`, `foam()`, `class Lab`, and `class Host`, which answers messages in a Web Worker. Also loads in Node for tests |
+| `stages.js` | `STAGES`: each returns `{mask, foods, salt, stones, start, fill, warm, p}` |
+| `gfx.js` | `class GFX`: bench, food, and slime drawing. All shaders are here |
+| `app.js` | Panel, tools, camera, touch, live data, main loop |
+| `index.html` | Markup and styles |
+| `stage-*.jpg` | 200×200 stage pictures, cropped from real runs |
+| `tests/` | See "Testing" |
+
+## Units
+
+One unit is 1 mm. The bench is 220 × 131.6. One step is about 25 s. Normal speed is one step per frame.
+
+## Engine (`sim.js`)
+
+The ground is a foam: walls and corners of Voronoi cells about 1.7 mm wide. Every corner has at most three neighbours. A corner belongs to one species (`own`) or none; a wall carries a tube of strength `D`.
+
+Each `step()`:
+
+1. **Smell** (`chem`): oat/leaf, mushroom and salt fields spread over the mesh. Food being eaten stops smelling, so the front looks for the next meal.
+2. **Growth**: corners with activity `act` push threads along free walls. New threads link to one parent only. Cross-links between fresh threads close later, which makes the cells.
+3. **Feeding**: see below. A new meal wakes the corners around it, so a new fan starts there.
+4. **Flow** (`flow`): pressure by conjugate gradient, warm-started. Meals feed the rim, and pairs of meals trade flow.
+5. **Tubes**: flow thickens a wall (after Tero et al. 2010), idleness thins it.
+6. **Coarsening**: where a patch is denser than its goal, idle walls die and cells merge. The goal falls with age towards `mesh`.
+7. **Clean-up**: dead ends retract and scraps cut off from the body dry up.
+
+A colony with no meals left gets `hungry`: it gives up old ground, searches harder and moves. A starved one shrinks to a small resting body that wakes when food is near.
+
+### Food
+
+Kinds: 0 oat, 1 mushroom, 2 the starting blob (invisible), 5 leaf. In drawing, 3 is salt and 4 is stone.
+
+A meal is made of crumbs 1/3 mm wide (`plate`). `eat` removes crumbs that slime touches, fastest where an edge is already open. `bite` holds the eaten amount for the whole bench (660 × 395 bytes) and goes to the drawing as a texture. Energy comes only from what was eaten. Eaten oats leave husk; eaten leaves leave a skeleton (`done`).
+
+### Numbers that matter
+
+- `gamma` about 1.3 and trade about .42: lower gamma or more trade gives parallel bundles.
+- `mesh` and `tau`: how fine the lasting web is, and how fast it coarsens.
+- `body`: size limit. `branch`, `lobes`: shape of the front. `fan`, `sheet`: how much sheet it makes and how long it lasts.
+- Stage `p` overrides: `trade`, `its` (solver rounds), `keep` (upkeep), `mesh`, `gamma` (added), `eat` (eating speed). The maze needs `mesh:0`, extra gamma, low upkeep and slow eating, or it starves before it solves.
+
+### Traps
+
+- Trading pairs must keep one direction for about 24 steps, or the pressure never settles and paths break.
+- Never remove the largest piece of a body in the clean-up, or starved colonies die out.
+- Walls inside a living oat or mushroom must not be pruned, or paths break inside the meal.
+- `stats` refreshes by steps passed, not on multiples, because fast speeds skip numbers.
+
+## Drawing (`gfx.js`)
+
+Bench: baked once per stage into one texture (`BENCH`). Materials: 0 oak, 1 light agar dish, 2 maze, 3 map, 4 dry log, 5 slate, 6 dark agar dish, 7 wet log. Its cost does not matter per frame.
+
+Per frame: copy bench → food and stones (`PROP`) → slime as capsules blended by maximum into a height field, one channel per species (`CAP`) → blur → light it (`LOOK`).
+
+- Thin veins use `THIN` and thick ones `DEEP`, mixed by height.
+- Don't lay a full-width opaque toolbar over the canvas. Chrome then left a blank strip at the top.
+- Resolution drops by itself when frames are slow (`Q` in `app.js`).
+
+## Facts and estimates
+
+Keep these honest in the interface.
+
+- A plasmodium is one cell. "Cells" is always 1; nuclei are estimated from a mean spacing of 6.63 µm (Gerber et al. 2022, PMC8865844) times body volume.
+- Energy is a model value shown as a share of a full reserve. No source gave absolute figures.
+- Species traits are approximations, and the red of *Physarum roseum* is unconfirmed.
+- Time is scaled: the front moves about 7 mm an hour.
+
+## Testing
+
+Run from anywhere with Node. `t.js` needs Playwright and Chrome, and writes to `$OUT` (default `/tmp`). `s.js` writes to the current folder and needs ImageMagick.
+
+- `node tests/s.js <stage> <species|-> 2000,6000`: pictures and numbers without a browser. Start here.
+- `node tests/lab.js <species> a|b|c`: new food and healed cuts; starving and waking; stone walls and clearing.
+- `node tests/t.js shot <stage>:<steps>:<species>:<zoom>:<x>:<y> …`: real rendering at any moment.
+- `node tests/t.js phone 390 844 NAME`, `erase`, `ui`, `hold 1100 700 x.png`, `data <stage> <speed> <step> x.png`: the page itself.
+
+Before a release: every stage by picture, all five species through `lab.js … b`, species 0 through `a` and `c`, and the phone test.
+
+## Releasing
+
+There is no separate GitHub repository. The owner wants each stable version uploaded to Abandoned Projects.
+
+1. Copy the site files and this file to `p/slimemoldlab/` in `0xJensMalm/AbandonedProjects`. Leave `tests/` out.
+2. Update `lines` and `files` in its `projects.json`, and `thumbs/slimemoldlab.webp` (640 × 640) if the look changed.
+3. Commit to `main`. GitHub Pages serves it in about a minute. Open the live page and check it.
+4. Update the private artifact and the shared project copy with the same files.

@@ -11,7 +11,7 @@ const DIAL=[['roam','Curiosity','stay close','spread out',.35,2,1],['sense','Sme
 let S={stage:'litter',who:null,tool:'oat',tab:'lab',look:0,spd:1,run:true,seed:3,p:{},cam:null}, hand=0, due=0, hist={};
 const cv=$('cv'), phone=matchMedia('(max-width:760px) and (min-height:501px)'); let gfx=new GFX(cv,WS), Q=1, open=false; if (!gfx.ok) $('stop').hidden=false; let W=1,H=1,D=1,frame=null,w,local,busy=false,id=0,min=0,make=null,np=null,acts=[],spare=null,cam={x:WS[0]/2,y:WS[1]/2,z:1,d:1};
 const cur=()=>STAGE.find(s=>s[0]===S.stage), many=()=>S.stage==='rivals';
-const got=r=>{ busy=false; if (r.id<min) return; spare=frame?.c; frame=r; if (r.trail) gfx.setTrail(220,152,r.trail); read(); };
+const got=r=>{ busy=false; if (r.id<min) return; spare=frame?.c; frame=r; if (r.trail) gfx.setTrail(220,152,r.trail); if (r.bite) gfx.setBite(660,395,r.bite); read(); };
 const send=m=>{ busy=true; if (w) w.postMessage(m,m.buf?[m.buf.buffer]:[]); else got(local.ask(m)); };
 try { w=new Worker('sim.js'); w.onmessage=e=>got(e.data); w.onerror=()=>{ w=null; local=new Host; busy=false; build(); }; } catch { local=new Host; }
 function build() { const s=cur(); make={stage:S.stage,who:S.who??undefined,seed:S.seed}; min=id+1; acts=[]; frame=null; spare=null; hist={}; due=0; gfx.ok&&gfx.stage(s[2],STAGES[S.stage](S.who??undefined).mask); S.bare=S.stage==='blank'; if (S.bare) S.tool='slime'; ui(); }
