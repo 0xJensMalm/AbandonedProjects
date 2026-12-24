@@ -24,4 +24,16 @@ const STAGES={
   gate:(w=0)=>({warm:60,start:[[w,34,66,6]],foods:[[70,34],[70,104],[99,92],[158,30],[186,66],[136,92],[164,108]],salt:[...Array(13)].map((_,i)=>i).filter(i=>i!==9&&i!==8).map(i=>[112+(i%2)*1.6,4+i*10.3,3.4])}),
   blank:()=>({start:[],foods:[]})
 };
-if (typeof module!=='undefined') module.exports={STAGES,DISH,MAZE,COAST};
+// surfaces to build on. `ground` is how fast slime creeps there: it likes it moist. mat picks the look in gfx.js
+const GROUNDS={
+  oak:{name:'Oak',mat:0,note:'Dry. It creeps a little slower.',p:{ground:.85}},
+  wet:{name:'Wet log',mat:7,note:'Moist, rough wood.',p:{}},
+  log:{name:'Dry log',mat:4,note:'Dry and weathered. Slower going.',p:{ground:.8}},
+  slate:{name:'Slate',mat:5,note:'Bare, smooth stone. Slowest.',p:{ground:.7}},
+  pale:{name:'Petri dish',mat:1,mask:dish,note:'Moist agar. It moves fastest here.',p:{ground:1.15}},
+  dark:{name:'Dark dish',mat:6,mask:dish,note:'Moist agar. It moves fastest here.',p:{ground:1.15}},
+  maze:{name:'Maze',mat:2,mask:STAGES.maze().mask,note:'Agar lanes between plastic walls.',p:{ground:1.15}},
+  map:{name:'Tokyo',mat:3,mask:STAGES.tokyo().mask,note:'Agar cut to the coast of Kanto.',p:{ground:1.15}}
+};
+const GROUND_OF={litter:'wet',culture:'dark',fan:'wet',crumbs:'oak',board:'oak',dish:'pale',maze:'maze',tokyo:'map',log:'log',rivals:'slate',gate:'oak',blank:'slate'};
+if (typeof module!=='undefined') module.exports={GROUNDS,GROUND_OF,STAGES,DISH,MAZE,COAST};

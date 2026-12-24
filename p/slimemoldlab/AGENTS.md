@@ -10,6 +10,8 @@ Public page: https://0xjensmalm.github.io/AbandonedProjects/project.html?p=slime
 - Emergent behaviour: small changes should lead to surprising results.
 - Glossy, lit, wet-looking graphics. Species must be easy to tell apart.
 - Works on phones.
+- The panel must explain itself: what each slider does, which live number it moves, what the circulation view shows.
+- No lamp or light tool. The owner called it scope creep.
 - Judge every visual change by looking at rendered pictures. A good number does not mean a good picture.
 
 ## Files
@@ -17,11 +19,12 @@ Public page: https://0xjensmalm.github.io/AbandonedProjects/project.html?p=slime
 | File | Job |
 |---|---|
 | `sim.js` | The engine: `SPECIES`, `foam()`, `class Lab`, `class Flow` (circulation), and `class Host`, which answers messages in a Web Worker. Also loads in Node for tests |
-| `stages.js` | `STAGES`: each returns `{mask, foods, salt, stones, start, fill, warm, p}` |
+| `stages.js` | `STAGES`: each returns `{mask, foods, salt, stones, start, fill, warm, p}`. `GROUNDS`: the surfaces of Build mode, with name, material, mask and `p.ground` (growth speed there). `GROUND_OF`: stage to surface |
+| `boards.js` | `Boards`: the user's own experiments. Checks, saves on the device, packs into links |
 | `gfx.js` | `class GFX`: bench, food, and slime drawing. All shaders are here |
 | `app.js` | Panel, tools, camera, touch, live data, main loop |
 | `index.html` | Markup and styles |
-| `stage-*.jpg` | 200×200 stage pictures, cropped from real runs |
+| `stage-*.jpg`, `ground-*.jpg` | Stage pictures cropped from real runs, and empty surfaces (made by `tests/u.js grounds`) |
 | `tests/` | See "Testing" |
 
 ## Units
@@ -44,6 +47,14 @@ Each `step()`:
 
 A colony with no meals left gets `hungry`: it gives up old ground, searches harder and moves. A starved one shrinks to a small resting body that wakes when food is near.
 
+### Blockers
+
+`blk` counts how many things cover a corner; `open` is the ground that is left. `block(nodes, ±1)` adds or removes one, so overlapping blockers are safe. `wall(x0,y0,x1,y1,gate,shut)` makes a wall or gate, `toggle(i)` opens or shuts a gate. `props()` sends stones, walls and gates in `salts` with kind 4, 6 (wall), 7 (gate shut) and 8 (gate open).
+
+### Host: build, live, undo
+
+`make` is either `{stage, who, seed}` or `{board, seed, build}`. With `build` nothing grows and the Host keeps `items`, the list that becomes the board; `edit` handles tools there. An act batch marked with `mark` first stores a snapshot (`keep`, at most 10, arrays in `FIXED` are shared and not copied). `undo` puts the last one back, so in Live mode it also turns the clock back to that moment. A stroke is one mark.
+
 ### Food
 
 Kinds: 0 oat, 1 mushroom, 2 the starting blob (invisible), 5 leaf. In drawing, 3 is salt and 4 is stone.
@@ -59,7 +70,7 @@ A meal is made of crumbs 1/3 mm wide (`plate`). `eat` removes crumbs that slime 
 
 ### Circulation (`Flow`)
 
-A second, slow clock: 20 real seconds per second at Normal, while growth still takes one step per 25 s. Walls squeeze in one wave that spans the body and repeats every 120 s (Alim et al. 2013, PMC3746869). Pressure is linear in the squeeze, so `set` solves two halves of the beat plus the steady flow once, and each frame only mixes them. Dye is carried with an implicit upwind step that cannot blow up. `bits` are specks that follow the current. Peak speeds come out near 1 mm/s without tuning. The page calls the view simplified; keep it so.
+A second, slow clock: 20 real seconds per second at Normal, while growth still takes one step per 25 s. Walls squeeze in one wave that spans the body and repeats every 120 s (Alim et al. 2013, PMC3746869). Pressure is linear in the squeeze, so `set` solves two halves of the beat plus the steady flow once, and each frame only mixes them. Dye is carried with an implicit upwind step that cannot blow up. Meals are sorted into at most 8 groups by closeness (`sort`, `HUES`), one dye and one colour per group, so a colour never means two things. `look` switches dye, specks and pulse on and off. `tell` gives the legend shares (`fed`), and the points the first-time labels sit on (`marks`). `bits` are specks that follow the current. Peak speeds come out near 1 mm/s without tuning. The page calls the view simplified; keep it so.
 
 ### Traps
 
@@ -69,6 +80,15 @@ A second, slow clock: 20 real seconds per second at Normal, while growth still t
 - Never remove the largest piece of a body in the clean-up, or starved colonies die out.
 - Walls inside a living oat or mushroom must not be pruned, or paths break inside the meal.
 - `stats` refreshes by steps passed, not on multiples, because fast speeds skip numbers.
+
+## Page (`app.js`)
+
+- `S` is the whole state. `boot()` starts the worker from it, `ui()` syncs buttons, `data()` the numbers, `current()` the circulation legend, `labels()` the first-time labels.
+- `S.mode` is `build` or `live`. `S.board` is set when the experiment is the user's own; Start over keeps it.
+- Tools are groups (`TOOLS`) with an option strip above them (`strip`): food kind and size, species, blocker kind.
+- `DIAL` holds each slider's explanation and the live number shown under it.
+- Boards are `{v, n, g, s, p, i}`: name, surface, seed, sliders, items. Links are `#b=` plus deflated JSON. **A link is untrusted input**: everything goes through `Boards.clean`, and names are only ever set as text.
+- Saved boards live in `localStorage` under `slime-boards`. The private artifact cannot make useful links to itself, so links made there point to the public page.
 
 ## Drawing (`gfx.js`)
 
@@ -91,15 +111,15 @@ Keep these honest in the interface.
 
 ## Testing
 
-Run from anywhere with Node. `t.js` needs Playwright and Chrome, and writes to `$OUT` (default `/tmp`). `s.js` writes to the current folder and needs ImageMagick.
+Run from anywhere with Node. `t.js` and `u.js` need Playwright and Chrome, and write to `$OUT` (default `/tmp`). `s.js` writes to the current folder and needs ImageMagick.
 
 - `node tests/s.js <stage> <species|-> 2000,6000`: pictures and numbers without a browser. Start here.
 - `node tests/lab.js <species> a|b|c`: new food and healed cuts; starving and waking; stone walls and clearing.
 - `node tests/t.js shot <stage>:<steps>:<species>:<zoom>:<x>:<y> …`: real rendering at any moment.
-- `node tests/t.js flow <stage>:<steps>:<seconds> 1440 900 x.png [meal]`: the circulation view. `circ` clicks through it live.
-- `node tests/t.js phone 390 844 NAME`, `erase`, `ui`, `hold 1100 700 x.png`, `data <stage> <speed> <step> x.png`: the page itself.
+- `node tests/t.js flow <stage>:<steps>:<seconds> 1440 900 x.png [group]`: the circulation view.
+- `node tests/u.js <mode>`: clicks through the page. `build` (tools, walls, gates, undo), `share` (save, reload, link, delete), `bad` (damaged links), `live`, `live2`, `circ [W H]`, `touch W H`, `look W H file [build]`. Each reports overlaps, sideways scrolling and small buttons.
 
-Before a release: every stage by picture, all five species through `lab.js … b`, species 0 through `a` and `c`, and the phone test.
+Before a release: every stage by picture, all five species through `lab.js … b`, species 0 through `a` and `c`, every `u.js` mode, and `touch` at 390 844 and 844 390.
 
 ## Releasing
 
