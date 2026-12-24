@@ -20,6 +20,8 @@ Public page: https://0xjensmalm.github.io/AbandonedProjects/project.html?p=slime
 |---|---|
 | `sim.js` | The engine: `SPECIES`, `foam()`, `class Lab`, `class Flow` (circulation), and `class Host`, which answers messages in a Web Worker. Also loads in Node for tests |
 | `stages.js` | `STAGES`: each returns `{mask, foods, salt, stones, start, fill, warm, p}`. `GROUNDS`: the surfaces of Build mode, with name, material, mask and `p.ground` (growth speed there). `GROUND_OF`: stage to surface |
+| `relief.js` | `RELIEF`: height of the ground per surface, about -1 (damp crack) to 1 (dry ridge). Used by the engine and the drawing alike |
+| `kanto.js` | `KANTO`: heights, rail lines and 36 stations around Tokyo, in bench mm. Made once from Natural Earth and Mapzen terrain tiles |
 | `boards.js` | `Boards`: the user's own experiments. Checks, saves on the device, packs into links |
 | `gfx.js` | `class GFX`: bench, food, and slime drawing. All shaders are here |
 | `app.js` | Panel, tools, camera, touch, live data, main loop |
@@ -54,6 +56,16 @@ A colony with no meals left gets `hungry`: it gives up old ground, searches hard
 ### Host: build, live, undo
 
 `make` is either `{stage, who, seed}` or `{board, seed, build}`. With `build` nothing grows and the Host keeps `items`, the list that becomes the board; `edit` handles tools there. An act batch marked with `mark` first stores a snapshot (`keep`, at most 10, arrays in `FIXED` are shared and not copied). `undo` puts the last one back, so in Live mode it also turns the clock back to that moment. A stroke is one mark.
+
+### Relief
+
+`rel` holds the height at each corner (`Lab` option `relief`, a name in `RELIEF`). `hold()` turns it into growth liking (`rich`) and tube strength (`qual`), scaled by the slider `grip`. That is the whole effect: threads creep faster in low ground and tubes there last longer. The cracks in the picture come from the same function, so never paint a crack in the shader alone. Keep a surface's average near 0, or growth slows everywhere.
+
+Basis: on 3D terrain Physarum mostly went around high ground and crossed at the lowest place (Adamatzky, arXiv 1305.0300). The authors suggest gravity and drier heights as the reason. Following fine cracks is our extension of that, not a measured result.
+
+### Tokyo
+
+35 oats and a blob at Tokyo, 36 towns as in Tero et al. 2010, all on real stations. The slime never gets the rail lines, only heights. `rail()` scores it: share of the railway (inside the hull of the towns, double tracks once) with a main vein (radius over `MAIN`) within 3 mm, which is 5 km. `luck` is the share of all land that close to a main vein, which is what veins laid at random would score. Always show both. 1 mm is 1.67 km.
 
 ### Food
 
@@ -92,10 +104,11 @@ A second, slow clock: 20 real seconds per second at Normal, while growth still t
 
 ## Drawing (`gfx.js`)
 
-Bench: baked once per stage into one texture (`BENCH`). Materials: 0 oak, 1 light agar dish, 2 maze, 3 map, 4 dry log, 5 slate, 6 dark agar dish, 7 wet log. Its cost does not matter per frame.
+Bench: baked once per stage into one texture (`BENCH`). Materials: 0 oak, 1 light agar dish, 2 maze, 3 map, 4 dry log, 5 slate, 6 dark agar dish, 7 wet log, 8 bark. Its cost does not matter per frame.
 
 Per frame: copy bench → food and stones (`PROP`) → slime as capsules blended by maximum into a height field, one channel per species (`CAP`) → blur → light it (`LOOK`). In the circulation view the bench is dimmed (`DIM`) and tubes, dye and specks are drawn straight on top (`FLOW`), brightest wins.
 
+- `ground()` uploads the relief, `map()` prints rail lines and town names to a texture once. The rail switch re-bakes the bench, and `OVER` lays the lines on top.
 - Thin veins use `THIN` and thick ones `DEEP`, mixed by height.
 - Don't lay a full-width opaque toolbar over the canvas. Chrome then left a blank strip at the top.
 - Resolution drops by itself when frames are slow (`Q` in `app.js`).
@@ -117,7 +130,7 @@ Run from anywhere with Node. `t.js` and `u.js` need Playwright and Chrome, and w
 - `node tests/lab.js <species> a|b|c`: new food and healed cuts; starving and waking; stone walls and clearing.
 - `node tests/t.js shot <stage>:<steps>:<species>:<zoom>:<x>:<y> …`: real rendering at any moment.
 - `node tests/t.js flow <stage>:<steps>:<seconds> 1440 900 x.png [group]`: the circulation view.
-- `node tests/u.js <mode>`: clicks through the page. `build` (tools, walls, gates, undo), `share` (save, reload, link, delete), `bad` (damaged links), `live`, `live2`, `circ [W H]`, `touch W H`, `look W H file [build]`. Each reports overlaps, sideways scrolling and small buttons.
+- `node tests/u.js <mode>`: clicks through the page. `build` (tools, walls, gates, undo), `share` (save, reload, link, delete), `bad` (damaged links), `live`, `live2`, `circ [W H]`, `map [W H]`, `touch W H`, `look W H file [build]`. Each reports overlaps, sideways scrolling and small buttons.
 
 Before a release: every stage by picture, all five species through `lab.js … b`, species 0 through `a` and `c`, every `u.js` mode, and `touch` at 390 844 and 844 390.
 
