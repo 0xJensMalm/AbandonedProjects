@@ -8,7 +8,7 @@
     "entry": "index.html",
     "stack": ["vanilla JS", "WebGL2", "Web Worker"],
     "files": 18,
-    "lines": 421,
+    "lines": 487,
     "note": "",
     "wide": true,
     "keys": [["tap / drag", "use the tool"], ["wheel / pinch", "zoom"], ["space", "pause"]]

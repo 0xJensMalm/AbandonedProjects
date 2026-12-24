@@ -16,7 +16,7 @@ Public page: https://0xjensmalm.github.io/AbandonedProjects/project.html?p=slime
 
 | File | Job |
 |---|---|
-| `sim.js` | The engine: `SPECIES`, `foam()`, `class Lab`, and `class Host`, which answers messages in a Web Worker. Also loads in Node for tests |
+| `sim.js` | The engine: `SPECIES`, `foam()`, `class Lab`, `class Flow` (circulation), and `class Host`, which answers messages in a Web Worker. Also loads in Node for tests |
 | `stages.js` | `STAGES`: each returns `{mask, foods, salt, stones, start, fill, warm, p}` |
 | `gfx.js` | `class GFX`: bench, food, and slime drawing. All shaders are here |
 | `app.js` | Panel, tools, camera, touch, live data, main loop |
@@ -30,16 +30,16 @@ One unit is 1 mm. The bench is 220 × 131.6. One step is about 25 s. Normal spee
 
 ## Engine (`sim.js`)
 
-The ground is a foam: walls and corners of Voronoi cells about 1.7 mm wide. Every corner has at most three neighbours. A corner belongs to one species (`own`) or none; a wall carries a tube of strength `D`.
+The ground is a foam: walls and corners of Voronoi cells about 1.7 mm wide. The foam is stretched by a few smooth waves, so some patches have fine cells and others coarse. `rich` marks ground the slime likes or dislikes, which gives bare gaps and dense patches. Every corner has at most three neighbours; walls that would make a fourth are left out, or they would never be cleaned up. A corner belongs to one species (`own`) or none; a wall carries a tube of strength `D`.
 
 Each `step()`:
 
 1. **Smell** (`chem`): oat/leaf, mushroom and salt fields spread over the mesh. Food being eaten stops smelling, so the front looks for the next meal.
 2. **Growth**: corners with activity `act` push threads along free walls. New threads link to one parent only. Cross-links between fresh threads close later, which makes the cells.
 3. **Feeding**: see below. A new meal wakes the corners around it, so a new fan starts there.
-4. **Flow** (`flow`): pressure by conjugate gradient, warm-started. Meals feed the rim, and pairs of meals trade flow.
-5. **Tubes**: flow thickens a wall (after Tero et al. 2010), idleness thins it.
-6. **Coarsening**: where a patch is denser than its goal, idle walls die and cells merge. The goal falls with age towards `mesh`.
+4. **Flow** (`parts`, `flow`): each joined piece is numbered and its inflow and outflow are balanced, then pressure is solved by conjugate gradient, warm-started. Meals feed the rim. Every meal also keeps one steady line to the `heart` of the body (the starting blob, or the most central meal), and a few pairs trade.
+5. **Tubes**: flow thickens a wall (after Tero et al. 2010), idleness thins it. The strongest tube in a patch takes flow from its neighbours (`strong`, `rival`). This, with the steady lines to the heart, is what makes one fat trunk per meal among hair-thin veins.
+6. **Coarsening**: where a patch is denser than its goal, idle walls die and cells merge. Only a wall that is part of a small closed cell may go (`loop`), so merging never cuts the body. Truly idle walls on large rings may still snap now and then (`snap`). The goal falls with age towards `mesh`.
 7. **Clean-up**: dead ends retract and scraps cut off from the body dry up.
 
 A colony with no meals left gets `hungry`: it gives up old ground, searches harder and moves. A starved one shrinks to a small resting body that wakes when food is near.
@@ -48,16 +48,22 @@ A colony with no meals left gets `hungry`: it gives up old ground, searches hard
 
 Kinds: 0 oat, 1 mushroom, 2 the starting blob (invisible), 5 leaf. In drawing, 3 is salt and 4 is stone.
 
-A meal is made of crumbs 1/3 mm wide (`plate`). `eat` removes crumbs that slime touches, fastest where an edge is already open. `bite` holds the eaten amount for the whole bench (660 × 395 bytes) and goes to the drawing as a texture. Energy comes only from what was eaten. Eaten oats leave husk; eaten leaves leave a skeleton (`done`).
+A meal is made of crumbs 1/3 mm wide (`plate`). `eat` removes crumbs that slime touches, fastest where an edge is already open. `bite` holds the eaten amount for the whole bench (660 × 395 bytes) and goes to the drawing as a texture. Energy comes only from what was eaten. `skin` is the slime that creeps over a meal and engulfs it: small blobs that start where the slime touches, spread to their neighbours, bulge with the food under them and sink as it is eaten. Eaten oats leave husk; eaten leaves leave a skeleton (`done`).
 
 ### Numbers that matter
 
 - `gamma` about 1.3 and trade about .42: lower gamma or more trade gives parallel bundles.
 - `mesh` and `tau`: how fine the lasting web is, and how fast it coarsens.
 - `body`: size limit. `branch`, `lobes`: shape of the front. `fan`, `sheet`: how much sheet it makes and how long it lasts.
-- Stage `p` overrides: `trade`, `its` (solver rounds), `keep` (upkeep), `mesh`, `gamma` (added), `eat` (eating speed). The maze needs `mesh:0`, extra gamma, low upkeep and slow eating, or it starves before it solves.
+- Stage `p` overrides: `trade`, `its` (solver rounds), `keep` (upkeep), `mesh`, `gamma` (added), `eat` (eating speed). `rival`, `rim` (share of flow drawn by the front) and `snap` also exist. The maze needs `mesh:0`, extra gamma, strong trade, almost no rim flow, high snap, low upkeep and slow eating, or it starves or never lets go of the long ways round.
+
+### Circulation (`Flow`)
+
+A second, slow clock: 20 real seconds per second at Normal, while growth still takes one step per 25 s. Walls squeeze in one wave that spans the body and repeats every 120 s (Alim et al. 2013, PMC3746869). Pressure is linear in the squeeze, so `set` solves two halves of the beat plus the steady flow once, and each frame only mixes them. Dye is carried with an implicit upwind step that cannot blow up. `bits` are specks that follow the current. Peak speeds come out near 1 mm/s without tuning. The page calls the view simplified; keep it so.
 
 ### Traps
+
+- An unbalanced or stale piece makes pressure run away. Call `parts` before `flow` after any change to the web.
 
 - Trading pairs must keep one direction for about 24 steps, or the pressure never settles and paths break.
 - Never remove the largest piece of a body in the clean-up, or starved colonies die out.
@@ -68,7 +74,7 @@ A meal is made of crumbs 1/3 mm wide (`plate`). `eat` removes crumbs that slime 
 
 Bench: baked once per stage into one texture (`BENCH`). Materials: 0 oak, 1 light agar dish, 2 maze, 3 map, 4 dry log, 5 slate, 6 dark agar dish, 7 wet log. Its cost does not matter per frame.
 
-Per frame: copy bench → food and stones (`PROP`) → slime as capsules blended by maximum into a height field, one channel per species (`CAP`) → blur → light it (`LOOK`).
+Per frame: copy bench → food and stones (`PROP`) → slime as capsules blended by maximum into a height field, one channel per species (`CAP`) → blur → light it (`LOOK`). In the circulation view the bench is dimmed (`DIM`) and tubes, dye and specks are drawn straight on top (`FLOW`), brightest wins.
 
 - Thin veins use `THIN` and thick ones `DEEP`, mixed by height.
 - Don't lay a full-width opaque toolbar over the canvas. Chrome then left a blank strip at the top.
@@ -90,6 +96,7 @@ Run from anywhere with Node. `t.js` needs Playwright and Chrome, and writes to `
 - `node tests/s.js <stage> <species|-> 2000,6000`: pictures and numbers without a browser. Start here.
 - `node tests/lab.js <species> a|b|c`: new food and healed cuts; starving and waking; stone walls and clearing.
 - `node tests/t.js shot <stage>:<steps>:<species>:<zoom>:<x>:<y> …`: real rendering at any moment.
+- `node tests/t.js flow <stage>:<steps>:<seconds> 1440 900 x.png [meal]`: the circulation view. `circ` clicks through it live.
 - `node tests/t.js phone 390 844 NAME`, `erase`, `ui`, `hold 1100 700 x.png`, `data <stage> <speed> <step> x.png`: the page itself.
 
 Before a release: every stage by picture, all five species through `lab.js … b`, species 0 through `a` and `c`, and the phone test.
