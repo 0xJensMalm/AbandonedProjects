@@ -2,7 +2,7 @@
 
 An interactive lab where five real slime mold species grow vein networks on wood, agar, slate, mud, stone and maps. Plain HTML, CSS and JavaScript with WebGL2. No build step and no dependencies.
 
-Public page: https://techdemos.app/project.html?p=slimemoldlab
+Public page: https://techdemos.app/project.html?p=slimemoldlab. Link to share, full screen: https://techdemos.app/slimemoldlab
 
 ## What the owner wants
 
@@ -33,6 +33,7 @@ Public page: https://techdemos.app/project.html?p=slimemoldlab
 | `app.js` | Panel, tools, camera, touch, live data, main loop |
 | `index.html` | Markup and styles |
 | `stage-*.jpg`, `ground-*.jpg` | Stage pictures cropped from real runs, and empty surfaces (made by `tests/u.js grounds`) |
+| `preview.jpg` | Picture for shared links (1200 × 630): the agar dish, about 70% filled, as the owner asked. `tools/links.py` copies it to `techdemos.app/slimemoldlab`, the short link to share, and the museum's `project.html` uses it too |
 | `tests/` | See "Testing" |
 
 ## Units
@@ -179,5 +180,5 @@ There is no separate GitHub repository. The owner wants each stable version uplo
 
 1. Copy the site files and this file to `p/slimemoldlab/` in `0xJensMalm/AbandonedProjects`. Leave `tests/` out.
 2. Update `lines` and `files` in its `projects.json`, and `thumbs/slimemoldlab.webp` (640 × 640) if the look changed.
-3. Commit to `main`. GitHub Pages serves it in about a minute. Open the live page and check it.
+3. Run `python3 tools/links.py` there, which remakes the page and preview at `techdemos.app/slimemoldlab`. Commit to `main`. GitHub Pages serves it in about a minute. Open the live page and check it.
 4. Update the private artifact and the shared project copy with the same files.

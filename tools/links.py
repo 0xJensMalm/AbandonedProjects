@@ -49,6 +49,11 @@ for p in projects:
     os.makedirs(folder, exist_ok=True)
     data = json.dumps({k: p[k] for k in ("slug", "title", "entry", "fit", "startKey") if k in p}, ensure_ascii=False).replace("</", "<\\/")
     open(folder + "/index.html", "w").write(PAGE.format(mark=MARK, style=STYLE, data=data, slug=p["slug"], title=html.escape(p["title"]), blurb=html.escape(p["blurb"])))
+    # A demo can bring its own wide picture, p/<slug>/preview.jpg (1200 x 630).
+    own = f"{ROOT}/p/{p['slug']}/preview.jpg"
+    if os.path.isfile(own):
+        shutil.copyfile(own, folder + "/preview.jpg")
+        continue
     # Link previews are wide: the square picture in the middle, on a blurred copy of itself.
     pic = Image.open(f"{ROOT}/thumbs/{p['slug']}.webp").convert("RGB")
     wide = pic.resize((24, 24)).resize((1200, 1200), Image.BICUBIC).crop((0, 285, 1200, 915)).point(lambda v: v * 0.6)

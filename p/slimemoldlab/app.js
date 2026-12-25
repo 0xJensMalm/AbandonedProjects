@@ -35,7 +35,7 @@ const DIAL=[
 let S={rail:1,mode:'live',stage:'trunk',board:null,own:null,draft:null,list:'presets',who:null,tool:'oat',size:1,look:0,spd:1,run:true,seed:3,p:{},flow:false,rate:20,pick:-1,see:{dye:1,bits:1,beat:1},guide:false}, hand=0, due=0, hist={}, open=false;
 // phones and weak computers get a slightly coarser net
 const small=Math.min(screen.width,screen.height)<600||(navigator.hardwareConcurrency||8)<4;
-const cv=$('cv'), phone=matchMedia('(max-width:760px) and (min-height:501px)'); let gfx=new GFX(cv,WS), Q=1; if (!gfx.ok) $('stop').hidden=false; let W=1,H=1,D=1,frame=null,w,local,busy=false,id=0,min=0,make=null,np=null,acts=[],mark=0,undo=0,fresh=true,spare=null,ghost=null,snap=null,cam={x:WS[0]/2,y:WS[1]/2,z:1,d:1};
+const cv=$('cv'), phone=matchMedia('(max-width:760px) and (min-height:501px)'); let gfx=new GFX(cv,WS), Q=1; if (!gfx.ok) { $('stop').hidden=false; $('load').hidden=true; document.body.classList.remove('wait'); } let W=1,H=1,D=1,frame=null,w,local,busy=false,id=0,min=0,make=null,np=null,acts=[],mark=0,undo=0,fresh=true,spare=null,ghost=null,snap=null,cam={x:WS[0]/2,y:WS[1]/2,z:1,d:1};
 const film=new Film(small?30e6:90e6), F={on:false,play:true,pos:0,len:10,rec:null,late:false};
 const building=()=>S.mode==='build', preset=()=>STAGE.find(s=>s[0]===S.stage), ground=()=>S.board?S.board.g:GROUND_OF[S.stage], many=()=>!S.board&&S.stage==='rivals', mask=()=>S.board?GROUNDS[S.board.g].mask:STAGES[S.stage](S.who??undefined).mask;
 const store={get(k){ try { return localStorage.getItem(k); } catch { return null; } },set(k,v){ try { localStorage.setItem(k,v); } catch {} }};
@@ -45,7 +45,7 @@ const hint=()=>{ $('gnote').textContent=GROUNDS[S.board.g].note+(S.board.i.lengt
 const got=r=>{ busy=false; if (r.id<min) return; spare=frame?.c; frame=r; if (r.trail) gfx.setTrail(220,152,r.trail); if (r.bite) gfx.setBite(660,395,r.bite); if (r.items&&S.board) { S.board.i=r.items; if (building()) hint(); } read(); if (!building()) film.add(r); if (r.flow) current(); $('t-undo').disabled=!r.undos; };
 const send=m=>{ busy=true; if (w) w.postMessage(m,m.buf?[m.buf.buffer]:[]); else got(local.ask(m)); };
 const ask=(m={})=>{ send({id:++id,steps:0,make,p:make?S.p:np,acts,mark,undo,pick:S.pick,look:S.see,buf:spare,...m}); make=np=spare=null; acts=[]; mark=undo=0; };
-try { w=new Worker('sim.js?v=12'); w.onmessage=e=>got(e.data); w.onerror=()=>{ w=null; local=new Host; busy=false; boot(); }; } catch { local=new Host; }
+try { w=new Worker('sim.js?v=13'); w.onmessage=e=>got(e.data); w.onerror=()=>{ w=null; local=new Host; busy=false; boot(); }; } catch { local=new Host; }
 // one change by hand; the first of a stroke is where undo returns to
 const act=(...a)=>{ if (fresh) { mark=1; fresh=false; } acts.push(a); };
 // set the bench: a preset, or a board being built or run
@@ -190,5 +190,5 @@ const hash=async()=>{ const m=location.hash.match(/^#b=([\w-]+)$/); if (!m) retu
 // phones drop the picture when the page sleeps, so draw everything again from scratch
 cv.addEventListener('webglcontextlost',e=>e.preventDefault()); cv.addEventListener('webglcontextrestored',()=>{ gfx=new GFX(cv,WS); if (!gfx.ok) return; size(); paper(); });
 // slow graphics: fewer pixels rather than fewer frames
-let was=0, slow=0, seenN=0; (function loop(t) { const d=t-was; was=t; if (d<250) { slow+=d; if (++seenN===50) { if (slow/50>30&&Q>.55&&!F.rec) { Q=Math.max(.55,Q*.82); size(); } slow=seenN=0; } } tick();
-  if (gfx.ok&&frame) { let f=F.on?moment(Math.min(.1,d/1000)):frame; if (ghost&&!F.on) { const [[a,b],[c,e]]=ghost; f={...f,salts:[...f.salts,[(a+c)/2,(b+e)/2,7,Math.hypot(c-a,e-b)/2+1.2,1,Math.atan2(e-b,c-a),-1]]}; } gfx.paint(f,cam,t/1000); if (snap) { snap(); snap=null; } } labels(t); requestAnimationFrame(loop); })(0);
+let was=0, slow=0, seenN=0, shown=false; (function loop(t) { const d=t-was; was=t; if (d<250) { slow+=d; if (++seenN===50) { if (slow/50>30&&Q>.55&&!F.rec) { Q=Math.max(.55,Q*.82); size(); } slow=seenN=0; } } tick();
+  if (gfx.ok&&frame) { let f=F.on?moment(Math.min(.1,d/1000)):frame; if (ghost&&!F.on) { const [[a,b],[c,e]]=ghost; f={...f,salts:[...f.salts,[(a+c)/2,(b+e)/2,7,Math.hypot(c-a,e-b)/2+1.2,1,Math.atan2(e-b,c-a),-1]]}; } gfx.paint(f,cam,t/1000); if (!shown&&gfx.bench) { shown=true; $('load').classList.add('done'); document.body.classList.remove('wait'); } if (snap) { snap(); snap=null; } } labels(t); requestAnimationFrame(loop); })(0);
