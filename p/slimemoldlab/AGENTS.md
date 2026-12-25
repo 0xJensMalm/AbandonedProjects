@@ -12,6 +12,8 @@ Public page: https://0xjensmalm.github.io/AbandonedProjects/project.html?p=slime
 - Works on phones.
 - The panel must explain itself: what each slider does, which live number it moves, what the circulation view shows.
 - No lamp or light tool. The owner called it scope creep.
+- The fine nets are the beauty, not the large veins (his words). Trunks stay slim, the net stays dense and clearly visible, and the slime is clear enough to see the ground through. If a mature colony turns into tubes, it has failed.
+- Slime must sit in the terrain, not look like an overlay.
 - Judge every visual change by looking at rendered pictures. A good number does not mean a good picture.
 
 ## Files
@@ -38,7 +40,7 @@ One unit is 1 mm. The bench is 220 × 131.6. One step is about 25 s. Normal spee
 
 ## Engine (`sim.js`)
 
-The ground is a foam: walls and corners of Voronoi cells about 1.7 mm wide. The foam is stretched by a few smooth waves, so some patches have fine cells and others coarse. `rich` marks ground the slime likes or dislikes, which gives bare gaps and dense patches. Every corner has at most three neighbours; walls that would make a fourth are left out, or they would never be cleaned up. A corner belongs to one species (`own`) or none; a wall carries a tube of strength `D`.
+The ground is a foam: walls and corners of Voronoi cells `CELLS` (1.3) mm wide, 1.6 on phones (`cell`). Tuning was done at 1.7, so counts are scaled by `fine` (how many more corners there are) and per-corner steps by `hop`. Use them for any new number that counts corners. The foam is stretched by a few smooth waves, so some patches have fine cells and others coarse. `rich` marks ground the slime likes or dislikes, which gives bare gaps and dense patches. Every corner has at most three neighbours; walls that would make a fourth are left out, or they would never be cleaned up. A corner belongs to one species (`own`) or none; a wall carries a tube of strength `D`.
 
 Each `step()`:
 
@@ -63,7 +65,7 @@ A colony with no meals left gets `hungry`: it gives up old ground, searches hard
 
 ### Relief
 
-`rel` holds the height at each corner (`Lab` option `relief`, a name in `RELIEF`). `hold()` turns it into growth liking (`rich`) and tube strength (`qual`), scaled by the slider `grip`. That is the whole effect: threads creep faster in low ground and tubes there last longer. The cracks in the picture come from the same scan, so never paint a crack in the picture alone. Keep a surface's average near 0, or growth slows everywhere.
+`rel` holds the height at each corner (`Lab` option `relief`, a name in `RELIEF`). `hold()` turns it into growth liking (`rich`) and tube strength (`qual`), scaled by the slider `grip`. Threads creep faster in low ground and tubes there last longer. Slope counts too: climbing slows a thread, going down speeds it up a little, and steep tubes are weaker, so veins run along valleys and cross ridges low. `settle` finds where each corner's thread comes to rest, a little downhill (`rx`, `ry`). Sheets last longer in hollows and thin out on ridges. The cracks in the picture come from the same scan, so never paint a crack in the picture alone. Keep a surface's average near 0, or growth slows everywhere.
 
 Surfaces: `trunk`, `log`, `bark`, `mud`, `stones`, `slate`, `rings`, and the maps `map` (Tokyo) and `norway`.
 
@@ -96,6 +98,8 @@ A meal is made of crumbs 1/3 mm wide (`plate`). `eat` removes crumbs that slime 
 ### Numbers that matter
 
 - `gamma` about 1.3 and trade about .42: lower gamma or more trade gives parallel bundles.
+- `wide`: tube radius from strength. Its low power keeps trunks slim and hair veins visible. `MAIN` is set to the same strength as before, so railway scores stay comparable.
+- Slider `mesh` ("Net or trunks") also sets how fast old web goes and how thick trunks get.
 - `mesh` and `tau`: how fine the lasting web is, and how fast it coarsens.
 - `body`: size limit. `branch`, `lobes`: shape of the front. `fan`, `sheet`: how much sheet it makes and how long it lasts.
 - Stage `p` overrides: `trade`, `its` (solver rounds), `keep` (upkeep), `mesh`, `gamma` (added), `eat` (eating speed). `rival`, `rim` (share of flow drawn by the front) and `snap` also exist. The maze needs `mesh:0`, extra gamma, strong trade, almost no rim flow, high snap, low upkeep and slow eating, or it starves or never lets go of the long ways round.
@@ -129,6 +133,7 @@ Bench: baked once per stage into one texture (`BENCH`). Materials: 0 board, 1 li
 Per frame: copy bench → food and stones (`PROP`) → slime as capsules blended by maximum into a height field, one channel per species (`CAP`) → blur → light it (`LOOK`). In the circulation view the bench is dimmed (`DIM`) and tubes, dye and specks are drawn straight on top (`FLOW`), brightest wins.
 
 - `ground()` uploads the height of a map, `photo()` and `upload()` load the pictures, `print()` draws rail lines, town names and handwriting (`TEXT` in `app.js`) to a texture once: red rail bed, green dashes, blue writing. Writing can follow an arc. It is chalk on slate and pen on dishes, and is printed again when the Caveat font has loaded. The rail switch re-bakes the bench, and `OVER` lays the lines on top.
+- `feel()` uploads the ground as the slime feels it, with its average over 2 mm. `LOOK` uses it to fill hollows, thin the slime over ridges, tilt its surface with the ground, and put it in the shadow of ridges.
 - Thin veins use `THIN` and thick ones `DEEP`, mixed by height.
 - Don't lay a full-width opaque toolbar over the canvas. Chrome then left a blank strip at the top.
 - Resolution drops by itself when frames are slow (`Q` in `app.js`).

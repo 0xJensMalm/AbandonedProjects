@@ -29,10 +29,12 @@ const TEXT={rivals:[['P. polycephalum',16,12,5.6,-.03],['P. roseum',176,12,5.6,.
 const DIAL=[
  ['roam','Curiosity','How far the body spreads, and how often it sends out scouts.',.35,2,1,s=>['Area covered now',(s.area/100).toFixed(1)+' cm²']],
  ['sense','Smell','How sharply growing threads turn towards food.',.2,2,1,s=>['Meals joined now',s.joined+' of '+frame.all]],
- ['mesh','Fine veins','How much of the thin web is kept once trunks have formed.',.2,2.2,1,s=>['Vein length now',cm(s.len)]],
+ ['mesh','Net or trunks','Left: the web thins out and a few thick trunks take over. Right: the fine net stays.',.2,2.2,1,s=>['Vein length now',cm(s.len)]],
  ['speed','Metabolism','Warmer grows faster, but burns more just to stay alive.',.4,1.8,1,s=>['Energy burned now',hour(s.keep+s.grow+s.pump).toFixed(1)+'% an hour']],
  ['grip','Feel for the ground','How strongly it keeps to damp cracks and valleys, and avoids dry ridges.',0,2,1,s=>['Thick veins in the lowest third',s.fat?pct(s.deep/s.fat):'–']]];
 let S={rail:1,mode:'live',stage:'trunk',board:null,own:null,draft:null,list:'presets',who:null,tool:'oat',size:1,look:0,spd:1,run:true,seed:3,p:{},flow:false,rate:20,pick:-1,see:{dye:1,bits:1,beat:1},guide:false}, hand=0, due=0, hist={}, open=false;
+// phones and weak computers get a slightly coarser net
+const small=Math.min(screen.width,screen.height)<600||(navigator.hardwareConcurrency||8)<4;
 const cv=$('cv'), phone=matchMedia('(max-width:760px) and (min-height:501px)'); let gfx=new GFX(cv,WS), Q=1; if (!gfx.ok) $('stop').hidden=false; let W=1,H=1,D=1,frame=null,w,local,busy=false,id=0,min=0,make=null,np=null,acts=[],mark=0,undo=0,fresh=true,spare=null,ghost=null,snap=null,cam={x:WS[0]/2,y:WS[1]/2,z:1,d:1};
 const building=()=>S.mode==='build', preset=()=>STAGE.find(s=>s[0]===S.stage), ground=()=>S.board?S.board.g:GROUND_OF[S.stage], many=()=>!S.board&&S.stage==='rivals', mask=()=>S.board?GROUNDS[S.board.g].mask:STAGES[S.stage](S.who??undefined).mask;
 const store={get(k){ try { return localStorage.getItem(k); } catch { return null; } },set(k,v){ try { localStorage.setItem(k,v); } catch {} }};
@@ -46,7 +48,7 @@ try { w=new Worker('sim.js'); w.onmessage=e=>got(e.data); w.onerror=()=>{ w=null
 const act=(...a)=>{ if (fresh) { mark=1; fresh=false; } acts.push(a); };
 // set the bench: a preset, or a board being built or run
 const paper=()=>{ const g=GROUNDS[ground()]; gfx.above=S.rail===2; gfx.stage(g.mat,mask(),g.relief,S.rail===1,S.board?null:TEXT[S.stage],g.photo); };
-function boot() { S.pick=-1; const g=S.board&&GROUNDS[S.board.g]; make=S.board?{board:S.board,seed:building()?S.board.s:S.seed,build:building()}:{stage:S.stage,who:S.who??undefined,seed:S.seed}; min=id+1; acts=[]; mark=undo=0; frame=null; spare=null; ghost=null; hist={}; due=0; if (gfx.ok) paper(); ui(); }
+function boot() { S.pick=-1; const g=S.board&&GROUNDS[S.board.g]; make=S.board?{cell:small?1.6:0,board:S.board,seed:building()?S.board.s:S.seed,build:building()}:{cell:small?1.6:0,stage:S.stage,who:S.who??undefined,seed:S.seed}; min=id+1; acts=[]; mark=undo=0; frame=null; spare=null; ghost=null; hist={}; due=0; if (gfx.ok) paper(); ui(); }
 let before=0;
 function tick() { if (busy||!(frame||make)) return; const now=performance.now(), dt=Math.min(.06,(now-before)/1000), want=make||np||acts.length||undo; before=now;
   if (building()) { if (want) ask(); return; }
