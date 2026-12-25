@@ -225,6 +225,7 @@ async function renderIndex() {
     plan.querySelectorAll("img").forEach(i => { i.style.viewTransitionName = ""; });
     a.querySelector("img").style.viewTransitionName = "piece";
   });
+  if (window.countVisit) countVisit("home");
   if (all) { show(); goToHash(); }
   const before = JSON.stringify(all);
   try { all = await load(); } catch (e) { if (!all) plan.textContent = "The list of projects did not load. Try reloading the page."; return; }
@@ -271,13 +272,16 @@ async function renderProject() {
   const month = p.date ? new Date(+y, +m - 1, +d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
   const keys = (p.keys || []).map(([k, what]) => `<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(what)}</dd>`).join("");
   document.getElementById("project").classList.toggle("wide", !!p.wide);
-  $("path").textContent = p.url ? host(p.url) : "~/" + p.slug;
+  // The address of just this one: a live site has its own, a demo runs alone at techdemos.app/slug.
+  const own = p.url || new URL(p.slug, new URL("./", location.href)).href, ownText = own.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+  $("path").innerHTML = `<a href="${esc(own)}" target="_blank" rel="noopener">${esc(ownText)}</a>`;
   $("again").textContent = again;
   frame.title = `${p.title}, running live`;
   $("side").innerHTML = `
       <span class="tag">${CATS[p.cat]}</span>
       <h1>${esc(p.title)}</h1>
       <p>${esc(p.blurb)}</p>
+      <div class="own"><a class="u" href="${esc(own)}" target="_blank" rel="noopener">${esc(ownText)}</a><button class="btn" id="copy" type="button">copy link</button><small>opens just this one, without the museum</small></div>
       <dl class="stats">${p.url ? `
         <dt>status</dt><dd><i class="pulse"></i>live</dd>
         <dt>address</dt><dd><a class="u" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(host(p.url))}</a></dd>
@@ -297,6 +301,16 @@ async function renderProject() {
       ${p.note ? `<div class="note"><small>note to self</small><span>${esc(p.note)}</span></div>` : ""}
       ${p.url ? `<a class="btn solid cta" href="${esc(p.url)}" target="_blank" rel="noopener">open ${esc(host(p.url))}</a>` : ""}
       ${p.repo ? `<a class="${p.url ? "src" : "btn cta"}" href="https://github.com/0xJensMalm/${encodeURIComponent(p.repo)}" target="_blank" rel="noopener">view source on GitHub</a>` : ""}`;
+
+  // Phones get their own share sheet, everything else copies.
+  const copy = $("copy"), sheet = navigator.share && matchMedia("(pointer: coarse)").matches;
+  if (sheet) copy.textContent = "share";
+  copy.addEventListener("click", async () => {
+    if (sheet) { navigator.share({ title: p.title, url: own }).catch(() => {}); return; }
+    try { await navigator.clipboard.writeText(own); copy.textContent = "copied"; } catch (e) { prompt("Copy this link:", own); }
+    setTimeout(() => { copy.textContent = "copy link"; }, 1600);
+  });
+  if (window.countVisit) countVisit(p.slug);
 
   // The preview stays up until the piece itself has loaded.
   frame.addEventListener("load", () => {

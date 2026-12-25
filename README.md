@@ -9,6 +9,10 @@ Plain HTML/CSS/JS, no build step. Served by GitHub Pages from the `main` branch 
 - `index.html` – the museum's floor plan: live sites in the lobby, then a room per year (or per kind), with a small cube that cycles the colour themes. Rooms are laid out by `floorPlan` in `app.js`; a new year gets its own room by itself
 - `project.html?p=<slug>` – one project running live in a frame, with stats, a note and, for some generative pieces, sliders
 - `projects.json` – the list the pages read (title, category, date, blurb, stats, note, sliders); one project per block. The pages sort by `date` themselves
+- `<slug>/` – one demo alone at `techdemos.app/<slug>`, for sharing, with a picture for link previews. Made by `python3 tools/links.py`: run it after adding, renaming or removing a demo
+- `stats.html` – public stats: visits from the counter, and how the demos were made
+- `tools/counter.js` – the visit counter, a Cloudflare Worker (`techdemos-counter`, D1 database `techdemos-stats`, address `api.techdemos.app`). It keeps daily totals and never stores IP addresses. Deployed by hand in the Cloudflare dashboard
+- `tools/work.py` – builds `assets/work.json` (commit dates per demo) from clones of the demos' repositories
 - `p/<slug>/` – a snapshot copy of each project's browser files (the original repos are untouched)
 - `thumbs/<slug>.webp` – 640×640 screenshots
 - `assets/` – shared CSS (themes live at the top of `style.css`) and JS; `tweak.js` is the slider helper the pieces load

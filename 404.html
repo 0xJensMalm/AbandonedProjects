@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not on display | Museum of Abandoned Tech Demos</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css?v=7">
+<script src="/assets/app.js?v=7"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="head"><div><h1>[ EMPTY ROOM ]</h1><p>Nothing hangs here.</p></div><button class="cube" id="cube" type="button"></button></header>
+  <p><a class="btn" href="/">&lt;- floor plan</a></p>
+</div>
+<script>
+themeCube();
+// A demo without its own page yet (tools/links.py not run): show it in the museum instead.
+const slug = location.pathname.split("/").filter(Boolean)[0] || "";
+fetch("/projects.json").then(r => r.json()).then(all => { if (all.some(p => p.slug === slug)) location.replace("/project.html?p=" + slug); }).catch(() => {});
+</script>
+</body>
+</html>

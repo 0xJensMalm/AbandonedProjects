@@ -1,0 +1,48 @@
+// Visit counter for techdemos.app: a Cloudflare Worker with a D1 database bound as DB, served at api.techdemos.app.
+// It keeps daily totals only. IP addresses are never stored: a visitor is counted once a day through a hash
+// with a random salt that is thrown away the next day.
+const SITE = /^https:\/\/(www\.)?techdemos\.app$/;
+const text = (v, n) => String(v || "").slice(0, n);
+const hex = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
+const TABLES = [
+  "CREATE TABLE IF NOT EXISTS hits (day TEXT, page TEXT, via TEXT, country TEXT, city TEXT, ref TEXT, device TEXT, views INT, secs INT, PRIMARY KEY (day, page, via, country, city, ref, device)) WITHOUT ROWID",
+  "CREATE TABLE IF NOT EXISTS seen (day TEXT, who TEXT, n INT, PRIMARY KEY (day, who)) WITHOUT ROWID",
+  "CREATE TABLE IF NOT EXISTS visitors (day TEXT PRIMARY KEY, n INT)",
+  "CREATE TABLE IF NOT EXISTS salt (day TEXT PRIMARY KEY, v TEXT)",
+];
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url), origin = req.headers.get("Origin") || "", day = new Date().toISOString().slice(0, 10);
+    const cors = { "Access-Control-Allow-Origin": "*" };
+    if (req.method === "POST" && url.pathname === "/v") {
+      const ua = req.headers.get("User-Agent") || "", cf = req.cf || {};
+      if (!SITE.test(origin) || /bot|crawl|spider|headless|preview|lighthouse/i.test(ua)) return new Response(null, { status: 204, headers: cors });
+      let b;
+      try { b = JSON.parse((await req.text()).slice(0, 500)); } catch { return new Response(null, { status: 400, headers: cors }); }
+      const page = text(b.p, 40), via = ["museum", "link"].includes(b.a) ? b.a : "museum";
+      if (!/^[a-z0-9-]+$/.test(page)) return new Response(null, { status: 400, headers: cors });
+      const secs = Math.max(0, Math.min(1800, Math.round(+b.s || 0))), view = secs ? 0 : 1;
+      const fresh = await env.DB.prepare("INSERT OR IGNORE INTO salt VALUES (?, ?)").bind(day, crypto.randomUUID()).run();
+      if (fresh.meta.changes) await env.DB.batch(["seen", "salt"].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(day)));
+      const salt = await env.DB.prepare("SELECT v FROM salt WHERE day = ?").bind(day).first("v");
+      const who = await hex(salt + (req.headers.get("CF-Connecting-IP") || "") + ua);
+      const n = await env.DB.prepare("INSERT INTO seen VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1 RETURNING n").bind(day, who).first("n");
+      if (n > 600) return new Response(null, { status: 204, headers: cors });
+      if (n === 1) await env.DB.prepare("INSERT INTO visitors VALUES (?, 1) ON CONFLICT DO UPDATE SET n = n + 1").bind(day).run();
+      const ref = /^[a-z0-9.-]{3,60}$/.test(b.r || "") ? b.r.replace(/^www\./, "") : "";
+      await env.DB.prepare("INSERT INTO hits VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET views = views + excluded.views, secs = secs + excluded.secs")
+        .bind(day, page, via, text(cf.country, 2), text(cf.city, 60), ref, b.m ? "phone" : "computer", view, secs).run();
+      return new Response(null, { status: 204, headers: cors });
+    }
+    if (req.method === "GET" && url.pathname === "/stats") {
+      const days = Math.min(3650, Math.max(1, parseInt(url.searchParams.get("days")) || 3650));
+      const from = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
+      const by = (col, limit) => `SELECT ${col}, SUM(views) views, SUM(secs) secs FROM hits WHERE day >= ?1 GROUP BY ${col} ORDER BY views DESC LIMIT ${limit}`;
+      const q = { days: by("day", 4000), pages: by("page", 200), countries: by("country", 250), cities: by("country, city", 25), refs: by("ref", 15), via: by("via", 5), devices: by("device", 5), visitors: "SELECT day, n FROM visitors WHERE day >= ?1 ORDER BY day" };
+      await env.DB.batch(TABLES.map(t => env.DB.prepare(t)));
+      const r = await env.DB.batch(Object.values(q).map(s => env.DB.prepare(s).bind(from)));
+      return Response.json({ from, today: day, ...Object.fromEntries(Object.keys(q).map((k, i) => [k, r[i].results])) }, { headers: { ...cors, "Cache-Control": "public, max-age=60" } });
+    }
+    return new Response("techdemos.app visit counter", { status: 404, headers: cors });
+  },
+};

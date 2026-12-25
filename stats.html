@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stats | Museum of Abandoned Tech Demos</title>
+<meta name="description" content="Who drops by, and how Jens works on the demos.">
+<meta name="theme-color" content="#173F8A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=7">
+<script src="assets/count.js?v=1"></script>
+<script src="assets/app.js?v=7"></script>
+<script src="assets/stats.js?v=1"></script>
+</head>
+<body>
+<div class="wrap stats-page">
+  <div class="topbar"><a class="btn" href="./">&lt;- floor plan</a><button class="cube" id="cube" type="button"></button></div>
+  <header class="head"><div><h1>Back office</h1><p>Who drops by, and how Jens works on the demos.</p></div></header>
+  <div class="guide">
+    <nav id="jump" aria-label="Jump to"><a href="#visitors">visitors</a><a href="#work">how Jens works</a></nav>
+    <div class="sort" id="range" role="group" aria-label="Visits from">
+      <span>visits</span>
+      <button type="button" data-days="7">7 days</button>
+      <button type="button" data-days="30">30 days</button>
+      <button type="button" data-days="">all</button>
+    </div>
+  </div>
+  <main>
+    <div id="visitors" class="panels"></div>
+    <div id="work" class="panels"></div>
+  </main>
+  <footer class="foot"><p>Visits are counted without cookies. IP addresses are used to look up a country and city, and are never stored. <button class="plain" id="uncount" type="button"></button></p></footer>
+</div>
+<script>themeCube(); renderStats();</script>
+</body>
+</html>
