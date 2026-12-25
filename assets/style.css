@@ -80,6 +80,47 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 .foot { margin-top: 40px; color: var(--muted); font-size: 13px; }
 .foot a, .u, .src { text-decoration: underline; text-underline-offset: 4px; }
 
+/* timeline */
+.tl .piece span { min-height: 0; }
+.tl-note { margin: 0; color: var(--muted); font-size: 13px; }
+.tl-note b, .tl-rail .on, .tl-bar .on { color: var(--accent); font-weight: 500; }
+.tl i { font-style: normal; }
+.tl.wide { position: relative; margin-top: 28px; border: 1px dashed var(--ink); }
+.tl-scroll { overflow-x: auto; overflow-y: hidden; padding: 22px 0 18px; scrollbar-color: var(--muted) transparent; scrollbar-width: thin; cursor: grab; overscroll-behavior-x: contain; }
+.tl-scroll.drag { cursor: grabbing; user-select: none; }
+.tl-scroll.drag .piece { pointer-events: none; }
+.tl-track { position: relative; margin: 0 22px; }
+.tl-axis { position: absolute; left: 0; right: 0; }
+.tl-axis span { position: absolute; top: 0; bottom: 0; overflow: visible; white-space: nowrap; line-height: 18px; font-size: 13px; }
+.tl-axis span::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed var(--ink); }
+.tl-axis span::after { content: "+"; position: absolute; left: -4px; top: calc(50% - 9px); background: var(--bg); }
+.tl-axis i { position: absolute; left: 8px; bottom: 4px; }
+.tl-axis b { position: absolute; left: 8px; top: 4px; font-size: 15px; font-weight: 500; }
+.tl-axis .quiet i { color: var(--muted); font-size: 11px; left: 7px; }
+.tl-item { position: absolute; height: 62px; display: flex; align-items: center; }
+.tl-item .piece { position: sticky; left: 0; z-index: 1; flex: none; width: 176px; padding-right: 8px; display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 9px; align-items: center; font-size: 12px; line-height: 15px; background: var(--bg); }
+.tl-item .piece img { margin: 0; }
+.tl-item .piece span { max-height: 45px; overflow: hidden; }
+.tl-bar { display: flex; font-size: 13px; line-height: 1; color: var(--muted); }
+.tl-bar i { flex: none; overflow: hidden; white-space: nowrap; }
+.tl-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; margin-top: 14px; }
+.tl-move .btn { font-size: 13px; }
+.btn:disabled { opacity: .4; cursor: default; }
+.tl.tall { margin: 14px 0 24px; }
+.tl-row { display: flex; gap: 6px; }
+.tl-rail { position: relative; flex: none; overflow: hidden; font-size: 13px; line-height: 13px; }
+.tl-rail i { position: absolute; left: 0; top: 0; white-space: pre; }
+.tl-rail i:not(.on):not(:first-child) { color: var(--muted); }
+.tl-body { flex: 1; min-width: 0; padding-bottom: 20px; }
+.tl-body h2 { margin: 6px 0 10px; font-size: 15px; font-weight: 500; }
+.tl-body h2, .tl-axis span { scroll-margin: 12px; }
+.tl-body h3 { margin: 0 0 10px; font-size: 14px; font-weight: 400; display: flex; align-items: center; gap: 6px; white-space: pre; }
+.tl-body h3::after { content: ""; flex: 1; border-top: 1px dashed var(--ink); }
+.tl-body .wall { --n: 3; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; }
+.tl-body .piece { font-size: 11.5px; }
+.tl-body small { display: block; color: var(--accent); font-size: 11px; }
+.tl-quiet { margin: 0; color: var(--muted); font-size: 13px; }
+
 /* project page */
 .wrap.project { max-width: 1440px; padding-top: 24px; display: flex; flex-direction: column; gap: 20px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

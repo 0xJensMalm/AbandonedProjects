@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=5">
-<script src="assets/app.js?v=5"></script>
+<link rel="stylesheet" href="assets/style.css?v=6">
+<script src="assets/app.js?v=6"></script>
 </head>
 <body>
 <div class="wrap">
@@ -22,12 +22,13 @@
     <button class="cube" id="cube" type="button"></button>
   </header>
   <div class="guide">
-    <div class="sort" id="sort" role="group" aria-label="Arrange rooms by">
-      <span>rooms by</span>
+    <div class="sort" id="sort" role="group" aria-label="View">
+      <span>view</span>
       <button type="button" data-sort="year">year</button>
+      <button type="button" data-sort="timeline">timeline</button>
       <button type="button" data-sort="kind">kind</button>
     </div>
-    <nav id="jump" aria-label="Rooms"></nav>
+    <nav id="jump" aria-label="Jump to"></nav>
   </div>
   <div class="entrance" aria-hidden="true">ENTRANCE<br>v</div>
   <main id="plan" class="plan"></main>

@@ -92,24 +92,131 @@ function floorPlan(all, by) {
   return { html, jump: flat.map(r => `<a href="#room-${r.id}">${esc(r.id === "lobby" ? "lobby" : by === "kind" ? CATS[r.id] : r.id)}</a>`).join("") };
 }
 
+// Timeline: every project in the months it was worked on. "months" in projects.json lists them when there
+// were several, otherwise it is the month of "date". Wide screens get it sideways, oldest to newest;
+// narrow ones get it downwards, newest first.
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const monthNo = m => +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1;
+const monthName = n => MONTHS[n % 12], yearOf = n => Math.floor(n / 12);
+function timeline(all, wide) {
+  const items = all.filter(p => p.date || p.months).map(p => {
+    const on = (p.months || [p.date.slice(0, 7)]).map(monthNo).sort((a, b) => a - b);
+    return { p, on, from: on[0], to: on[on.length - 1] };
+  }).sort((a, b) => a.from - b.from || (b.to - b.from) - (a.to - a.from) || (a.p.date || "").localeCompare(b.p.date || ""));
+  const first = Math.min(...items.map(i => i.from)), last = Math.max(...items.map(i => i.to));
+  const months = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  // Give each project the first free lane, so that projects running at the same time sit next to each other.
+  const pack = list => {
+    const ends = [];
+    for (const i of list) {
+      let l = ends.findIndex(e => e < i.from);
+      if (l < 0) l = ends.length;
+      ends[l] = i.to; i.lane = l;
+    }
+    return ends.length;
+  };
+  const undated = all.filter(p => !p.date && !p.months);
+  const note = `<p class="tl-note"><b>####</b> worked on it &nbsp; <b>....</b> left alone${undated.length ? ` &nbsp; no date: ${undated.map(p => `<a class="u" href="project.html?p=${p.slug}">${esc(p.title)}</a>`).join(", ")}` : ""}</p>`;
+  const years = [...new Set(months.map(yearOf))];
+  const card = (p, id, extra) => `<a class="piece" ${id ? `id="${p.slug}" ` : ""}href="project.html?p=${p.slug}" title="${esc(p.title)}: ${esc(p.blurb)}" draggable="false"><img src="thumbs/${p.slug}.webp" alt="" loading="lazy" width="640" height="640" draggable="false"><span>${esc(p.title)}${extra || ""}</span></a>`;
+
+  if (wide) {
+    const LANE = 62, AXIS = 52, x = {}, w = {};
+    let X = 0;
+    for (const m of months) {
+      w[m] = items.some(i => i.from === m) ? 176 : items.some(i => i.on.includes(m)) ? 104 : 38;
+      x[m] = X; X += w[m];
+    }
+    // Lanes alternate below and above the line, with at most four above so the line stays near the top.
+    const lanes = pack(items), up = Math.min(4, Math.floor(lanes / 2)), down = lanes - up, axis = up * LANE;
+    const top = l => l < up * 2 ? (l % 2 ? axis - (l + 1) / 2 * LANE : axis + AXIS + l / 2 * LANE) : axis + AXIS + (l - up) * LANE;
+    const html = `<section class="tl wide" aria-label="Timeline">
+      ${["tl", "tr", "bl", "br"].map(c => `<i class="corner ${c}" aria-hidden="true" style="font-style:normal">+</i>`).join("")}
+      <div class="tl-scroll" tabindex="0" role="group" aria-label="Timeline, scrolls sideways"><div class="tl-track" style="width:${X}px;height:${axis + AXIS + down * LANE}px">
+        <div class="tl-axis" style="top:${axis}px;height:${AXIS}px">${months.map(m => `<span class="${items.some(i => i.on.includes(m)) ? "" : "quiet"}" style="left:${x[m]}px;width:${w[m]}px"${m === first || m % 12 === 0 ? ` id="tl-${yearOf(m)}"` : ""}>${m === first || m % 12 === 0 ? `<b>${yearOf(m)}</b>` : ""}<i>${monthName(m)}</i></span>`).join("")}</div>
+        ${items.map(i => `<div class="tl-item" style="left:${x[i.from]}px;top:${top(i.lane)}px;width:${x[i.to] + w[i.to] - x[i.from]}px">${card(i.p, true)}${i.to > i.from ? `<span class="tl-bar" aria-hidden="true">${months.filter(m => m > i.from && m <= i.to).map(m => `<i class="${i.on.includes(m) ? "on" : ""}" style="width:${w[m]}px">${(i.on.includes(m) ? "#" : ".").repeat(30)}</i>`).join("")}</span>` : ""}</div>`).join("")}
+      </div></div></section>
+      <div class="tl-foot">${note}<span class="tl-move"><button class="btn" type="button" data-move="-1">&lt;- older</button> <button class="btn" type="button" data-move="1">newer -&gt;</button></span></div>`;
+    return { html, jump: years.map(y => `<a href="#tl-${y}">${y}</a>`).join("") };
+  }
+
+  const long = items.filter(i => i.to > i.from), lanes = pack(long), seen = new Set(), rows = [];
+  for (let m = last; m >= first; m--) {
+    const here = items.filter(i => i.on.includes(m)).sort((a, b) => (b.p.date || "").localeCompare(a.p.date || ""));
+    const rail = (n, quiet) => `<div class="tl-rail" aria-hidden="true" style="width:${(lanes + 1) * 11}px"><i>${"|\n".repeat(120)}</i>${long.filter(i => i.from <= n && i.to >= n).map(i => `<i class="${!quiet && i.on.includes(n) ? "on" : ""}" style="left:${(i.lane + 1) * 11}px">${(!quiet && i.on.includes(n) ? "#\n" : ".\n").repeat(120)}</i>`).join("")}</div>`;
+    const year = m === last || m % 12 === 11 ? `<h2 id="tl-${yearOf(m)}">[ ${yearOf(m)} ]</h2>` : "";
+    if (!here.length) {
+      let n = m;
+      while (n - 1 >= first && (n - 1) % 12 !== 11 && !items.some(i => i.on.includes(n - 1))) n--;
+      const k = m - n + 1;
+      rows.push(`<section class="tl-row">${rail(m, true)}<div class="tl-body">${year}<p class="tl-quiet">${k === 1 ? `${monthName(m)}: nothing` : `${monthName(n)} to ${monthName(m)}: nothing for ${k} months`}</p></div></section>`);
+      m = n;
+      continue;
+    }
+    rows.push(`<section class="tl-row">${rail(m)}<div class="tl-body">${year}<h3><span>*-- ${monthName(m)} </span></h3><div class="wall">${here.map(i => {
+      const id = !seen.has(i.p.slug); seen.add(i.p.slug);
+      const extra = m === i.from ? "" : `<small>${i.on.includes(m - 1) ? "still on it" : "back at it"}</small>`;
+      return card(i.p, id, extra);
+    }).join("")}</div></div></section>`);
+  }
+  return { html: `<div class="tl tall">${rows.join("")}</div>${note}`, jump: years.reverse().map(y => `<a href="#tl-${y}">${y}</a>`).join("") };
+}
+// The sideways timeline: starts at the newest end, can be dragged with the mouse, and keeps its place for the visit.
+function moveTimeline(root) {
+  const box = root.querySelector(".tl-scroll");
+  if (!box) return;
+  let at = null;
+  try { at = sessionStorage.getItem("ap-tl"); } catch (e) {}
+  box.scrollLeft = at === null ? box.scrollWidth : +at;
+  const buttons = root.querySelectorAll("[data-move]");
+  const edges = () => buttons.forEach(b => { b.disabled = b.dataset.move < 0 ? box.scrollLeft < 2 : box.scrollLeft > box.scrollWidth - box.clientWidth - 2; });
+  box.addEventListener("scroll", () => { edges(); try { sessionStorage.setItem("ap-tl", Math.round(box.scrollLeft)); } catch (e) {} }, { passive: true });
+  edges();
+  buttons.forEach(b => b.addEventListener("click", () => box.scrollBy({ left: b.dataset.move * box.clientWidth * 0.8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })));
+  let from = null, moved = false;
+  box.addEventListener("pointerdown", e => { moved = false; if (e.pointerType === "mouse" && !e.button) from = { x: e.clientX, left: box.scrollLeft }; });
+  box.addEventListener("pointermove", e => {
+    if (!from || !(e.buttons & 1)) { from = null; return; }
+    if (!moved && Math.abs(e.clientX - from.x) > 5) { moved = true; box.setPointerCapture(e.pointerId); box.classList.add("drag"); }
+    if (moved) box.scrollLeft = from.left - (e.clientX - from.x);
+  });
+  const stop = () => { from = null; box.classList.remove("drag"); };
+  box.addEventListener("pointerup", stop);
+  box.addEventListener("pointercancel", stop);
+  box.addEventListener("click", e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+}
+
 async function renderIndex() {
   const sort = document.getElementById("sort"), plan = document.getElementById("plan"), jump = document.getElementById("jump");
-  let all = kept(), by = store.get("ap-rooms") === "kind" ? "kind" : "year";
+  let all = kept(), by = store.get("ap-rooms");
+  if (!["kind", "timeline"].includes(by)) by = "year";
+  const wide = matchMedia("(min-width: 761px)");
   function show() {
     sort.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.sort === by));
-    const f = floorPlan(order(all), by);
+    const f = by === "timeline" ? timeline(order(all), wide.matches) : floorPlan(order(all), by);
     plan.innerHTML = f.html; jump.innerHTML = f.jump;
+    document.querySelector(".entrance").hidden = by === "timeline";
+    if (by === "timeline") moveTimeline(plan);
   }
   // #slug (from a project's "floor plan" button) or #room-2024: go there once it is drawn.
   function goToHash() {
     const el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
     if (!el) return;
     if (el.matches(".piece")) { el.classList.add("here"); setTimeout(() => el.classList.remove("here"), 1600); }
-    el.scrollIntoView({ block: el.matches(".piece") ? "center" : "start", behavior: "instant" });
+    el.scrollIntoView({ block: el.matches(".piece") ? "center" : "start", inline: "center", behavior: "instant" });
   }
   sort.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (b && all) { by = b.dataset.sort; store.set("ap-rooms", by); show(); }
+  });
+  wide.addEventListener("change", () => { if (all && by === "timeline") show(); });
+  // Years of the sideways timeline: slide it there, and leave the page where it is.
+  jump.addEventListener("click", e => {
+    const a = e.target.closest("a"), box = plan.querySelector(".tl-scroll");
+    if (!a || !box) return;
+    e.preventDefault();
+    const to = document.getElementById(a.hash.slice(1)).offsetLeft;
+    box.scrollTo({ left: to, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
   // The preview that was opened is the one that grows into the project page.
   plan.addEventListener("click", e => {
