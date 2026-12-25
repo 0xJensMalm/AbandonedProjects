@@ -45,7 +45,7 @@ try { w=new Worker('sim.js'); w.onmessage=e=>got(e.data); w.onerror=()=>{ w=null
 // one change by hand; the first of a stroke is where undo returns to
 const act=(...a)=>{ if (fresh) { mark=1; fresh=false; } acts.push(a); };
 // set the bench: a preset, or a board being built or run
-const paper=()=>{ const g=GROUNDS[ground()]; gfx.above=S.rail===2; gfx.stage(g.mat,mask(),g.relief,S.rail===1,S.board?null:TEXT[S.stage]); };
+const paper=()=>{ const g=GROUNDS[ground()]; gfx.above=S.rail===2; gfx.stage(g.mat,mask(),g.relief,S.rail===1,S.board?null:TEXT[S.stage],g.photo); };
 function boot() { S.pick=-1; const g=S.board&&GROUNDS[S.board.g]; make=S.board?{board:S.board,seed:building()?S.board.s:S.seed,build:building()}:{stage:S.stage,who:S.who??undefined,seed:S.seed}; min=id+1; acts=[]; mark=undo=0; frame=null; spare=null; ghost=null; hist={}; due=0; if (gfx.ok) paper(); ui(); }
 let before=0;
 function tick() { if (busy||!(frame||make)) return; const now=performance.now(), dt=Math.min(.06,(now-before)/1000), want=make||np||acts.length||undo; before=now;
@@ -57,7 +57,7 @@ function tick() { if (busy||!(frame||make)) return; const now=performance.now(),
 // ---------- camera
 function size() { const r=cv.getBoundingClientRect(); W=Math.max(1,r.width); H=Math.max(1,r.height); D=Math.min(2,devicePixelRatio||1,Math.max(1,Math.sqrt(3.4e6/(W*H))))*Q; if (gfx.ok) gfx.size(W,H,D); cam.d=D; const o=W>H; fit(!cam.z0||(cam.o!==o&&!open)); if (!open) cam.o=o; }
 const base=()=>Math.max(W/WS[0],H/WS[1]), low=()=>Math.min(W/WS[0],H/WS[1]);
-function fit(reset) { const b=base(), l=low(), g=ground(), whole=['pale','dark','maze','map','rings','bridges','norway'].includes(g); if (reset||!cam.z0) { cam.z=whole?Math.min(b,H/(g==='map'||g==='norway'?133:128),W/({maze:172,bridges:166,map:154,norway:222}[g]||132)):Math.max(l,b*(W<H?.74:.62)); cam.x=WS[0]/2; cam.y=WS[1]/2; if (g==='map') cam.x=101; if (g==='rings') cam.x=RELIEF.SAWN[0]; const a=W<H&&!S.board&&!whole&&!['rivals'].includes(S.stage)&&STAGES[S.stage]().start; if (a?.length) cam.x=a[0][1]+(S.stage==='board'?30:0); cam.z0=1; } cam.z=clamp(cam.z,Math.min(l,b),b*9); const mx=Math.max(0,WS[0]/2-W/2/cam.z), my=Math.max(0,WS[1]/2-H/2/cam.z); cam.x=clamp(cam.x,WS[0]/2-mx,WS[0]/2+mx); cam.y=clamp(cam.y,WS[1]/2-my,WS[1]/2+my); }
+function fit(reset) { const b=base(), l=low(), g=ground(), whole=['pale','dark','maze','map','rings','bridges','norway'].includes(g); if (reset||!cam.z0) { cam.z=whole?Math.min(b,H/(g==='map'||g==='norway'?133:128),W/({maze:172,bridges:166,map:154,norway:222}[g]||132)):Math.max(l,b*(W<H?.74:.62)); cam.x=WS[0]/2; cam.y=WS[1]/2; if (g==='map') cam.x=101; if (g==='rings') cam.x=104; const a=W<H&&!S.board&&!whole&&!['rivals'].includes(S.stage)&&STAGES[S.stage]().start; if (a?.length) cam.x=a[0][1]+(S.stage==='board'?30:0); cam.z0=1; } cam.z=clamp(cam.z,Math.min(l,b),b*9); const mx=Math.max(0,WS[0]/2-W/2/cam.z), my=Math.max(0,WS[1]/2-H/2/cam.z); cam.x=clamp(cam.x,WS[0]/2-mx,WS[0]/2+mx); cam.y=clamp(cam.y,WS[1]/2-my,WS[1]/2+my); }
 const zoom=(f,x=W/2,y=H/2)=>{ const a=cam.x+(x-W/2)/cam.z, b=cam.y+(y-H/2)/cam.z; cam.z=clamp(cam.z*f,Math.min(low(),base()),base()*9); cam.x=a-(x-W/2)/cam.z; cam.y=b-(y-H/2)/cam.z; fit(); };
 $('in').addEventListener('click',()=>zoom(1.5)); $('out').addEventListener('click',()=>zoom(1/1.5));
 

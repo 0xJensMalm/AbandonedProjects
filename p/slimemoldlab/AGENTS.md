@@ -20,7 +20,9 @@ Public page: https://0xjensmalm.github.io/AbandonedProjects/project.html?p=slime
 |---|---|
 | `sim.js` | The engine: `SPECIES`, `foam()`, `class Lab`, `class Flow` (circulation), and `class Host`, which answers messages in a Web Worker. Also loads in Node for tests |
 | `stages.js` | `STAGES`: each returns `{mask, foods, salt, stones, start, fill, warm, p}`. `GROUNDS`: the surfaces of Build mode, with name, material, mask and `p.ground` (growth speed there). `GROUND_OF`: stage to surface |
-| `relief.js` | `RELIEF`: height of the ground per surface, about -1 (damp crack) to 1 (dry ridge). Used by the engine and the drawing alike |
+| `relief.js` | `RELIEF`: height of the ground per surface, about -1 (damp crack) to 1 (dry ridge), read from the scans and maps |
+| `scans.js` | `SCANS`: heights of the scanned surfaces and the outlines of the leaves. Made by `tests/bake.py`, never by hand |
+| `scan-*.jpg`, `scan-leaves.webp` | The scanned surfaces as you see them, light included, and sixteen cut-out leaves |
 | `kanto.js` | `KANTO`: heights, rail lines and 36 stations around Tokyo, in bench mm. Made once from Natural Earth and Mapzen terrain tiles |
 | `norway.js` | `NORWAY`: the same for 41 Norwegian towns, Kristiansand to Bodø, lying along the bench with north to the right. 1 mm is 5.1 km |
 | `boards.js` | `Boards`: the user's own experiments. Checks, saves on the device, packs into links |
@@ -61,9 +63,21 @@ A colony with no meals left gets `hungry`: it gives up old ground, searches hard
 
 ### Relief
 
-`rel` holds the height at each corner (`Lab` option `relief`, a name in `RELIEF`). `hold()` turns it into growth liking (`rich`) and tube strength (`qual`), scaled by the slider `grip`. That is the whole effect: threads creep faster in low ground and tubes there last longer. The cracks in the picture come from the same function, so never paint a crack in the shader alone. Keep a surface's average near 0, or growth slows everywhere.
+`rel` holds the height at each corner (`Lab` option `relief`, a name in `RELIEF`). `hold()` turns it into growth liking (`rich`) and tube strength (`qual`), scaled by the slider `grip`. That is the whole effect: threads creep faster in low ground and tubes there last longer. The cracks in the picture come from the same scan, so never paint a crack in the picture alone. Keep a surface's average near 0, or growth slows everywhere.
 
-Surfaces: `bark`, `mud`, `stones`, `rings` (a sawn trunk, circle `SAWN`), `wood`, `dry`, and the maps `map` (Tokyo) and `norway`. `seam()` gives the cracks between plates for mud and stones. `tone` is a second value per point for the drawing only: which plate or stone it is, or how far out in the rings.
+Surfaces: `trunk`, `log`, `bark`, `mud`, `stones`, `slate`, `rings`, and the maps `map` (Tokyo) and `norway`.
+
+### Scanned surfaces
+
+The owner found drawn surfaces too stylized and wants photo realism, except for the maps and the dishes. So every other surface is a CC0 photo scan. `python3 tests/bake.py <folder with scans> <out>` makes both files of a surface from the same scan: the picture, lit from the upper left with shadows and dampness from its height and normal map, and the heights in `scans.js`. So what you see is what the slime feels.
+
+- Scans (2K JPG). Poly Haven: jolcham_oak_bark_01 (trunk, log), bark_brown_02, mud_cracked_dry_03, mossy_cobblestone, dark_rock (slate), oak_wood_planks (board, no heights). ambientCG: TreeEnd002 (rings), LeafSet030 (leaves). `quant.json` goes in the same folder.
+- `quant.json` is the spread of heights the engine was tuned on. New heights are matched to it by rank, so a new scan keeps the growth speed. Slate has the same spread at 45%.
+- The picture reaches 36 mm past the bench on every side. That number is also in `gfx.js` (`BENCH`, `COPY`).
+- TreeEnd002 has only estimated heights and no drying cracks. The cracks are drawn by `bake.py`. Height 0 means off the slice, so cracks must stay above it (they once became walls).
+- To add a surface: a line in `bake.py`, an entry in `GROUNDS` with `photo` and `relief`, its name in `RELIEF`.
+- A leaf's angle also picks which of the sixteen it is, in `PROP` and in `leafy()` alike.
+- Mushrooms, oats and crumbs are still drawn by shader. Prompts for pictures of them are in /surfaces/image-prompts.md in the project files.
 
 Basis: on 3D terrain Physarum mostly went around high ground and crossed at the lowest place (Adamatzky, arXiv 1305.0300). The authors suggest gravity and drier heights as the reason. Following fine cracks is our extension of that, not a measured result.
 
@@ -110,11 +124,11 @@ A second, slow clock: 20 real seconds per second at Normal, while growth still t
 
 ## Drawing (`gfx.js`)
 
-Bench: baked once per stage into one texture (`BENCH`). Materials: 0 oak, 1 light agar dish, 2 maze, 3 map, 4 dry log, 5 slate, 6 dark agar dish, 7 wet log, 8 bark, 9 tree rings, 10 mud, 11 stones. Its cost does not matter per frame.
+Bench: baked once per stage into one texture (`BENCH`). Materials: 0 board, 1 light agar dish, 2 maze, 3 map, 5 any other photographed ground, 6 dark agar dish. A stage with a `photo` waits for it and keeps the old bench until it is here. Its cost does not matter per frame.
 
 Per frame: copy bench → food and stones (`PROP`) → slime as capsules blended by maximum into a height field, one channel per species (`CAP`) → blur → light it (`LOOK`). In the circulation view the bench is dimmed (`DIM`) and tubes, dye and specks are drawn straight on top (`FLOW`), brightest wins.
 
-- `ground()` uploads the relief, `print()` draws rail lines, town names and handwriting (`TEXT` in `app.js`) to a texture once: red rail bed, green dashes, blue writing. Writing can follow an arc. It is chalk on slate and pen on dishes, and is printed again when the Caveat font has loaded. The rail switch re-bakes the bench, and `OVER` lays the lines on top.
+- `ground()` uploads the height of a map, `photo()` and `upload()` load the pictures, `print()` draws rail lines, town names and handwriting (`TEXT` in `app.js`) to a texture once: red rail bed, green dashes, blue writing. Writing can follow an arc. It is chalk on slate and pen on dishes, and is printed again when the Caveat font has loaded. The rail switch re-bakes the bench, and `OVER` lays the lines on top.
 - Thin veins use `THIN` and thick ones `DEEP`, mixed by height.
 - Don't lay a full-width opaque toolbar over the canvas. Chrome then left a blank strip at the top.
 - Resolution drops by itself when frames are slow (`Q` in `app.js`).

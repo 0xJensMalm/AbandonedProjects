@@ -7,8 +7,8 @@
     "blurb": "Five real slime mold species creep over a rotting trunk, cracked mud, mossy stone and agar, weave webs of fine veins and thicken the busy ones into trunks. Place food, walls and gates, cut veins, see whether it redraws the railways of Tokyo and Norway, or build your own experiment and share it as a link.",
     "entry": "index.html",
     "stack": ["vanilla JS", "WebGL2", "Web Worker"],
-    "files": 39,
-    "lines": 807,
+    "files": 49,
+    "lines": 757,
     "note": "",
     "wide": true,
     "keys": [["tap / drag", "use the tool"], ["wheel / pinch", "zoom"], ["space", "pause"]]

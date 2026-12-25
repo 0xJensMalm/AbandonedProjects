@@ -6,7 +6,7 @@ const DISH=[110,65.8,62];
 const even=(n,x0,y0,x1,y1,seed,away=[])=>{ let q=seed; const r=()=>(q=q*16807%2147483647)/2147483647, P=[]; while (P.length<n) { let b=null,bd=-1; for (let i=0;i<40;i++) { const c=[x0+r()*(x1-x0),y0+r()*(y1-y0)], d=Math.min(1e3,...P.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1])),...away.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1])-p[2])); if (d>bd) { bd=d; b=c; } } P.push([...b,r()]); } return P; };
 const cluster=(x,y,k)=>[[-3.2,-2.6],[3,-3],[-2.6,3.2],[3.4,2.8]].map(([a,b],i)=>[x+a+Math.sin(k*3+i*2)*.7,y+b+Math.cos(k*5+i)*.7,0,1.9]);
 const dish=(x,y)=>Math.hypot(x-DISH[0],y-DISH[1])<DISH[2]-2.5;
-const sawn=(x,y)=>Math.hypot(x-RELIEF.SAWN[0],(y-RELIEF.SAWN[1])*1.03)<RELIEF.SAWN[2]*.97;
+const sawn=RELIEF.sawn;
 // two round chambers with a short straight lane and a long bent one between them
 const WAYS={a:[46,82],b:[174,82],r:15.5,short:[[46,82],[174,82]],long:Array.from({length:25},(_,i)=>[110-64*Math.cos(i/24*Math.PI),82-66*Math.sin(i/24*Math.PI)]),w:4.6};
 const way=(P,x,y)=>{ let d=1e9; for (let i=1;i<P.length;i++) { const [a,b]=P[i-1], [c,e]=P[i], u=c-a, v=e-b, t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v))); d=Math.min(d,Math.hypot(x-a-u*t,y-b-v*t)); } return d; };
@@ -17,7 +17,7 @@ const litter=(n,caps,x0,y0,x1,y1,seed,away)=>even(n,x0,y0,x1,y1,seed,away).map((
 const STAGES={
   // a rotting trunk with two species that eat different things: one leaf and oat eater, one fungus eater
   trunk:w=>({warm:60,start:w===undefined?[[0,60,78,6],[1,166,50,6]]:[[w,96,70,6]],foods:litter(30,3,10,9,210,123,77,[[60,78,9],[166,50,9],[96,70,9]])}),
-  rings:(w=0)=>({warm:60,mask:sawn,start:[[w,97,72,5]],foods:[[70,40,1,2.8],[133,34,1,3.2],[151,62,1,2.5],[139,98,1,3],[104,115,5,7,.4],[66,97,1,3.3],[54,68,5,7,2.1],[98,24,5,6.6,3.2],[118,58,1,2.2],[86,52,5,6,.9],[116,88,5,6.4,2.5],[76,74,1,2]]}),
+  rings:(w=0)=>({warm:60,mask:sawn,start:[[w,97,72,5]],foods:[[66,29,1,2.8],[121,25,1,3],[143,60,1,2.5],[141,87,1,3],[103,113,5,7,.4],[58,103,1,3.2],[47,62,5,6.4,2.1],[92,24,5,6.6,3.2],[118,58,1,2.2],[80,50,5,6,.9],[122,106,5,6.4,2.5],[76,80,1,2]]}),
   culture:(w=0)=>({warm:60,mask:dish,start:[[w,110,66,10]],foods:[.15,1.3,2.5,3.75,5.1].flatMap((a,k)=>cluster(110+43*Math.cos(a),66+43*Math.sin(a),k))}),
   crumbs:(w=0)=>({warm:60,p:{eat:.8},start:[[w,110,66,6]],foods:even(46,7,7,213,125,901,[[110,66,6]]).map(([x,y,k])=>[x,y,9,1.4+2.2*k*k,k*40])}),
   board:(w=0)=>({warm:60,start:[[w,44,72,6]],foods:[[78,40],[86,98],[118,66],[128,24],[150,104],[164,58],[190,30],[196,92],[26,30],[34,112]]}),
@@ -35,18 +35,18 @@ const STAGES={
 };
 // surfaces to build on. `ground` is how fast slime creeps there: it likes it moist. mat picks the look in gfx.js
 const GROUNDS={
-  oak:{name:'Plain board',mat:0,note:'Dry. It creeps a little slower.',p:{ground:.85}},
-  wet:{name:'Wet log',mat:7,relief:'wood',note:'Moist, rough wood. Threads like the long splits.',p:{}},
-  log:{name:'Dry log',mat:4,relief:'dry',note:'Dry and weathered. The splits hold a little damp.',p:{ground:.8}},
-  slate:{name:'Slate',mat:5,note:'Bare, smooth stone. Slowest.',p:{ground:.7}},
-  rings:{name:'Tree rings',mat:9,relief:'rings',mask:sawn,note:'A sawn trunk. Drying cracks and the gap under the bark are damp.',p:{ground:.95}},
-  mud:{name:'Cracked mud',mat:10,relief:'mud',note:'The crust is dry. The cracks still hold water.',p:{}},
-  stones:{name:'Stone wall',mat:11,relief:'stones',note:'Dry stones with moss and damp soil between them.',p:{ground:.95}},
-  pale:{name:'Petri dish',mat:1,mask:dish,note:'Moist agar. It moves fastest here.',p:{ground:1.15}},
-  dark:{name:'Agar dish',mat:6,mask:dish,note:'Moist agar. It moves fastest here.',p:{ground:1.15}},
+  oak:{name:'Plain board',mat:0,photo:'oak',note:'Dry. It creeps a little slower.',p:{ground:.85}},
+  wet:{name:'Wet log',mat:5,photo:'trunk',relief:'trunk',note:'Moist old bark with moss. Threads like the long splits.',p:{}},
+  log:{name:'Dry log',mat:5,photo:'log',relief:'log',note:'Dry and weathered. The splits hold a little damp.',p:{ground:.8}},
+  slate:{name:'Slate',mat:5,photo:'slate',relief:'slate',note:'Bare stone with shallow cracks. Slowest.',p:{ground:.7}},
+  rings:{name:'Tree rings',mat:5,photo:'rings',relief:'rings',mask:sawn,note:'A sawn trunk. The drying cracks are damp.',p:{ground:.95}},
+  mud:{name:'Cracked mud',mat:5,photo:'mud',relief:'mud',note:'The crust is dry. The cracks still hold water.',p:{}},
+  stones:{name:'Stone wall',mat:5,photo:'stones',relief:'stones',note:'Dry stones with moss and damp soil between them.',p:{ground:.95}},
+  pale:{name:'Petri dish',mat:1,photo:'oak',mask:dish,note:'Moist agar. It moves fastest here.',p:{ground:1.15}},
+  dark:{name:'Agar dish',mat:6,photo:'oak',mask:dish,note:'Moist agar. It moves fastest here.',p:{ground:1.15}},
   maze:{name:'Maze',mat:2,mask:STAGES.maze().mask,note:'Agar lanes between plastic walls.',p:{ground:1.15}},
   bridges:{name:'Two bridges',mat:2,mask:lanes,note:'Agar lanes: one short, one long.',p:{ground:1.15}},
-  bark:{name:'Tree bark',mat:8,relief:'bark',note:'Deep damp furrows between dry plates.',p:{}},
+  bark:{name:'Tree bark',mat:5,photo:'bark',relief:'bark',note:'Deep damp furrows between dry plates.',p:{}},
   map:{name:'Kanto map',mat:3,relief:'map',mask:RELIEF.land,note:'The land around Tokyo. Mountains are dry, valleys damp.',p:{ground:1.1}},
   norway:{name:'Norway map',mat:3,relief:'norway',mask:RELIEF.norge,note:'Kristiansand to Bodø, lying down. Mountains are dry, valleys damp.',p:{ground:1.1}}
 };
