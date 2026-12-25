@@ -42,7 +42,8 @@ Each `step()`:
 
 1. **Smell** (`chem`): oat/leaf, mushroom and salt fields spread over the mesh. Food being eaten stops smelling, so the front looks for the next meal.
 2. **Growth**: corners with activity `act` push threads along free walls. New threads link to one parent only. Cross-links between fresh threads close later, which makes the cells.
-3. **Feeding**: see below. A new meal wakes the corners around it, so a new fan starts there.
+   The rim never advances everywhere at once. `surge` is a slowly drifting field of waves 15 to 45 mm long: where it is high the rim pushes ahead, where it is low it rests (`urge`, contrast `p.wild`, scaled by `lobes`). Smell halves the effect and a meal within reach ignores it. Without it the body grows in rings, like tree rings, which the owner disliked. To check, colour each corner by the step it was first reached: the bands must be uneven.
+3. **Feeding**: see below. A new meal wakes only the side facing onwards, so a new fan starts there and not a ring. The beat of the veins (`th`) is kept slow and weak on purpose: a strong one made whole blobs throb.
 4. **Flow** (`parts`, `flow`): each joined piece is numbered and its inflow and outflow are balanced, then pressure is solved by conjugate gradient, warm-started. Meals feed the rim. Every meal also keeps one steady line to the `heart` of the body (the starting blob, or the most central meal), and a few pairs trade.
 5. **Tubes**: flow thickens a wall (after Tero et al. 2010), idleness thins it. The strongest tube in a patch takes flow from its neighbours (`strong`, `rival`). This, with the steady lines to the heart, is what makes one fat trunk per meal among hair-thin veins.
 6. **Coarsening**: where a patch is denser than its goal, idle walls die and cells merge. Only a wall that is part of a small closed cell may go (`loop`), so merging never cuts the body. Truly idle walls on large rings may still snap now and then (`snap`). The goal falls with age towards `mesh`.
@@ -132,6 +133,7 @@ Keep these honest in the interface.
 Run from anywhere with Node. `t.js` and `u.js` need Playwright and Chrome, and write to `$OUT` (default `/tmp`). `s.js` writes to the current folder and needs ImageMagick.
 
 - `node tests/s.js <stage> <species|-> 2000,6000`: pictures and numbers without a browser. Start here.
+- `node tests/iso.js <out> <stage>:<seed>:<steps> …`: when each spot was first reached, as coloured bands.
 - `node tests/lab.js <species> a|b|c`: new food and healed cuts; starving and waking; stone walls and clearing.
 - `node tests/t.js shot <stage>:<steps>:<species>:<zoom>:<x>:<y> …`: real rendering at any moment.
 - `node tests/t.js flow <stage>:<steps>:<seconds> 1440 900 x.png [group]`: the circulation view.
