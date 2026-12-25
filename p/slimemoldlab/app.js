@@ -9,7 +9,7 @@ const SPEC=[ // what to look for, in a few words
 const DOTS=['#f6c313','#ee7a10','#f1e2a8','#d9d3c6','#c4162c'];
 const STAGE=[
  ['trunk','Rotting trunk','Two species on wet wood, with leaves and fungi. The orange one is the better fungus eater.'],
- ['rings','Tree rings','A sawn trunk. Watch the cracks and the damp gap under the bark fill with veins.'],
+ ['rings','Tree rings','A sawn trunk. Watch the damp drying cracks fill with veins.'],
  ['bark','Tree bark','Deep, damp furrows between dry plates. Trunk veins settle in the cracks.'],
  ['mud','Cracked mud','A dried pond. The cracks still hold water, so they become the streets.'],
  ['stones','Stone wall','Dry stones, moss and damp joints. A slower species that loves fungi.'],
