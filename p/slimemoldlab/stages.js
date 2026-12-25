@@ -12,12 +12,12 @@ const WAYS={a:[46,82],b:[174,82],r:15.5,short:[[46,82],[174,82]],long:Array.from
 const way=(P,x,y)=>{ let d=1e9; for (let i=1;i<P.length;i++) { const [a,b]=P[i-1], [c,e]=P[i], u=c-a, v=e-b, t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v))); d=Math.min(d,Math.hypot(x-a-u*t,y-b-v*t)); } return d; };
 const lanes=(x,y)=>Math.hypot(x-WAYS.a[0],y-WAYS.a[1])<WAYS.r||Math.hypot(x-WAYS.b[0],y-WAYS.b[1])<WAYS.r||way(WAYS.short,x,y)<WAYS.w||way(WAYS.long,x,y)<WAYS.w;
 const MAZY={trade:2,its:140,rim:.05,snap:1,roam:.4,rival:.4,keep:.45,mesh:0,gamma:.6,eat:.15};
-// leaves (kind 5) and mushrooms (kind 1) strewn together
-const litter=(n,caps,x0,y0,x1,y1,seed,away)=>even(n,x0,y0,x1,y1,seed,away).map(([x,y,k],i)=>i%caps===1?[x,y,1,2.7+k*2]:[x,y,5,6+k*3.5,k*40]);
+// leaves (kind 5) and oats strewn together: every `nth` is an oat
+const litter=(n,nth,x0,y0,x1,y1,seed,away)=>even(n,x0,y0,x1,y1,seed,away).map(([x,y,k],i)=>i%nth===1?[x,y,0,2.2+k*.9]:[x,y,5,6+k*3.5,k*40]);
 const STAGES={
-  // a rotting trunk with two species that eat different things: one leaf and oat eater, one fungus eater
+  // a rotting trunk with two species that meet in the middle
   trunk:w=>({warm:60,start:w===undefined?[[0,60,78,6],[1,166,50,6]]:[[w,96,70,6]],foods:litter(30,3,10,9,210,123,77,[[60,78,9],[166,50,9],[96,70,9]])}),
-  rings:(w=0)=>({warm:60,mask:sawn,start:[[w,97,72,5]],foods:[[66,29,1,2.8],[121,25,1,3],[143,60,1,2.5],[141,87,1,3],[103,113,5,7,.4],[58,103,1,3.2],[56,64,5,6,2.1],[92,24,5,6.6,3.2],[118,58,1,2.2],[80,50,5,6,.9],[122,106,5,6.4,2.5],[76,80,1,2]]}),
+  rings:(w=0)=>({warm:60,mask:sawn,start:[[w,97,72,5]],foods:[[66,29,0,2.5],[121,25,0,2.6],[143,60,0,2.4],[141,87,0,2.6],[103,113,5,7,.4],[58,103,0,2.7],[56,64,5,6,2.1],[92,24,5,6.6,3.2],[118,58,0,2.2],[80,50,5,6,.9],[122,106,5,6.4,2.5],[76,80,0,2.1]]}),
   culture:(w=0)=>({warm:60,mask:dish,start:[[w,110,66,10]],foods:[.15,1.3,2.5,3.75,5.1].flatMap((a,k)=>cluster(110+43*Math.cos(a),66+43*Math.sin(a),k))}),
   crumbs:(w=0)=>({warm:60,p:{eat:.8},start:[[w,110,66,6]],foods:even(46,7,7,213,125,901,[[110,66,6]]).map(([x,y,k])=>[x,y,9,1.4+2.2*k*k,k*40])}),
   board:(w=0)=>({warm:60,start:[[w,44,72,6]],foods:[[78,40],[86,98],[118,66],[128,24],[150,104],[164,58],[190,30],[196,92],[26,30],[34,112]]}),
@@ -27,8 +27,8 @@ const STAGES={
   // the towns of Kanto, drawn on the shore of the real one. Tokyo is the starting blob
   tokyo:(w=0)=>({warm:60,p:{eat:.35,trade:1,rim:.5},mask:RELIEF.land,start:[[w,113,73.3,4.5]],foods:KANTO.TOWNS.slice(1).map(([,x,y])=>[x,y,0,1.7])}),
   norway:(w=0)=>({warm:60,p:{eat:.35,trade:1,rim:.5},mask:RELIEF.norge,start:[[w,NORWAY.TOWNS[0][1],NORWAY.TOWNS[0][2],3.6]],foods:NORWAY.TOWNS.slice(1).map(([,x,y])=>[x,y,0,1.35])}),
-  bark:(w=0)=>({warm:60,start:[[w,110,68,6]],foods:even(26,10,9,210,123,77,[[110,68,12]]).map(([x,y,k])=>[x,y,1,2.3+k*1.7])}),
-  mud:(w=0)=>({warm:60,start:[[w,112,64,6]],foods:litter(26,4,10,9,210,123,431,[[112,64,11]]).map(f=>f[2]===1?[f[0],f[1],0,2.6]:f)}),
+  bark:(w=0)=>({warm:60,start:[[w,110,68,6]],foods:even(26,10,9,210,123,77,[[110,68,12]]).map(([x,y,k])=>[x,y,0,2.1+k*.9])}),
+  mud:(w=0)=>({warm:60,start:[[w,112,64,6]],foods:litter(26,4,10,9,210,123,431,[[112,64,11]])}),
   stones:(w=1)=>({warm:60,p:{ground:1.35},start:[[w,106,70,6]],foods:litter(28,2,10,9,210,123,88,[[106,70,11]])}),
   rivals:()=>({warm:60,start:[[0,30,28,5.5],[4,190,28,5.5],[3,30,106,5.5],[1,190,106,5.5],[2,110,112,5.5]],foods:[[110,62],[80,46],[140,46],[88,96],[134,98],[110,24],[56,66],[164,66],[14,66],[206,66],[62,20],[158,20],[70,118],[150,118]]}),
   blank:()=>({start:[],foods:[]})

@@ -92,7 +92,7 @@ Tokyo: 35 oats and a blob at Tokyo, 36 towns as in Tero et al. 2010, all on real
 
 ### Food
 
-Kinds: 0 oat, 1 mushroom, 2 the starting blob (invisible), 5 leaf, 9 bread (liked as oats are). In drawing, 3 is salt and 4 is stone.
+Kinds: 0 oat, 1 mushroom (the engine still knows it, but the owner took it out of the tools and presets for now, and `Boards.clean` turns it into an oat), 2 the starting blob (invisible), 5 leaf, 9 bread (liked as oats are). In drawing, 3 is salt and 4 is stone.
 
 A meal is made of crumbs 1/3 mm wide (`plate`). `eat` removes crumbs that slime touches, fastest where an edge is already open. `bite` holds the eaten amount for the whole bench (660 × 395 bytes) and goes to the drawing as a texture. Energy comes only from what was eaten. `skin` is the slime that creeps over a meal and engulfs it: small blobs that start where the slime touches, spread to their neighbours, bulge with the food under them and sink as it is eaten. Eaten oats leave husk; eaten leaves leave a skeleton (`done`).
 
@@ -125,6 +125,8 @@ A second, slow clock: 20 real seconds per second at Normal, while growth still t
 - Tools are groups (`TOOLS`) with an option strip above them (`strip`): food kind and size, species, blocker kind.
 - `DIAL` holds each slider's explanation and the live number shown under it.
 - Boards are `{v, n, g, s, p, i}`: name, surface, seed, sliders, items. Links are `#b=` plus deflated JSON. **A link is untrusted input**: everything goes through `Boards.clean`, and names are only ever set as text.
+- Build opens on an empty board with the surface of the current preset (`Boards.blank`), never with its food, slime or stones.
+- Scripts carry `?v=` in `index.html`, and so does the worker in `app.js`. Raise all of them together at each release, or returning visitors mix old and new files.
 - Saved boards live in `localStorage` under `slime-boards`. The private artifact cannot make useful links to itself, so links made there point to the public page.
 
 ### Time-lapse

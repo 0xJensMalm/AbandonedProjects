@@ -5,7 +5,7 @@ if (typeof require==='function'&&typeof module!=='undefined') Object.assign(glob
 // small cells merge into larger ones. One unit is 1 mm, one step about 25 s.
 const SPECIES=[
  {key:'poly',name:'Physarum polycephalum',speed:1,   branch:.5, fan:.55,sheet:.988,mesh:.62,tau:900, body:6200,lobes:.8, sense:1,  oat:1,  cap:.55,leaf:.8, gamma:1.3,learn:.03, vein:1,   film:1,  pulse:.085,upkeep:1},
- {key:'badh',name:'Badhamia utricularis', speed:.8,  branch:.36,fan:.75,sheet:.991,mesh:.44,tau:750, body:5000,lobes:.6, sense:1.2,oat:.25,cap:1.6,leaf:.7, gamma:1.3,learn:.025,vein:.95, film:1.1,pulse:.06, upkeep:.9},
+ {key:'badh',name:'Badhamia utricularis', speed:.8,  branch:.36,fan:.75,sheet:.991,mesh:.44,tau:750, body:5000,lobes:.6, sense:1.2,oat:.85,cap:1.6,leaf:1.1, gamma:1.3,learn:.025,vein:.95, film:1.1,pulse:.06, upkeep:.9},
  {key:'fuli',name:'Fuligo septica',       speed:.5,  branch:.95,fan:1.2,sheet:.9975,mesh:.8,tau:1700,body:5000,lobes:.35,sense:.7, oat:.8, cap:.8, leaf:1,  gamma:1.2,learn:.018,vein:1.25,film:1.9,pulse:.04, upkeep:.7},
  {key:'didy',name:'Didymium iridis',      speed:1.25,branch:.75,fan:.16,sheet:.97, mesh:.72,tau:1500,body:7500,lobes:1,  sense:.8, oat:.9, cap:.3, leaf:1.1,gamma:1.15,learn:.035,vein:.62, film:.55,pulse:.12, upkeep:.8},
  {key:'rose',name:'Physarum roseum',      speed:.8,  branch:.17,fan:.3, sheet:.98, mesh:.24,tau:420, body:3700,lobes:1.1,sense:1.1,oat:1,  cap:.4, leaf:.7, gamma:1.4, learn:.03, vein:.95, film:.85,pulse:.1,  upkeep:.85}];
@@ -217,4 +217,4 @@ class Host {
   props() { const L=this.lab; return {items:this.items, undos:this.back.length, all:L.foods.filter(f=>f.kind!==2).length, foods:L.foods.map(f=>[f.x,f.y,f.kind,f.r,Math.max(f.done?.001:0,f.left/f.full),f.a,f.by]),salts:[...L.salts.map(f=>[f.x,f.y,3,f.r,1,f.a,-1]),...L.stones.map(f=>[f.x,f.y,4,f.r,1,f.a,-1]),...L.walls.map((f,i)=>[f.x,f.y,f.gate?f.shut?7:8:6,f.r+1.2,1,f.a,-1,i])]}; }
 }
 if (typeof module!=='undefined') module.exports={Lab,SPECIES,Host,Flow};
-else if (typeof importScripts==='function') { importScripts('kanto.js','norway.js','scans.js','relief.js','stages.js'); const host=new Host; onmessage=e=>{ const r=host.ask(e.data); postMessage(r,[r.c.buffer]); }; }
+else if (typeof importScripts==='function') { importScripts('kanto.js','norway.js','scans.js','relief.js','stages.js'+location.search); const host=new Host; onmessage=e=>{ const r=host.ask(e.data); postMessage(r,[r.c.buffer]); }; }
