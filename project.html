@@ -2,25 +2,40 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jens's Abandoned tech demos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Museum of Abandoned Tech Demos</title>
+<meta name="theme-color" content="#FFFFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=3">
-<script src="assets/app.js?v=3"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="expect" href="#side" blocking="render">
+<script src="assets/app.js?v=4"></script>
 </head>
 <body>
-<div class="wrap" style="gap:24px">
+<div class="wrap project">
   <div class="topbar">
-    <a class="pill" href="./">← all demos</a>
-    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
-      <div class="themes" id="themes" role="group" aria-label="Colour theme"></div>
-      <nav class="navs" id="navs" aria-label="Other projects"></nav>
-    </div>
+    <a class="btn" id="home" href="./">&lt;- floor plan</a>
+    <nav class="navs" id="navs" aria-label="Other projects"></nav>
   </div>
-  <main class="layout" id="project"></main>
+  <main class="layout" id="project">
+    <div class="stage" id="stage">
+      <div class="bar">
+        <button class="btn back" id="exit" type="button">&lt;- back</button>
+        <span class="path" id="path"></span>
+        <button class="btn" id="again" type="button">restart</button>
+        <button class="btn solid enter" id="enter" type="button">[ full screen ]</button>
+      </div>
+      <div class="view" id="view">
+        <iframe id="frame" title="Project" allow="fullscreen; autoplay; clipboard-write"></iframe>
+        <img class="poster" id="poster" alt="">
+        <span class="loading" id="loading">loading...</span>
+      </div>
+    </div>
+    <div class="side" id="side"></div>
+  </main>
+  <div class="themes" role="group" aria-label="Colour theme"></div>
 </div>
-<script>themePicker(document.getElementById("themes")); renderProject();</script>
+<script>themePicker(); renderProject();</script>
 </body>
 </html>

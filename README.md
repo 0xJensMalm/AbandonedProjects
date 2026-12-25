@@ -1,12 +1,12 @@
-# Jens's Abandoned tech demos
+# Museum of Abandoned Tech Demos
 
-A museum of half-built things. Every project still runs, live, in the browser. A few made it out and are live sites.
+A timeline of what Jens obsessed with at the time. Every project still runs, live, in the browser. A few made it out and are live sites.
 
 Plain HTML/CSS/JS, no build step. Served by GitHub Pages from the `main` branch.
 
 ## Layout
 
-- `index.html` – the museum: a grid of thumbnails with live sites in their own row, a sort toggle (last updated or categories) and a colour-theme picker
+- `index.html` – the museum's floor plan: live sites in the lobby, then a room per year (or per kind), with a colour-theme picker. Rooms are laid out by `floorPlan` in `app.js`; a new year gets its own room by itself
 - `project.html?p=<slug>` – one project running live in a frame, with stats, a note and, for some generative pieces, sliders
 - `projects.json` – the list the pages read (title, category, date, blurb, stats, note, sliders); one project per block. The pages sort by `date` themselves
 - `p/<slug>/` – a snapshot copy of each project's browser files (the original repos are untouched)

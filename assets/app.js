@@ -1,10 +1,11 @@
-// Jens's Abandoned tech demos — shared script (index + project page)
-// name: [background, accent], shown on the swatches. Colours live at the top of style.css.
+// Museum of Abandoned Tech Demos: shared script (floor plan + project page)
+// name: [background, corner colour], shown on the swatches. Colours live at the top of style.css.
 const THEMES = {
-  light: ["#FAFAFA", "#2348D8"], paper: ["#F3EBDB", "#A63D1E"], rose: ["#F7DCD9", "#A8123F"],
-  dark: ["#111214", "#8AB4FF"], midnight: ["#0B1630", "#FFB86B"], forest: ["#0F1F18", "#E8C95A"],
+  light: ["#FFFFFF", "#111111"], paper: ["#F1E8D6", "#A63D1E"], rose: ["#F9DDDD", "#A8123F"],
+  blueprint: ["#173F8A", "#F0F5FF"], terminal: ["#07110A", "#7DF59B"], dark: ["#121212", "#FFD23F"],
 };
-const CATS = { live: "live sites", art: "generative art", sim: "simulations", game: "games & toys", tool: "tools" };
+const CATS = { live: "live sites", game: "games & toys", sim: "simulations", art: "generative art", tool: "tools" };
+const SITE = "Museum of Abandoned Tech Demos";
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -15,13 +16,16 @@ const system = matchMedia("(prefers-color-scheme: dark)");
 function applyTheme() {
   const saved = store.get("ap-theme"), name = Object.hasOwn(THEMES, saved || "") ? saved : system.matches ? "dark" : "light";
   document.documentElement.dataset.theme = name;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEMES[name][0]);
   document.querySelectorAll(".swatch").forEach(b => b.setAttribute("aria-pressed", b.dataset.name === name));
 }
 applyTheme();
 system.addEventListener("change", applyTheme);
-function themePicker(el) {
-  el.innerHTML = '<span>theme</span>' + Object.entries(THEMES).map(([k, [bg, ac]]) =>
-    `<button class="swatch" type="button" data-name="${k}" aria-label="${k} theme" title="${k}" style="--sw-bg:${bg};--sw-accent:${ac}"></button>`).join("");
+addEventListener("pageshow", applyTheme); // back from a page where the theme was changed
+function themePicker() {
+  const el = document.querySelector(".themes");
+  el.innerHTML = '<span>theme</span>' + Object.entries(THEMES).map(([k, [bg, ink]]) =>
+    `<button class="swatch" type="button" data-name="${k}" aria-label="${k} theme" title="${k}" style="--sw-bg:${bg};--sw-ink:${ink}"></button>`).join("");
   el.addEventListener("click", e => {
     const b = e.target.closest(".swatch");
     if (b) { store.set("ap-theme", b.dataset.name); applyTheme(); }
@@ -39,102 +43,163 @@ function idle(date) {
 const monthYear = date => { const [y, m] = date.split("-"); return new Date(+y, m - 1, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" }); };
 
 // Live sites first in the order of projects.json, then everything else by last update, newest first.
-// "no-cache" makes the browser check for a newer list, so new projects show up right away.
-const load = () => fetch("projects.json", { cache: "no-cache" }).then(r => r.json()).then(all => [
+const order = all => [
   ...all.filter(p => p.cat === "live"),
   ...all.filter(p => p.cat !== "live").sort((a, b) => b.date.localeCompare(a.date)),
-]);
+];
+// The list is kept for the visit, so pages after the first draw at once.
+// "no-cache" makes the browser check for a newer list, so new projects show up right away.
+const kept = () => { try { return JSON.parse(sessionStorage.getItem("ap-list")); } catch (e) { return null; } };
+const load = () => fetch("projects.json", { cache: "no-cache" }).then(r => r.json()).then(all => {
+  try { sessionStorage.setItem("ap-list", JSON.stringify(all)); } catch (e) {}
+  return all;
+});
 const host = url => new URL(url).host;
 
-const card = p => `
-  <a class="card" href="project.html?p=${p.slug}" title="${esc(p.blurb)}">
-    <img src="thumbs/${p.slug}.webp" alt="" loading="lazy" width="640" height="640">
-    <span class="cap"><b>${esc(p.title)}</b><small>${p.url ? '<i class="pulse"></i> live' : monthYear(p.date)}</small></span>
-  </a>`;
-const group = (label, list, row) => `<section class="group"><h2>${label}</h2><div class="grid${row ? " row" : ""}">${list.map(card).join("")}</div></section>`;
+const piece = p => `
+  <a class="piece" id="${p.slug}" href="project.html?p=${p.slug}" title="${esc(p.blurb)}"><img src="thumbs/${p.slug}.webp" alt="" loading="lazy" decoding="async" width="640" height="640"><span>${esc(p.title)}</span></a>`;
+
+// Rooms by year or by kind. A big room gets a floor of its own, smaller ones share, and a tiny last one is a closet.
+function floorPlan(all, by) {
+  const live = all.filter(p => p.cat === "live"), rest = all.filter(p => p.cat !== "live");
+  const count = l => `${l.length} demo${l.length === 1 ? "" : "s"}`;
+  const rooms = (by === "kind"
+    ? Object.keys(CATS).filter(k => k !== "live").map(k => ({ id: k, name: CATS[k].toUpperCase(), list: rest.filter(p => p.cat === k) }))
+    : [...new Set(rest.map(p => p.date.slice(0, 4)))].map(y => ({ id: y, name: "ROOM " + y, list: rest.filter(p => p.date.startsWith(y)) }))
+  ).filter(r => r.list.length).map(r => ({ ...r, note: count(r.list) }));
+  const floors = live.length ? [[{ id: "lobby", name: "LOBBY", note: "still alive", list: live, cls: " lobby" }]] : [];
+  for (let i = 0; i < rooms.length; i++) {
+    const a = rooms[i], b = rooms[i + 1];
+    if (a.list.length < 20 && b && b.list.length < 20) { floors.push([a, b]); i++; }
+    else { if (!b && a.list.length <= 2) { a.cls = " closet"; a.name = a.name.replace("ROOM", "CLOSET"); } floors.push([a]); }
+  }
+  const flat = floors.flat(), last = flat[flat.length - 1];
+  const html = floors.map((f, n) => `<div class="floor">${f.map((r, i) => `
+    <section class="room${r.cls || ""}" id="room-${r.id}"${f.length > 1 ? ` style="flex-grow:${Math.ceil(Math.sqrt(r.list.length))}"` : ""}>
+      ${["tl", "tr", "bl", "br"].map(c => `<i class="corner ${c}" aria-hidden="true" style="font-style:normal">+</i>`).join("")}
+      ${n === 0 && i === 0 ? '<i class="door top"></i>' : ""}${r !== last ? '<i class="door down"></i>' : ""}${i < f.length - 1 ? '<i class="door across"></i>' : ""}
+      <h2>[ ${esc(r.name)} ] <span>${r.note}</span></h2>
+      <div class="wall">${r.list.map(piece).join("")}</div>
+    </section>`).join("")}</div>`).join("");
+  return { html, jump: flat.map(r => `<a href="#room-${r.id}">${esc(r.id === "lobby" ? "lobby" : by === "kind" ? CATS[r.id] : r.id)}</a>`).join("") };
+}
 
 async function renderIndex() {
-  const all = await load(), sort = document.getElementById("sort"), groups = document.getElementById("groups");
-  const live = all.filter(p => p.cat === "live"), rest = all.filter(p => p.cat !== "live");
-  function show(by) {
+  const sort = document.getElementById("sort"), plan = document.getElementById("plan"), jump = document.getElementById("jump");
+  let all = kept(), by = store.get("ap-rooms") === "kind" ? "kind" : "year";
+  function show() {
     sort.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.sort === by));
-    groups.innerHTML = group(CATS.live, live, true) + (by === "category"
-      ? Object.entries(CATS).filter(([k]) => k !== "live").map(([k, label]) => group(label, rest.filter(p => p.cat === k))).join("")
-      : group("tech demos", rest));
+    const f = floorPlan(order(all), by);
+    plan.innerHTML = f.html; jump.innerHTML = f.jump;
+  }
+  // #slug (from a project's "floor plan" button) or #room-2024: go there once it is drawn.
+  function goToHash() {
+    const el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (!el) return;
+    if (el.matches(".piece")) { el.classList.add("here"); setTimeout(() => el.classList.remove("here"), 1600); }
+    el.scrollIntoView({ block: el.matches(".piece") ? "center" : "start", behavior: "instant" });
   }
   sort.addEventListener("click", e => {
     const b = e.target.closest("button");
-    if (b) { store.set("ap-sort", b.dataset.sort); show(b.dataset.sort); }
+    if (b && all) { by = b.dataset.sort; store.set("ap-rooms", by); show(); }
   });
-  show(store.get("ap-sort") === "category" ? "category" : "updated");
+  // The preview that was opened is the one that grows into the project page.
+  plan.addEventListener("click", e => {
+    const a = e.target.closest(".piece");
+    if (!a) return;
+    plan.querySelectorAll("img").forEach(i => { i.style.viewTransitionName = ""; });
+    a.querySelector("img").style.viewTransitionName = "piece";
+  });
+  if (all) { show(); goToHash(); }
+  const before = JSON.stringify(all);
+  try { all = await load(); } catch (e) { if (!all) plan.textContent = "The list of projects did not load. Try reloading the page."; return; }
+  if (JSON.stringify(all) !== before) { show(); goToHash(); }
 }
 
 async function renderProject() {
-  const all = await load();
+  const $ = id => document.getElementById(id);
   const slug = new URLSearchParams(location.search).get("p");
+  const stage = $("stage"), view = $("view"), frame = $("frame"), poster = $("poster");
+  if (/^[\w-]+$/.test(slug || "")) { poster.src = `thumbs/${slug}.webp`; $("home").href = "./#" + slug; }
+  let list = kept();
+  if (!list || !list.some(p => p.slug === slug)) {
+    try { list = await load(); } catch (e) { $("loading").textContent = "This project did not load. Try reloading the page."; return; }
+  }
+  const all = order(list);
   const i = Math.max(0, all.findIndex(p => p.slug === slug)), p = all[i];
+  if (p.slug !== slug) { poster.src = `thumbs/${p.slug}.webp`; $("home").href = "./#" + p.slug; }
   const prev = all[(i - 1 + all.length) % all.length], next = all[(i + 1) % all.length];
   const params = p.params || [];
   let seed = Math.floor(Math.random() * 1e9), pinned = {};
   const query = () => "?" + new URLSearchParams({ seed, ...pinned });
   const src = p.url || `p/${p.slug}/${p.entry}` + (params.length ? query() : "");
   const again = p.url ? "reload" : p.cat === "art" ? "redraw" : "restart";
-  document.title = `${p.title} — Jens's Abandoned tech demos`;
-  document.getElementById("navs").innerHTML =
-    `<a class="pill" href="project.html?p=${prev.slug}" aria-label="Previous: ${esc(prev.title)}">←</a>
-     <a class="pill" href="project.html?p=${next.slug}" aria-label="Next: ${esc(next.title)}">→</a>`;
+  document.title = `${p.title} | ${SITE}`;
+  $("navs").innerHTML =
+    `<a class="btn" href="project.html?p=${prev.slug}" title="${esc(prev.title)}" aria-label="Previous: ${esc(prev.title)}">&lt;- prev</a>
+     <a class="btn" href="project.html?p=${next.slug}" title="${esc(next.title)}" aria-label="Next: ${esc(next.title)}">next -&gt;</a>`;
+  // Prev and next take this page's place in the history, so one step back is always the floor plan.
+  const plain = e => !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button);
+  $("navs").addEventListener("click", e => {
+    const a = e.target.closest("a");
+    if (a && plain(e)) { e.preventDefault(); location.replace(a.href); }
+  });
+  // Back to where you were on the floor plan if you came from there, otherwise to this project's place on it.
+  $("home").addEventListener("click", e => {
+    const nav = window.navigation;
+    if (!nav || !nav.entries || !plain(e)) return;
+    const root = new URL("./", location.href).pathname;
+    const from = nav.entries().slice(0, nav.currentEntry.index).reverse().find(x => x.url && [root, root + "index.html"].includes(new URL(x.url).pathname));
+    if (from) { e.preventDefault(); nav.traverseTo(from.key); }
+  });
   const [y, m, d] = (p.date || "").split("-");
   const month = p.date ? new Date(+y, +m - 1, +d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
   const keys = (p.keys || []).map(([k, what]) => `<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(what)}</dd>`).join("");
   document.getElementById("project").classList.toggle("wide", !!p.wide);
-  document.getElementById("project").innerHTML = `
-    <div class="stage" id="stage" style="--c:var(--${p.cat})">
-      <div class="bar">
-        <button class="mini back" id="exit" type="button">← back</button>
-        <span class="path">${p.url ? esc(host(p.url)) + " — live" : "~/" + esc(p.slug) + " — running"}</span>
-        <button class="mini" id="again" type="button">↻ ${again}</button>
-        <button class="mini enter" id="enter" type="button">full screen ⤢</button>
-      </div>
-      <div class="view" id="view"><iframe id="frame" src="${src}" title="${esc(p.title)}, running live" allow="fullscreen; autoplay; clipboard-write"></iframe></div>
-    </div>
-    <div class="side" style="--c:var(--${p.cat})">
+  $("path").textContent = p.url ? host(p.url) : "~/" + p.slug;
+  $("again").textContent = again;
+  frame.title = `${p.title}, running live`;
+  $("side").innerHTML = `
       <span class="tag">${CATS[p.cat]}</span>
       <h1>${esc(p.title)}</h1>
       <p>${esc(p.blurb)}</p>
       <dl class="stats">${p.url ? `
-        <dt>status</dt><dd class="idle"><i class="pulse"></i>live</dd>
+        <dt>status</dt><dd><i class="pulse"></i>live</dd>
         <dt>address</dt><dd><a class="u" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(host(p.url))}</a></dd>
         ${month ? `<dt>last touched</dt><dd>${month}</dd>` : ""}` : `
         <dt>last touched</dt><dd>${month}</dd>
-        <dt>idle for</dt><dd class="idle">${idle(p.date)}</dd>
+        <dt>idle for</dt><dd>${idle(p.date)}</dd>
         <dt>size</dt><dd>${p.files} file${p.files === 1 ? "" : "s"} · ${p.lines.toLocaleString("en")} lines</dd>`}
         ${p.stack ? `<dt>built with</dt><dd>${esc(p.stack.join(", "))}</dd>` : ""}
       </dl>
       ${params.length ? `<div class="tweak" id="tweak">
-        <div class="tweak-head"><small>tweak · same seed, your values</small><button class="mini" id="reset" type="button" hidden>reset</button></div>
+        <div class="tweak-head"><small>tweak · same seed, your values</small><button class="btn" id="reset" type="button" hidden>reset</button></div>
         ${params.map(t => `<label class="knob" data-k="${t.k}"><span>${esc(t.label)}</span>
           <input type="range" min="${t.min}" max="${t.max}" step="${t.step}" value="${t.min}"><output>–</output></label>`).join("")}
         <small class="seed">seed <span id="seed">${seed}</span> · ${again} picks a new one</small>
       </div>` : ""}
-      ${keys ? `<div class="keys"><small>controls · click the sketch first</small><dl>${keys}</dl></div>` : ""}
+      ${keys ? `<div class="keys"><small>controls</small><dl>${keys}</dl></div>` : ""}
       ${p.note ? `<div class="note"><small>note to self</small><span>${esc(p.note)}</span></div>` : ""}
-      ${p.url ? `<a class="cta" href="${esc(p.url)}" target="_blank" rel="noopener">open ${esc(host(p.url))} ↗</a>` : ""}
-      ${p.repo ? `<a class="${p.url ? "src" : "cta"}" href="https://github.com/0xJensMalm/${encodeURIComponent(p.repo)}" target="_blank" rel="noopener">view source on GitHub</a>` : ""}
-    </div>`;
+      ${p.url ? `<a class="btn solid cta" href="${esc(p.url)}" target="_blank" rel="noopener">open ${esc(host(p.url))}</a>` : ""}
+      ${p.repo ? `<a class="${p.url ? "src" : "btn cta"}" href="https://github.com/0xJensMalm/${encodeURIComponent(p.repo)}" target="_blank" rel="noopener">view source on GitHub</a>` : ""}`;
 
-  const stage = document.getElementById("stage"), view = document.getElementById("view"), frame = document.getElementById("frame");
+  // The preview stays up until the piece itself has loaded.
+  frame.addEventListener("load", () => { if (frame.getAttribute("src")) view.classList.add("ready"); });
+  frame.src = src;
 
   // Size the frame: projects with a design size render at that size and are scaled down to fit,
   // so side panels and sliders are never cut off.
   function fit() {
     const full = stage.classList.contains("full");
     const W = view.clientWidth;
-    const H = full ? view.clientHeight : p.wide ? Math.max(520, Math.min(innerHeight - 170, 900))
+    let H = full ? view.clientHeight : p.wide ? Math.max(520, Math.min(innerHeight - 170, 900))
       : Math.max(460, Math.min(innerHeight - 190, Math.round(W * 0.8), 900));
+    // On narrow screens a piece with a fixed size gets a frame of its own shape, without empty bands.
+    if (!full && W < 700 && p.fit && p.fit.mode === "fixed") H = Math.max(220, Math.min(H, Math.round(W * p.fit.h / p.fit.w)));
     view.style.height = full ? "" : H + "px";
     const f = p.fit;
     if (!f) { Object.assign(frame.style, { width: "100%", height: "100%", transform: "", left: "", top: "" }); return; }
-    const s = Math.min(1, W / f.w, H / f.h);
+    const s = Math.min(full && f.mode === "fixed" ? 2 : 1, W / f.w, H / f.h);
     const fw = f.mode === "fixed" ? f.w : W / s, fh = f.mode === "fixed" ? f.h : H / s;
     Object.assign(frame.style, {
       width: fw + "px", height: fh + "px", transform: `scale(${s})`,
@@ -166,7 +231,9 @@ async function renderProject() {
   // After a load, sliders nobody has touched move to the values the piece picked itself.
   const fmt = (t, v) => t.labels ? t.labels[Math.round(v)] ?? v : +(+v).toFixed(Math.max(0, -Math.floor(Math.log10(t.step) + 1e-9)));
   const rerun = () => {
-    frame.src = `p/${p.slug}/${p.entry}` + query();
+    // replace, so that slider changes do not pile up in the browser's history
+    const url = new URL(`p/${p.slug}/${p.entry}` + query(), location.href).href;
+    try { frame.contentWindow.location.replace(url); } catch (e) { frame.src = url; }
     document.getElementById("seed").textContent = seed;
     document.getElementById("reset").hidden = !Object.keys(pinned).length;
   };
@@ -207,7 +274,7 @@ async function renderProject() {
     frame.focus();
   });
 
-  // Full screen: an in-page mode with a back button (plus the browser's real full screen where allowed).
+  // Full screen: an in-page mode with a back button (this is all an iPhone allows) (plus the browser's real full screen where allowed).
   let pushed = false;
   function setFull(on) {
     stage.classList.toggle("full", on);
@@ -221,8 +288,11 @@ async function renderProject() {
     try { stage.requestFullscreen && stage.requestFullscreen().catch(() => {}); } catch (e) {}
   });
   function leave() {
-    if (pushed) { pushed = false; history.back(); } else { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+    const clean = () => { if (location.hash === "#full") try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} };
+    const back = pushed;
+    pushed = false;
     setFull(false);
+    if (back) { history.back(); setTimeout(clean, 400); } else clean();
   }
   document.getElementById("exit").addEventListener("click", leave);
   addEventListener("hashchange", () => { const on = location.hash === "#full"; if (on !== stage.classList.contains("full")) { if (!on) pushed = false; setFull(on); } });
