@@ -1,8 +1,9 @@
 // Museum of Abandoned Tech Demos: shared script (floor plan + project page)
-// name: [background, corner colour], shown on the swatches. Colours live at the top of style.css.
+// name: [page background, colour of the cube]. The other colours live at the top of style.css. The first is the default.
 const THEMES = {
-  light: ["#FFFFFF", "#111111"], paper: ["#F1E8D6", "#A63D1E"], rose: ["#F9DDDD", "#A8123F"],
-  blueprint: ["#173F8A", "#F0F5FF"], terminal: ["#07110A", "#7DF59B"], dark: ["#121212", "#FFD23F"],
+  blue: ["#173F8A", "#2F6BFF"], white: ["#FFFFFF", "#FFFFFF"], bubblegum: ["#FF8CC6", "#FF3FA4"], acid: ["#D6FF1F", "#B4E600"],
+  terminal: ["#07110A", "#1FD655"], tangerine: ["#FF7A2E", "#FF5A00"], vapor: ["#1D0B45", "#FF5FD2"], hotdog: ["#FFD21F", "#E3001B"],
+  mint: ["#A8F0D4", "#3FD9A4"], grape: ["#4A148C", "#9B3DFF"], paper: ["#F1E8D6", "#DCC79C"], black: ["#121212", "#000000"],
 };
 const CATS = { live: "live sites", game: "games & toys", sim: "simulations", art: "generative art", tool: "tools" };
 const SITE = "Museum of Abandoned Tech Demos";
@@ -11,24 +12,24 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
 };
-// Light or dark follows the visitor's system until they pick a theme.
-const system = matchMedia("(prefers-color-scheme: dark)");
+const themeNames = Object.keys(THEMES);
 function applyTheme() {
-  const saved = store.get("ap-theme"), name = Object.hasOwn(THEMES, saved || "") ? saved : system.matches ? "dark" : "light";
+  const saved = store.get("ap-colour"), name = themeNames.includes(saved) ? saved : themeNames[0];
   document.documentElement.dataset.theme = name;
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEMES[name][0]);
-  document.querySelectorAll(".swatch").forEach(b => b.setAttribute("aria-pressed", b.dataset.name === name));
+  const cube = document.getElementById("cube");
+  if (!cube) return;
+  cube.style.setProperty("--cube", THEMES[name][1]);
+  cube.title = name;
+  cube.setAttribute("aria-label", `Colour: ${name}. Change to ${nextTheme(name)}`);
 }
+const nextTheme = name => themeNames[(themeNames.indexOf(name) + 1) % themeNames.length];
 applyTheme();
-system.addEventListener("change", applyTheme);
-addEventListener("pageshow", applyTheme); // back from a page where the theme was changed
-function themePicker() {
-  const el = document.querySelector(".themes");
-  el.innerHTML = '<span>theme</span>' + Object.entries(THEMES).map(([k, [bg, ink]]) =>
-    `<button class="swatch" type="button" data-name="${k}" aria-label="${k} theme" title="${k}" style="--sw-bg:${bg};--sw-ink:${ink}"></button>`).join("");
-  el.addEventListener("click", e => {
-    const b = e.target.closest(".swatch");
-    if (b) { store.set("ap-theme", b.dataset.name); applyTheme(); }
+addEventListener("pageshow", applyTheme); // back from a page where the colour was changed
+function themeCube() {
+  document.getElementById("cube").addEventListener("click", () => {
+    store.set("ap-colour", nextTheme(document.documentElement.dataset.theme));
+    applyTheme();
   });
   applyTheme();
 }
@@ -57,7 +58,7 @@ const load = () => fetch("projects.json", { cache: "no-cache" }).then(r => r.jso
 const host = url => new URL(url).host;
 
 const piece = p => `
-  <a class="piece" id="${p.slug}" href="project.html?p=${p.slug}" title="${esc(p.blurb)}"><img src="thumbs/${p.slug}.webp" alt="" loading="lazy" decoding="async" width="640" height="640"><span>${esc(p.title)}</span></a>`;
+  <a class="piece" id="${p.slug}" href="project.html?p=${p.slug}" title="${esc(p.blurb)}"><img src="thumbs/${p.slug}.webp" alt="" loading="lazy" width="640" height="640"><span>${esc(p.title)}</span></a>`;
 
 // Rooms by year or by kind. A big room gets a floor of its own, smaller ones share, and a tiny last one is a closet.
 function floorPlan(all, by) {
@@ -74,8 +75,15 @@ function floorPlan(all, by) {
     else { if (!b && a.list.length <= 2) { a.cls = " closet"; a.name = a.name.replace("ROOM", "CLOSET"); } floors.push([a]); }
   }
   const flat = floors.flat(), last = flat[flat.length - 1];
+  // Columns out of 7 (5 on tablets) for each room. Two rooms on a floor share them by size.
+  const cols = (f, i, all) => {
+    if (f[i].cls === " closet") return 2;
+    if (f.length === 1) return all;
+    const [a, b] = f.map(r => Math.sqrt(r.list.length)), left = Math.min(all - 2, Math.max(2, Math.round(all * a / (a + b))));
+    return i ? all - left : left;
+  };
   const html = floors.map((f, n) => `<div class="floor">${f.map((r, i) => `
-    <section class="room${r.cls || ""}" id="room-${r.id}"${f.length > 1 ? ` style="flex-grow:${Math.ceil(Math.sqrt(r.list.length))}"` : ""}>
+    <section class="room${r.cls || ""}" id="room-${r.id}" style="--n7:${cols(f, i, 7)};--n5:${cols(f, i, 5)}">
       ${["tl", "tr", "bl", "br"].map(c => `<i class="corner ${c}" aria-hidden="true" style="font-style:normal">+</i>`).join("")}
       ${n === 0 && i === 0 ? '<i class="door top"></i>' : ""}${r !== last ? '<i class="door down"></i>' : ""}${i < f.length - 1 ? '<i class="door across"></i>' : ""}
       <h2>[ ${esc(r.name)} ] <span>${r.note}</span></h2>
@@ -184,7 +192,15 @@ async function renderProject() {
       ${p.repo ? `<a class="${p.url ? "src" : "btn cta"}" href="https://github.com/0xJensMalm/${encodeURIComponent(p.repo)}" target="_blank" rel="noopener">view source on GitHub</a>` : ""}`;
 
   // The preview stays up until the piece itself has loaded.
-  frame.addEventListener("load", () => { if (frame.getAttribute("src")) view.classList.add("ready"); });
+  frame.addEventListener("load", () => {
+    if (!frame.getAttribute("src")) return;
+    view.classList.add("ready");
+    // Sketches as large as the window overflow it by a few pixels of page margin: no scrollbars for that.
+    try {
+      const d = frame.contentDocument.documentElement, x = d.scrollWidth - d.clientWidth, y = d.scrollHeight - d.clientHeight;
+      if ((x > 0 || y > 0) && x <= 24 && y <= 24) d.style.overflow = "hidden";
+    } catch (e) {}
+  });
   frame.src = src;
 
   // Size the frame: projects with a design size render at that size and are scaled down to fit,

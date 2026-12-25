@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Museum of Abandoned Tech Demos</title>
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#173F8A">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/style.css?v=5">
 <link rel="expect" href="#side" blocking="render">
-<script src="assets/app.js?v=4"></script>
+<script src="assets/app.js?v=5"></script>
 </head>
 <body>
 <div class="wrap project">
   <div class="topbar">
     <a class="btn" id="home" href="./">&lt;- floor plan</a>
     <nav class="navs" id="navs" aria-label="Other projects"></nav>
+    <button class="cube" id="cube" type="button"></button>
   </div>
   <main class="layout" id="project">
     <div class="stage" id="stage">
@@ -34,8 +35,7 @@
     </div>
     <div class="side" id="side"></div>
   </main>
-  <div class="themes" role="group" aria-label="Colour theme"></div>
 </div>
-<script>themePicker(); renderProject();</script>
+<script>themeCube(); renderProject();</script>
 </body>
 </html>

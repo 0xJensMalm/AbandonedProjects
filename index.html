@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Museum of Abandoned Tech Demos</title>
 <meta name="description" content="A timeline of what Jens obsessed with at the time.">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#173F8A">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=4">
-<script src="assets/app.js?v=4"></script>
+<link rel="stylesheet" href="assets/style.css?v=5">
+<script src="assets/app.js?v=5"></script>
 </head>
 <body>
 <div class="wrap">
@@ -19,7 +19,7 @@
       <h1>Museum of Abandoned Tech Demos</h1>
       <p>A timeline of what Jens obsessed with at the time.</p>
     </div>
-    <div class="themes" role="group" aria-label="Colour theme"></div>
+    <button class="cube" id="cube" type="button"></button>
   </header>
   <div class="guide">
     <div class="sort" id="sort" role="group" aria-label="Arrange rooms by">
@@ -33,6 +33,6 @@
   <main id="plan" class="plan"></main>
   <footer class="foot"><a href="https://github.com/0xJensMalm">source on GitHub</a></footer>
 </div>
-<script>themePicker(); renderIndex();</script>
+<script>themeCube(); renderIndex();</script>
 </body>
 </html>

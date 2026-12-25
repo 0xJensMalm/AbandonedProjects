@@ -6,7 +6,7 @@ Plain HTML/CSS/JS, no build step. Served by GitHub Pages from the `main` branch.
 
 ## Layout
 
-- `index.html` – the museum's floor plan: live sites in the lobby, then a room per year (or per kind), with a colour-theme picker. Rooms are laid out by `floorPlan` in `app.js`; a new year gets its own room by itself
+- `index.html` – the museum's floor plan: live sites in the lobby, then a room per year (or per kind), with a small cube that cycles the colour themes. Rooms are laid out by `floorPlan` in `app.js`; a new year gets its own room by itself
 - `project.html?p=<slug>` – one project running live in a frame, with stats, a note and, for some generative pieces, sliders
 - `projects.json` – the list the pages read (title, category, date, blurb, stats, note, sliders); one project per block. The pages sort by `date` themselves
 - `p/<slug>/` – a snapshot copy of each project's browser files (the original repos are untouched)
