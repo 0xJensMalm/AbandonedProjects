@@ -14,20 +14,6 @@
     "keys": [["tap / drag", "use the tool"], ["wheel / pinch", "zoom"], ["space", "pause"]]
   },
   {
-    "slug": "particlesoup2",
-    "title": "ParticleSoup2",
-    "cat": "sim",
-    "date": "2026-12-23",
-    "blurb": "Seven worlds of glossy particles that grow slime mold webs, cells, embryos and caterpillars. Colour is a culture: kin gather, strangers keep apart, and contact spreads it. Stir it, paint it, or turn a slider and see what evolves.",
-    "entry": "index.html",
-    "stack": ["vanilla JS", "WebGL2", "Web Worker"],
-    "files": 17,
-    "lines": 308,
-    "note": "",
-    "wide": true,
-    "keys": [["drag", "move around"], ["wheel / pinch", "zoom"]]
-  },
-  {
     "slug": "splatter",
     "title": "Splatter",
     "cat": "game",
@@ -98,14 +84,16 @@
     "slug": "lastlight",
     "title": "The Clearing",
     "cat": "game",
-    "date": "2026-10-30",
-    "blurb": "Survival and automation in a hand-inked forest clearing: scavenge and build by day, and hope your systems hold when strangers come at night.",
+    "date": "2026-12-25",
+    "months": ["2026-10", "2026-12"],
+    "blurb": "A quiet survival and building game in a forest clearing, drawn in ink by code alone. Plan the work for Elias, a lineman getting by on his own: rooms, decks, power from the stream, a garden, a radio, and strangers at night.",
     "entry": "index.html",
-    "stack": ["vanilla JS", "WebGL"],
-    "files": 75,
-    "lines": 13735,
+    "stack": ["three.js", "TypeScript"],
+    "files": 51,
+    "lines": 4618,
     "note": "",
-    "fit": {"w": 1280, "h": 860, "mode": "fill"}
+    "keys": [["drag / W A S D", "move around"], ["wheel / pinch", "zoom"], ["right-drag", "turn the view"]],
+    "wide": true
   },
   {
     "slug": "nordavind",
