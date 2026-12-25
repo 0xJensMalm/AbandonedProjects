@@ -34,11 +34,15 @@ Public page: https://techdemos.app/project.html?p=slimemoldlab. Link to share, f
 | `index.html` | Markup and styles |
 | `stage-*.jpg`, `ground-*.jpg` | Stage pictures cropped from real runs, and empty surfaces (made by `tests/u.js grounds`) |
 | `preview.jpg` | Picture for shared links (1200 × 630): the agar dish, about 70% filled, as the owner asked. `tools/links.py` copies it to `techdemos.app/slimemoldlab`, the short link to share, and the museum's `project.html` uses it too |
+| `instruments.js` | `Panel`: the dials, counters and paper strip of the live data |
+| `intro.js` | The first visit (`I`, `intro`, `bait`, `reveal`) and the quick tour (`TOUR`, `guide`, `aim`) |
+| `grown.js`, `grown-small.js` | The opening dish, already grown 900 steps, for large and small screens. Made by `tests/grow.js`: **rerun it after any change to the engine or the `culture` stage** |
+| `kind-*.jpg` | One real picture per species for the picker in the bottom menu |
 | `tests/` | See "Testing" |
 
 ## Units
 
-One unit is 1 mm. The bench is 220 × 131.6. One step is about 25 s. Normal speed is one step per frame.
+One unit is 1 mm. The bench is 220 × 131.6. One step is about 25 s. Normal speed is 60 steps a second, timed by the clock, so a 120 Hz screen does not run twice as fast.
 
 ## Engine (`sim.js`)
 
@@ -130,6 +134,15 @@ A second, slow clock: 20 real seconds per second at Normal, while growth still t
 - Scripts carry `?v=` in `index.html`, and so does the worker in `app.js`. Raise all of them together at each release, or returning visitors mix old and new files.
 - Saved boards live in `localStorage` under `slime-boards`. The private artifact cannot make useful links to itself, so links made there point to the public page.
 
+### First visit, tour and panel
+
+- The lab opens on `culture`, restored from `grown*.js` by `Host.grown()`. If that fails it grows a young dish instead.
+- A first visit hides panel and tools: "It's hungry. Tap to drop an oat.", fast time, one line, then the tour. `localStorage['slime-seen']` ends it for good. Shared links skip it. The menu can start the tour again.
+- A tour step names elements by id and is skipped if none is visible, so it also works on phones. Keep the card off the thing it points at.
+- Presets and surfaces show three rows and scroll. While "Adjust DNA" is open on a screen lower than 1000 px they shrink to one row, so the live data stays in view. The panel must fit 1366 × 680 without scrolling, open or closed.
+- Species are chosen only in the bottom menu (tool Slime). "Grow it here" restarts the stage with that species.
+- Pressing a dial or counter shows it on the paper strip.
+
 ### Time-lapse
 
 - `got()` hands every live picture to `film.add`. It keeps one every `every` steps. When there are 300, or the memory limit is reached (90 MB, 30 MB on phones), every other one goes and the gap doubles. Going back with undo drops the later ones; `boot()` clears all.
@@ -172,7 +185,10 @@ Run from anywhere with Node. `t.js` and `u.js` need Playwright and Chrome, and w
 - `node tests/t.js flow <stage>:<steps>:<seconds> 1440 900 x.png [group]`: the circulation view.
 - `node tests/u.js <mode>`: clicks through the page. `build` (tools, walls, gates, undo), `share` (save, reload, link, delete), `bad` (damaged links), `live`, `live2`, `circ [W H]`, `map [W H]`, `touch W H`, `film [W H]` (scrub, save, file plays), `look W H file [build]`. Each reports overlaps, sideways scrolling and small buttons.
 
-Before a release: every stage by picture, all five species through `lab.js … b`, species 0 through `a` and `c`, every `u.js` mode, and `touch` at 390 844 and 844 390.
+- `node tests/first.js W H tap|skip`: a first visit, every tour step (prints OVERLAP if a card covers its target), and coming back.
+- `node tests/grow.js`: makes `grown.js` and `grown-small.js`.
+
+Before a release: `first.js` at 1440 790, 390 844 and 844 390, every stage by picture, all five species through `lab.js … b`, species 0 through `a` and `c`, every `u.js` mode, and `touch` at 390 844 and 844 390.
 
 ## Releasing
 
