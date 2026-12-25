@@ -2,7 +2,7 @@
 
 An interactive lab where five real slime mold species grow vein networks on wood, agar, slate, mud, stone and maps. Plain HTML, CSS and JavaScript with WebGL2. No build step and no dependencies.
 
-Public page: https://0xjensmalm.github.io/AbandonedProjects/project.html?p=slimemoldlab
+Public page: https://techdemos.app/project.html?p=slimemoldlab
 
 ## What the owner wants
 

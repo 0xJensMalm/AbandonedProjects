@@ -2,7 +2,7 @@
 
 Five real slime mold species grow, feed, pulse and prune their vein networks on wood, agar, slate, mud, stone and maps. Place food, walls, gates and salt, cut veins, and watch the network find its routes. Build your own experiment, save it, and share it as a link.
 
-Live: https://0xjensmalm.github.io/AbandonedProjects/project.html?p=slimemoldlab
+Live: https://techdemos.app/project.html?p=slimemoldlab
 
 Plain HTML, CSS and JavaScript with WebGL2. No build step: serve the folder (`python3 -m http.server`) and open it.
 

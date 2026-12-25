@@ -1,7 +1,7 @@
 // Built experiments: what one looks like, how it is kept on this device, and how it fits in a link.
 // A board is {v:1, n:name, g:surface, s:seed, p:{slider:value}, i:[placed things as engine calls]}.
 const Boards=(()=>{
-  const KEY='slime-boards', HOME='https://0xjensmalm.github.io/AbandonedProjects/p/slimemoldlab/', LIMIT=600;
+  const KEY='slime-boards', HOME='https://techdemos.app/p/slimemoldlab/', LIMIT=600;
   const num=(v,a,b)=>typeof v==='number'&&isFinite(v)?Math.max(a,Math.min(b,Math.round(v*100)/100)):null, X=v=>num(v,0,220), Y=v=>num(v,0,132);
   // every placed thing is checked, because links can come from anyone
   const SHAPE={feed:[X,Y,v=>[0,1,5,9].includes(v)?v:null,v=>num(v,.8,14),v=>num(v,-7,7)],salt:[X,Y,v=>num(v,1,8)],stone:[X,Y,v=>num(v,1,9)],wall:[X,Y,X,Y,v=>v?1:0,v=>v===0?0:1],seed:[v=>[0,1,2,3,4].includes(v)?v:null,X,Y,v=>num(v,2,12)],fill:[v=>[0,1,2,3,4].includes(v)?v:null]};
@@ -12,7 +12,7 @@ const Boards=(()=>{
   const pipe=async(u,t)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(t)).arrayBuffer());
   const pack=async b=>b64(await pipe(new TextEncoder().encode(JSON.stringify(clean(b))),new CompressionStream('deflate-raw')));
   async function unpack(t) { if (t.length>40000) return null; try { const r=new Blob([un(t)]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(); const parts=[]; let n=0; for (;;) { const {done,value}=await r.read(); if (done) break; n+=value.length; if (n>200000) { r.cancel(); return null; } parts.push(value); } return clean(JSON.parse(await new Blob(parts).text())); } catch { return null; } }
-  const here=/(^|\.)github\.io$|^localhost$/.test(location.hostname)?location.origin+location.pathname:HOME;
+  const here=/^techdemos\.app$|(^|\.)github\.io$|^localhost$/.test(location.hostname)?location.origin+location.pathname:HOME;
   let list=[]; try { list=JSON.parse(localStorage.getItem(KEY)||'[]').map(e=>{ const b=clean(e.b); return b&&{id:String(e.id),b,pic:/^data:image\/jpeg;base64,[\w+/=]+$/.test(e.pic)?e.pic:''}; }).filter(Boolean); } catch {}
   const keep=()=>{ try { localStorage.setItem(KEY,JSON.stringify(list)); return true; } catch { return false; } };
   // a preset as a board, so that it can be changed

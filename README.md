@@ -2,7 +2,7 @@
 
 A timeline of what Jens obsessed with at the time. Every project still runs, live, in the browser. A few made it out and are live sites.
 
-Plain HTML/CSS/JS, no build step. Served by GitHub Pages from the `main` branch.
+Plain HTML/CSS/JS, no build step. Served by GitHub Pages from the `main` branch at https://techdemos.app (the domain is set in `CNAME`; DNS is at Cloudflare).
 
 ## Layout
 
