@@ -1,6 +1,6 @@
 # Slime Mold Lab: notes for agents
 
-An interactive lab where five real slime mold species grow vein networks on wood, agar and slate. Plain HTML, CSS and JavaScript with WebGL2. No build step and no dependencies.
+An interactive lab where five real slime mold species grow vein networks on wood, agar, slate, mud, stone and maps. Plain HTML, CSS and JavaScript with WebGL2. No build step and no dependencies.
 
 Public page: https://0xjensmalm.github.io/AbandonedProjects/project.html?p=slimemoldlab
 
@@ -22,6 +22,7 @@ Public page: https://0xjensmalm.github.io/AbandonedProjects/project.html?p=slime
 | `stages.js` | `STAGES`: each returns `{mask, foods, salt, stones, start, fill, warm, p}`. `GROUNDS`: the surfaces of Build mode, with name, material, mask and `p.ground` (growth speed there). `GROUND_OF`: stage to surface |
 | `relief.js` | `RELIEF`: height of the ground per surface, about -1 (damp crack) to 1 (dry ridge). Used by the engine and the drawing alike |
 | `kanto.js` | `KANTO`: heights, rail lines and 36 stations around Tokyo, in bench mm. Made once from Natural Earth and Mapzen terrain tiles |
+| `norway.js` | `NORWAY`: the same for 41 Norwegian towns, Kristiansand to Bodø, lying along the bench with north to the right. 1 mm is 5.1 km |
 | `boards.js` | `Boards`: the user's own experiments. Checks, saves on the device, packs into links |
 | `gfx.js` | `class GFX`: bench, food, and slime drawing. All shaders are here |
 | `app.js` | Panel, tools, camera, touch, live data, main loop |
@@ -61,15 +62,19 @@ A colony with no meals left gets `hungry`: it gives up old ground, searches hard
 
 `rel` holds the height at each corner (`Lab` option `relief`, a name in `RELIEF`). `hold()` turns it into growth liking (`rich`) and tube strength (`qual`), scaled by the slider `grip`. That is the whole effect: threads creep faster in low ground and tubes there last longer. The cracks in the picture come from the same function, so never paint a crack in the shader alone. Keep a surface's average near 0, or growth slows everywhere.
 
+Surfaces: `bark`, `mud`, `stones`, `rings` (a sawn trunk, circle `SAWN`), `wood`, `dry`, and the maps `map` (Tokyo) and `norway`. `seam()` gives the cracks between plates for mud and stones. `tone` is a second value per point for the drawing only: which plate or stone it is, or how far out in the rings.
+
 Basis: on 3D terrain Physarum mostly went around high ground and crossed at the lowest place (Adamatzky, arXiv 1305.0300). The authors suggest gravity and drier heights as the reason. Following fine cracks is our extension of that, not a measured result.
 
-### Tokyo
+### Railways
 
-35 oats and a blob at Tokyo, 36 towns as in Tero et al. 2010, all on real stations. The slime never gets the rail lines, only heights. `rail()` scores it: share of the railway (inside the hull of the towns, double tracks once) with a main vein (radius over `MAIN`) within 3 mm, which is 5 km. `luck` is the share of all land that close to a main vein, which is what veins laid at random would score. Always show both. 1 mm is 1.67 km.
+`RELIEF.MAPS` names the maps that have rail lines; both use the same scoring and panel. A map gives `RAILS`, `TOWNS` (`[name, x, y, label side, no railway]`), `km` per mm and `credit`. Norway has 40 oats and a blob at Oslo; five towns have no railway and do not count in the hull. It needs about 9000 steps to reach Bodø (engine run, seed 0: 73% matched, 50% for luck).
+
+Tokyo: 35 oats and a blob at Tokyo, 36 towns as in Tero et al. 2010, all on real stations. The slime never gets the rail lines, only heights. `rail()` scores it: share of the railway (inside the hull of the towns, double tracks once) with a main vein (radius over `MAIN`) within 3 mm, which is 5 km. `luck` is the share of all land that close to a main vein, which is what veins laid at random would score. Always show both. 1 mm is 1.67 km.
 
 ### Food
 
-Kinds: 0 oat, 1 mushroom, 2 the starting blob (invisible), 5 leaf. In drawing, 3 is salt and 4 is stone.
+Kinds: 0 oat, 1 mushroom, 2 the starting blob (invisible), 5 leaf, 9 bread (liked as oats are). In drawing, 3 is salt and 4 is stone.
 
 A meal is made of crumbs 1/3 mm wide (`plate`). `eat` removes crumbs that slime touches, fastest where an edge is already open. `bite` holds the eaten amount for the whole bench (660 × 395 bytes) and goes to the drawing as a texture. Energy comes only from what was eaten. `skin` is the slime that creeps over a meal and engulfs it: small blobs that start where the slime touches, spread to their neighbours, bulge with the food under them and sink as it is eaten. Eaten oats leave husk; eaten leaves leave a skeleton (`done`).
 
@@ -104,11 +109,11 @@ A second, slow clock: 20 real seconds per second at Normal, while growth still t
 
 ## Drawing (`gfx.js`)
 
-Bench: baked once per stage into one texture (`BENCH`). Materials: 0 oak, 1 light agar dish, 2 maze, 3 map, 4 dry log, 5 slate, 6 dark agar dish, 7 wet log, 8 bark. Its cost does not matter per frame.
+Bench: baked once per stage into one texture (`BENCH`). Materials: 0 oak, 1 light agar dish, 2 maze, 3 map, 4 dry log, 5 slate, 6 dark agar dish, 7 wet log, 8 bark, 9 tree rings, 10 mud, 11 stones. Its cost does not matter per frame.
 
 Per frame: copy bench → food and stones (`PROP`) → slime as capsules blended by maximum into a height field, one channel per species (`CAP`) → blur → light it (`LOOK`). In the circulation view the bench is dimmed (`DIM`) and tubes, dye and specks are drawn straight on top (`FLOW`), brightest wins.
 
-- `ground()` uploads the relief, `map()` prints rail lines and town names to a texture once. The rail switch re-bakes the bench, and `OVER` lays the lines on top.
+- `ground()` uploads the relief, `print()` draws rail lines, town names and handwriting (`TEXT` in `app.js`) to a texture once: red rail bed, green dashes, blue writing. Writing can follow an arc. It is chalk on slate and pen on dishes, and is printed again when the Caveat font has loaded. The rail switch re-bakes the bench, and `OVER` lays the lines on top.
 - Thin veins use `THIN` and thick ones `DEEP`, mixed by height.
 - Don't lay a full-width opaque toolbar over the canvas. Chrome then left a blank strip at the top.
 - Resolution drops by itself when frames are slow (`Q` in `app.js`).
