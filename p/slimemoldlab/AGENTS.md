@@ -29,6 +29,7 @@ Public page: https://0xjensmalm.github.io/AbandonedProjects/project.html?p=slime
 | `norway.js` | `NORWAY`: the same for 41 Norwegian towns, Kristiansand to Bodø, lying along the bench with north to the right. 1 mm is 5.1 km |
 | `boards.js` | `Boards`: the user's own experiments. Checks, saves on the device, packs into links |
 | `gfx.js` | `class GFX`: bench, food, and slime drawing. All shaders are here |
+| `film.js` | `Film`: the memory of a run for the time-lapse, packed small, and which film formats the browser can write |
 | `app.js` | Panel, tools, camera, touch, live data, main loop |
 | `index.html` | Markup and styles |
 | `stage-*.jpg`, `ground-*.jpg` | Stage pictures cropped from real runs, and empty surfaces (made by `tests/u.js grounds`) |
@@ -126,6 +127,13 @@ A second, slow clock: 20 real seconds per second at Normal, while growth still t
 - Boards are `{v, n, g, s, p, i}`: name, surface, seed, sliders, items. Links are `#b=` plus deflated JSON. **A link is untrusted input**: everything goes through `Boards.clean`, and names are only ever set as text.
 - Saved boards live in `localStorage` under `slime-boards`. The private artifact cannot make useful links to itself, so links made there point to the public page.
 
+### Time-lapse
+
+- `got()` hands every live picture to `film.add`. It keeps one every `every` steps. When there are 300, or the memory limit is reached (90 MB, 30 MB on phones), every other one goes and the gap doubles. Going back with undo drops the later ones; `boot()` clears all.
+- The lab hands its buffers back to the worker, so `Film` must copy what it keeps.
+- `reel(on)` opens and closes it, `moment(dt)` picks the picture to draw, `F` is its state. While it is open the lab waits, and tools only move the picture.
+- `shoot()` records the canvas as it plays (`captureStream` and `MediaRecorder`): mp4 where the browser can, else webm. The canvas must not change size meanwhile, so `size()` waits, and the hint line under the bar keeps its height.
+
 ## Drawing (`gfx.js`)
 
 Bench: baked once per stage into one texture (`BENCH`). Materials: 0 board, 1 light agar dish, 2 maze, 3 map, 5 any other photographed ground, 6 dark agar dish. A stage with a `photo` waits for it and keeps the old bench until it is here. Its cost does not matter per frame.
@@ -134,7 +142,10 @@ Per frame: copy bench → food and stones (`PROP`) → slime as capsules blended
 
 - `ground()` uploads the height of a map, `photo()` and `upload()` load the pictures, `print()` draws rail lines, town names and handwriting (`TEXT` in `app.js`) to a texture once: red rail bed, green dashes, blue writing. Writing can follow an arc. It is chalk on slate and pen on dishes, and is printed again when the Caveat font has loaded. The rail switch re-bakes the bench, and `OVER` lays the lines on top.
 - `feel()` uploads the ground as the slime feels it, with its average over 2 mm. `LOOK` uses it to fill hollows, thin the slime over ridges, tilt its surface with the ground, and put it in the shadow of ridges.
-- Thin veins use `THIN` and thick ones `DEEP`, mixed by height.
+- Thin veins use `THIN` and thick ones `DEEP`, mixed by height: lemon to orange.
+- The mesh must never look like a honeycomb. `LOOK` reads the heights through a small wobble (`v`) and fills the corners where strands meet (`web`), and `foam()` in `sim.js` scatters its points widely.
+- The wet film is a second normal (`nw`) with fine wrinkles, which breaks the light into small glints. Wrinkles smaller than a pixel are left out (`f1`, `f2`), or the picture flickers.
+- Dog vomit slime (species 2) is a froth of soft knobs (`froth`). Hard bubble edges looked like cracked tiles.
 - Don't lay a full-width opaque toolbar over the canvas. Chrome then left a blank strip at the top.
 - Resolution drops by itself when frames are slow (`Q` in `app.js`).
 
@@ -156,7 +167,7 @@ Run from anywhere with Node. `t.js` and `u.js` need Playwright and Chrome, and w
 - `node tests/lab.js <species> a|b|c`: new food and healed cuts; starving and waking; stone walls and clearing.
 - `node tests/t.js shot <stage>:<steps>:<species>:<zoom>:<x>:<y> …`: real rendering at any moment.
 - `node tests/t.js flow <stage>:<steps>:<seconds> 1440 900 x.png [group]`: the circulation view.
-- `node tests/u.js <mode>`: clicks through the page. `build` (tools, walls, gates, undo), `share` (save, reload, link, delete), `bad` (damaged links), `live`, `live2`, `circ [W H]`, `map [W H]`, `touch W H`, `look W H file [build]`. Each reports overlaps, sideways scrolling and small buttons.
+- `node tests/u.js <mode>`: clicks through the page. `build` (tools, walls, gates, undo), `share` (save, reload, link, delete), `bad` (damaged links), `live`, `live2`, `circ [W H]`, `map [W H]`, `touch W H`, `film [W H]` (scrub, save, file plays), `look W H file [build]`. Each reports overlaps, sideways scrolling and small buttons.
 
 Before a release: every stage by picture, all five species through `lab.js … b`, species 0 through `a` and `c`, every `u.js` mode, and `touch` at 390 844 and 844 390.
 
