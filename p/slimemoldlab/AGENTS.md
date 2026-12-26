@@ -34,7 +34,7 @@ Public page: https://techdemos.app/project.html?p=slimemoldlab. Link to share, f
 | `index.html` | Markup and styles |
 | `stage-*.jpg`, `ground-*.jpg` | Stage pictures cropped from real runs, and empty surfaces (made by `tests/u.js grounds`) |
 | `preview.jpg` | Picture for shared links (1200 × 630): the agar dish, about 70% filled, as the owner asked. `tools/links.py` copies it to `techdemos.app/slimemoldlab`, the short link to share, and the museum's `project.html` uses it too |
-| `instruments.js` | `Panel`: the needle gauges and the round scope of the live data |
+| `readout.js` | `Readout`: the console of the live data: traces, heat map, clock |
 | `intro.js` | The first visit (`I`, `intro`, `bait`, `stage`, `reveal`), camera flights (`fly`) and the cards that explain (`SAY`, `say`, `okay`) |
 | `grown.js`, `grown-small.js` | The opening dish, already grown 900 steps, for large and small screens. Made by `tests/grow.js`: **rerun it after any change to the engine or the `culture` stage** |
 | `kind-*.jpg` | One real picture per species for the picker in the bottom menu |
@@ -125,7 +125,7 @@ A second, slow clock: 20 real seconds per second at Normal, while growth still t
 
 ## Page (`app.js`)
 
-- `S` is the whole state. `boot()` starts the worker from it, `ui()` syncs buttons, `data()` the numbers, `scope()` the round scope, `say()` the card that explains.
+- `S` is the whole state. `boot()` starts the worker from it, `ui()` syncs buttons, `data()` the numbers, `say()` the card that explains.
 - `S.mode` is `build` or `live`. `S.board` is set when the experiment is the user's own; Start over keeps it.
 - Tools are groups (`TOOLS`) with an option strip above them (`strip`): food kind and size, species, blocker kind.
 - `DIAL` holds each slider's explanation and the live number shown under it.
@@ -142,7 +142,7 @@ A second, slow clock: 20 real seconds per second at Normal, while growth still t
 - No step may cover the ring that asks for the oat (`BAIT`).
 - Presets and surfaces show three rows and scroll. While "Adjust DNA" is open on a screen lower than 1000 px they shrink to one row, so the live data stays in view. The panel must fit 1366 × 680 without scrolling, open or closed.
 - Species are chosen only in the bottom menu (tool Slime). "Grow it here" restarts the stage with that species.
-- Pressing a dial shows it on the paper strip. The round scope shows the body from its first middle: growth rings (`reach` in 60 directions, kept in `hist`, so they follow undo), seekers, and food (open, joined, eaten). The owner dropped the counters for veins, nuclei, loops and meals: do not bring back number wheels. `grown*.js` carries the history of the opening dish (`past`).
+- Live data is one console (`#con`, monospace, `readout.js`): energy, net per hour, seekers and area as traces on one time axis, a heat map of seekers in 24 directions over time (`seek` from `stats()`), and a log. Pointing at the plots reads all of them at that moment. `note()` writes a log line, `watch()` finds events in the numbers, `DID` names what the user does. The owner turned down needle dials, number wheels, a paper strip and a radar scope: do not bring them back. `grown*.js` carries the history of the opening dish (`past`). On low screens the log shrinks first.
 
 ### Time-lapse
 

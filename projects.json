@@ -8,7 +8,7 @@
     "entry": "index.html",
     "stack": ["vanilla JS", "WebGL2", "Web Worker"],
     "files": 61,
-    "lines": 913,
+    "lines": 902,
     "note": "",
     "wide": true,
     "poster": false,
