@@ -45,7 +45,7 @@ const hint=()=>{ $('gnote').textContent=GROUNDS[S.board.g].note+(S.board.i.lengt
 const got=r=>{ busy=false; if (r.id<min) return; spare=frame?.c; frame=r; if (r.trail) gfx.setTrail(220,152,r.trail); if (r.bite) gfx.setBite(660,395,r.bite); if (r.items&&S.board) { S.board.i=r.items; if (building()) hint(); } read(); if (!building()) film.add(r); if (r.flow) current(); $('t-undo').disabled=!r.undos; };
 const send=m=>{ busy=true; if (w) w.postMessage(m,m.buf?[m.buf.buffer]:[]); else got(local.ask(m)); };
 const ask=(m={})=>{ send({id:++id,steps:0,make,p:make?S.p:np,acts,mark,undo,pick:S.pick,buf:spare,...m}); make=np=spare=null; acts=[]; mark=undo=0; };
-try { w=new Worker('sim.js?v=15'); w.onmessage=e=>got(e.data); w.onerror=()=>{ w=null; local=new Host; busy=false; boot(); }; } catch { local=new Host; }
+try { w=new Worker('sim.js?v=16'); w.onmessage=e=>got(e.data); w.onerror=()=>{ w=null; local=new Host; busy=false; boot(); }; } catch { local=new Host; }
 // one change by hand; the first of a stroke is where undo returns to
 const act=(...a)=>{ if (fresh) { mark=1; fresh=false; } acts.push(a); };
 // set the bench: a preset, or a board being built or run
@@ -182,7 +182,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault()); cv.addEventListener('w
 cv.addEventListener('keydown',e=>{ if (I.on) return; const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]; if (m) { cam.x+=m[0]*40/cam.z; cam.y+=m[1]*40/cam.z; fit(); e.preventDefault(); } else if (e.key==='+'||e.key==='=') zoom(1.3); else if (e.key==='-') zoom(1/1.3); });
 
 // ---------- go. A link can carry a whole experiment
-new ResizeObserver(size).observe(cv); wire(); if (!seenIt()&&!location.hash.startsWith('#b=')&&gfx.ok) intro(); size(); boot(); document.fonts?.load('700 5px Caveat','P').then(()=>{ if (gfx.ok&&gfx.printed) { gfx.printed=''; paper(); } }).catch(()=>{}); window.lab={S,cam,film,F,I,get f(){return frame},get gfx(){return gfx}};
+new ResizeObserver(size).observe(cv); wire(); if (!seenIt()&&!location.hash.startsWith('#b=')&&gfx.ok) intro(); else document.body.classList.remove('intro'); size(); boot(); document.fonts?.load('700 5px Caveat','P').then(()=>{ if (gfx.ok&&gfx.printed) { gfx.printed=''; paper(); } }).catch(()=>{}); window.lab={S,cam,film,F,I,get f(){return frame},get gfx(){return gfx}};
 const hash=async()=>{ const m=location.hash.match(/^#b=([\w-]+)$/); if (!m) return; const b=await Boards.unpack(m[1]); if (b) { b.shared=true; if (I.on) reveal(false); load(b,null,'live'); } else $('note').textContent='That link is damaged, so here is a preset instead.'; }; hash(); addEventListener('hashchange',hash);
 // phones drop the picture when the page sleeps, so draw everything again from scratch
 cv.addEventListener('webglcontextlost',e=>e.preventDefault()); cv.addEventListener('webglcontextrestored',()=>{ gfx=new GFX(cv,WS); if (!gfx.ok) return; size(); paper(); });
