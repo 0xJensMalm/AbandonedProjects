@@ -322,6 +322,7 @@ async function renderProject() {
       if ((x > 0 || y > 0) && x <= 24 && y <= 24) d.style.overflow = "hidden";
     } catch (e) {}
   });
+  if (p.poster === false) { poster.hidden = true; frame.style.background = "#171310"; } // it has its own loading screen
   frame.src = src;
 
   // Size the frame: projects with a design size render at that size and are scaled down to fit,

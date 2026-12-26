@@ -21,6 +21,7 @@ Plain HTML/CSS/JS, no build step. Served by GitHub Pages from the `main` branch 
 
 - **Add a "why it stopped" note:** fill in `"note"` for a project in `projects.json`. Empty notes are hidden.
 - **Show a project in several months on the timeline:** list the months it was worked on, `"months": ["2026-02", "2026-04"]`, in `projects.json`. Without it, the timeline uses the month of `date`.
+- **A demo with its own loading screen:** add `"poster": false` in `projects.json`, so the thumbnail does not flash past before it.
 - **Rename or re-describe:** edit `title` / `blurb` in `projects.json`.
 - **Hide a project:** remove its entry from `projects.json`.
 - **Give a piece more room:** `"wide": true` in `projects.json` puts it at full width with the details below. Use it for pieces with their own responsive layout, instead of `fit`, which scales the whole piece down.

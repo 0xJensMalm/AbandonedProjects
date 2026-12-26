@@ -34,8 +34,8 @@ Public page: https://techdemos.app/project.html?p=slimemoldlab. Link to share, f
 | `index.html` | Markup and styles |
 | `stage-*.jpg`, `ground-*.jpg` | Stage pictures cropped from real runs, and empty surfaces (made by `tests/u.js grounds`) |
 | `preview.jpg` | Picture for shared links (1200 × 630): the agar dish, about 70% filled, as the owner asked. `tools/links.py` copies it to `techdemos.app/slimemoldlab`, the short link to share, and the museum's `project.html` uses it too |
-| `instruments.js` | `Panel`: the dials, counters and paper strip of the live data |
-| `intro.js` | The first visit (`I`, `intro`, `bait`, `reveal`) and the quick tour (`TOUR`, `guide`, `aim`) |
+| `instruments.js` | `Panel`: the needle gauges and the round scope of the live data |
+| `intro.js` | The first visit (`I`, `intro`, `bait`, `stage`, `reveal`), camera flights (`fly`) and the cards that explain (`SAY`, `say`, `okay`) |
 | `grown.js`, `grown-small.js` | The opening dish, already grown 900 steps, for large and small screens. Made by `tests/grow.js`: **rerun it after any change to the engine or the `culture` stage** |
 | `kind-*.jpg` | One real picture per species for the picker in the bottom menu |
 | `tests/` | See "Testing" |
@@ -125,7 +125,7 @@ A second, slow clock: 20 real seconds per second at Normal, while growth still t
 
 ## Page (`app.js`)
 
-- `S` is the whole state. `boot()` starts the worker from it, `ui()` syncs buttons, `data()` the numbers, `current()` the circulation legend, `labels()` the first-time labels.
+- `S` is the whole state. `boot()` starts the worker from it, `ui()` syncs buttons, `data()` the numbers, `scope()` the round scope, `say()` the card that explains.
 - `S.mode` is `build` or `live`. `S.board` is set when the experiment is the user's own; Start over keeps it.
 - Tools are groups (`TOOLS`) with an option strip above them (`strip`): food kind and size, species, blocker kind.
 - `DIAL` holds each slider's explanation and the live number shown under it.
@@ -134,14 +134,15 @@ A second, slow clock: 20 real seconds per second at Normal, while growth still t
 - Scripts carry `?v=` in `index.html`, and so does the worker in `app.js`. Raise all of them together at each release, or returning visitors mix old and new files.
 - Saved boards live in `localStorage` under `slime-boards`. The private artifact cannot make useful links to itself, so links made there point to the public page.
 
-### First visit, tour and panel
+### First visit, cards and panel
 
 - The lab opens on `culture`, restored from `grown*.js` by `Host.grown()`. If that fails it grows a young dish instead.
-- A first visit hides panel and tools: "It's hungry. Tap to drop an oat.", fast time, one line, then the tour. `localStorage['slime-seen']` ends it for good. Shared links skip it. The menu can start the tour again.
-- A tour step names elements by id and is skipped if none is visible, so it also works on phones. Keep the card off the thing it points at.
+- The first visit, as the owner wants it (`I.step`): `wake`, the dish stands still under a card that says what this is and asks for an oat; `fed`, time runs until the slime has the oat; `zoom`, the camera goes there; `flow`, circulation with the card "Food becomes energy"; its button leads back to the whole lab (`reveal`), and ten seconds later comes a card on zooming and moving. `localStorage['slime-seen']` ends it for good. Shared links skip it. "Show the intro" in the menu starts it again.
+- There is one card, `#say`, with one text per moment in `SAY`. Circulation always shows the same card as the first visit, and nothing else that teaches. Build has its own card, once (`slime-build`).
+- No step may cover the ring that asks for the oat (`BAIT`).
 - Presets and surfaces show three rows and scroll. While "Adjust DNA" is open on a screen lower than 1000 px they shrink to one row, so the live data stays in view. The panel must fit 1366 × 680 without scrolling, open or closed.
 - Species are chosen only in the bottom menu (tool Slime). "Grow it here" restarts the stage with that species.
-- Pressing a dial or counter shows it on the paper strip.
+- Pressing a dial shows it on the paper strip. The round scope shows the body from its first middle: growth rings (`reach` in 60 directions, kept in `hist`, so they follow undo), seekers, and food (open, joined, eaten). The owner dropped the counters for veins, nuclei, loops and meals: do not bring back number wheels. `grown*.js` carries the history of the opening dish (`past`).
 
 ### Time-lapse
 
@@ -185,7 +186,7 @@ Run from anywhere with Node. `t.js` and `u.js` need Playwright and Chrome, and w
 - `node tests/t.js flow <stage>:<steps>:<seconds> 1440 900 x.png [group]`: the circulation view.
 - `node tests/u.js <mode>`: clicks through the page. `build` (tools, walls, gates, undo), `share` (save, reload, link, delete), `bad` (damaged links), `live`, `live2`, `circ [W H]`, `map [W H]`, `touch W H`, `film [W H]` (scrub, save, file plays), `look W H file [build]`. Each reports overlaps, sideways scrolling and small buttons.
 
-- `node tests/first.js W H tap|skip`: a first visit, every tour step (prints OVERLAP if a card covers its target), and coming back.
+- `node tests/first.js W H tap|button|skip`: a first visit, every card (prints OVERLAP if one covers something; over the tools on a phone is fine), and coming back.
 - `node tests/grow.js`: makes `grown.js` and `grown-small.js`.
 
 Before a release: `first.js` at 1440 790, 390 844 and 844 390, every stage by picture, all five species through `lab.js … b`, species 0 through `a` and `c`, every `u.js` mode, and `touch` at 390 844 and 844 390.
@@ -195,6 +196,6 @@ Before a release: `first.js` at 1440 790, 390 844 and 844 390, every stage by pi
 There is no separate GitHub repository. The owner wants each stable version uploaded to Abandoned Projects.
 
 1. Copy the site files and this file to `p/slimemoldlab/` in `0xJensMalm/AbandonedProjects`. Leave `tests/` out.
-2. Update `lines` and `files` in its `projects.json`, and `thumbs/slimemoldlab.webp` (640 × 640) if the look changed.
+2. Update `lines` and `files` in its `projects.json`. If the look changed, also remake **both** pictures: `thumbs/slimemoldlab.webp` (640 × 640, the museum card) and `preview.jpg` here (1200 × 630, link previews; its `?v=` in `index.html` and in `project.html` of the museum follows `slimemoldlab/index.html`). The entry has `"poster": false`, so that no thumbnail flashes past before the loading sign.
 3. Run `python3 tools/links.py` there, which remakes the page and preview at `techdemos.app/slimemoldlab`. Commit to `main`. GitHub Pages serves it in about a minute. Open the live page and check it.
 4. Update the private artifact and the shared project copy with the same files.

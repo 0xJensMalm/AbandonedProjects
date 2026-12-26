@@ -8,9 +8,10 @@
     "entry": "index.html",
     "stack": ["vanilla JS", "WebGL2", "Web Worker"],
     "files": 61,
-    "lines": 914,
+    "lines": 913,
     "note": "",
     "wide": true,
+    "poster": false,
     "keys": [["tap / drag", "use the tool"], ["wheel / pinch", "zoom"], ["space", "pause"]]
   },
   {

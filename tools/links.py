@@ -1,6 +1,6 @@
 """Makes a page for every demo at techdemos.app/<slug>/: the demo alone, with a title and picture for link previews.
 Run it after adding, renaming or removing a demo:  python3 tools/links.py  (needs Pillow)"""
-import html, json, os, shutil
+import hashlib, html, json, os, shutil
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,7 +17,7 @@ PAGE = """<!doctype html>
 <meta property="og:description" content="{blurb}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://techdemos.app/{slug}">
-<meta property="og:image" content="https://techdemos.app/{slug}/preview.jpg">
+<meta property="og:image" content="https://techdemos.app/{slug}/preview.jpg{version}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://techdemos.app/{slug}">
 {style}
@@ -26,8 +26,7 @@ PAGE = """<!doctype html>
 </head>
 <body>
 <iframe id="frame" allow="fullscreen; autoplay; clipboard-write"></iframe>
-<img id="poster" src="/thumbs/{slug}.webp" alt="">
-<script>solo({data});</script>
+{poster}<script>solo({data});</script>
 </body>
 </html>
 """
@@ -47,16 +46,20 @@ for name in os.listdir(ROOT):  # pages of demos that are gone
 for p in projects:
     folder = f"{ROOT}/{p['slug']}"
     os.makedirs(folder, exist_ok=True)
-    data = json.dumps({k: p[k] for k in ("slug", "title", "entry", "fit", "startKey") if k in p}, ensure_ascii=False).replace("</", "<\\/")
-    open(folder + "/index.html", "w").write(PAGE.format(mark=MARK, style=STYLE, data=data, slug=p["slug"], title=html.escape(p["title"]), blurb=html.escape(p["blurb"])))
     # A demo can bring its own wide picture, p/<slug>/preview.jpg (1200 x 630).
     own = f"{ROOT}/p/{p['slug']}/preview.jpg"
     if os.path.isfile(own):
         shutil.copyfile(own, folder + "/preview.jpg")
-        continue
-    # Link previews are wide: the square picture in the middle, on a blurred copy of itself.
-    pic = Image.open(f"{ROOT}/thumbs/{p['slug']}.webp").convert("RGB")
-    wide = pic.resize((24, 24)).resize((1200, 1200), Image.BICUBIC).crop((0, 285, 1200, 915)).point(lambda v: v * 0.6)
-    wide.paste(pic.resize((630, 630), Image.LANCZOS), (285, 0))
-    wide.save(folder + "/preview.jpg", quality=80)
+    else:
+        # Link previews are wide: the square picture in the middle, on a blurred copy of itself.
+        pic = Image.open(f"{ROOT}/thumbs/{p['slug']}.webp").convert("RGB")
+        wide = pic.resize((24, 24)).resize((1200, 1200), Image.BICUBIC).crop((0, 285, 1200, 915)).point(lambda v: v * 0.6)
+        wide.paste(pic.resize((630, 630), Image.LANCZOS), (285, 0))
+        wide.save(folder + "/preview.jpg", quality=80)
+    # An own picture carries its mark in the address, so that apps which remember link previews fetch a changed picture again.
+    version = "?v=" + hashlib.md5(open(folder + "/preview.jpg", "rb").read()).hexdigest()[:8] if os.path.isfile(own) else ""
+    # "poster": false is for a demo with its own loading screen: no thumbnail flashes past before it.
+    poster = "" if p.get("poster") is False else f'<img id="poster" src="/thumbs/{p["slug"]}.webp" alt="">\n'
+    data = json.dumps({k: p[k] for k in ("slug", "title", "entry", "fit", "startKey") if k in p}, ensure_ascii=False).replace("</", "<\\/")
+    open(folder + "/index.html", "w").write(PAGE.format(mark=MARK, style=STYLE if poster else STYLE.replace("background: #fff", "background: #171310"), data=data, version=version, poster=poster, slug=p["slug"], title=html.escape(p["title"]), blurb=html.escape(p["blurb"])))
 print(len(projects), "pages")
