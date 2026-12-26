@@ -1,7 +1,7 @@
 // The first visit, and the cards that explain. A grown dish stands still until it gets an oat. When the slime has found the oat,
 // the camera goes there and shows the circulation, then heads back to the whole lab. Shown once; the menu can show it again.
 const I={on:false,step:'',rate:0,t0:0,card:null,oat:null,fly:null,tip:0}, BAIT=[62,71]; // where the ring asks for an oat: bare agar beside the slime of grown.js
-const seenIt=()=>store.get('slime-seen')==='1', coarse=matchMedia('(pointer:coarse)').matches;
+const seenIt=()=>store.get('slime-opening-2')==='1', coarse=matchMedia('(pointer:coarse)').matches;
 const PICTO=()=>({zoom:'<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5M8 10.500h5M10.500 8v5"/>',move:ICON.move,tools:ICON.food,panel:'<path d="M3 5h18v14H3zM14 5v14"/>',ground:'<path d="M3 8l9-4 9 4-9 4zM3 13l9 4 9-4"/>',slime:ICON.slime,run:'<path d="M7 4l13 8-13 8z"/>'});
 // title, one or two sentences, lines with a small picture, and the button
 const SAY={
@@ -20,7 +20,7 @@ function bait(p) { if (!frame||I.step!=='wake') return; const [cx,cy]=[WS[0]/2,W
 // move the camera so that zooming and moving feel like one motion
 const fly=(to,ms)=>{ I.fly={a:{x:cam.x,y:cam.y,z:cam.z},b:to,t:performance.now(),ms}; };
 // the whole lab, from wherever the first visit had come to
-function reveal(tip) { if (!I.on) return; store.set('slime-seen','1'); I.on=false; I.card=null; I.step=''; S.rate=20; if (S.flow) flow(false); const {x,y,z}=cam, w=W, h=H; $('intro').hidden=true; document.body.classList.remove('intro'); document.body.classList.add('arrive'); setTimeout(()=>document.body.classList.remove('arrive'),700); S.spd=1; size(); fit(true); const to={x:cam.x,y:cam.y,z:cam.z}; Object.assign(cam,{x:x+(W-w)/2/z,y:y+(H-h)/2/z,z}); fly(to,z>to.z*1.2?1500:650); I.tip=tip?performance.now()+10000:0; ui(); }
+function reveal(tip) { if (!I.on) return; store.set('slime-opening-2','1'); I.on=false; I.card=null; I.step=''; S.rate=20; if (S.flow) flow(false); const {x,y,z}=cam, w=W, h=H; $('intro').hidden=true; document.body.classList.remove('intro'); document.body.classList.add('arrive'); setTimeout(()=>document.body.classList.remove('arrive'),700); S.spd=1; size(); fit(true); const to={x:cam.x,y:cam.y,z:cam.z}; Object.assign(cam,{x:x+(W-w)/2/z,y:y+(H-h)/2/z,z}); fly(to,z>to.z*1.2?1500:650); I.tip=tip?performance.now()+10000:0; ui(); }
 // runs with every picture
 function stage(now) {
   if (I.fly) { const {a,b,t,ms}=I.fly, k=clamp((now-t)/ms,0,1), e=k*k*(3-2*k), z=a.z*(b.z/a.z)**e, u=Math.abs(b.z/a.z-1)<.01?e:(1/z-1/a.z)/(1/b.z-1/a.z); cam.z=z; cam.x=a.x+(b.x-a.x)*u; cam.y=a.y+(b.y-a.y)*u; fit(); if (k>=1) I.fly=null; }

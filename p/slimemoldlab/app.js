@@ -45,7 +45,7 @@ const hint=()=>{ $('gnote').textContent=GROUNDS[S.board.g].note+(S.board.i.lengt
 const got=r=>{ busy=false; if (r.id<min) return; spare=frame?.c; frame=r; if (r.trail) gfx.setTrail(220,152,r.trail); if (r.bite) gfx.setBite(660,395,r.bite); if (r.items&&S.board) { S.board.i=r.items; if (building()) hint(); } read(); if (!building()) film.add(r); if (r.flow) current(); $('t-undo').disabled=!r.undos; };
 const send=m=>{ busy=true; if (w) w.postMessage(m,m.buf?[m.buf.buffer]:[]); else got(local.ask(m)); };
 const ask=(m={})=>{ send({id:++id,steps:0,make,p:make?S.p:np,acts,mark,undo,pick:S.pick,buf:spare,...m}); make=np=spare=null; acts=[]; mark=undo=0; };
-try { w=new Worker('sim.js?v=16'); w.onmessage=e=>got(e.data); w.onerror=()=>{ w=null; local=new Host; busy=false; boot(); }; } catch { local=new Host; }
+try { w=new Worker('sim.js?v=17'); w.onmessage=e=>got(e.data); w.onerror=()=>{ w=null; local=new Host; busy=false; boot(); }; } catch { local=new Host; }
 // one change by hand; the first of a stroke is where undo returns to
 const act=(...a)=>{ if (fresh) { mark=1; fresh=false; } acts.push(a); };
 // set the bench: a preset, or a board being built or run
