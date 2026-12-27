@@ -144,6 +144,13 @@ A second, slow clock: 20 real seconds per second at Normal, while growth still t
 - Species are chosen only in the bottom menu (tool Slime). "Grow it here" restarts the stage with that species.
 - Live data is one console (`#con`, monospace, `readout.js`): energy, net per hour, seekers and area as traces on one time axis, a heat map of seekers in 24 directions over time (`seek` from `stats()`), and a log. Pointing at the plots reads all of them at that moment. `note()` writes a log line, `watch()` finds events in the numbers, `DID` names what the user does. The owner turned down needle dials, number wheels, a paper strip and a radar scope: do not bring them back. `grown*.js` carries the history of the opening dish (`past`). On low screens the log shrinks first.
 
+### Tracking and coffee
+
+- The page loads `/assets/count.js`, the museum's shared script (how to use it is at its top). `did('step')` in `app.js` notes that a visitor did something; each step counts once per visit. The names and their texts for the stats page are `steps` and `goals` of this project in `projects.json`: a new `did` needs a line there.
+- The private artifact and local copies don't have the script. There `window.track` is the railway box (`id="track"`), so always call `did`, never `window.track`.
+- Never send what people type, such as the name of an experiment. `privacy.html` in the museum says what is noted; keep it true.
+- The coffee button is the last line of the "…" menu, and `thank` adds a small coffee link once per visit after a shared link or a saved film. Keep it that quiet.
+
 ### Time-lapse
 
 - `got()` hands every live picture to `film.add`. It keeps one every `every` steps. When there are 300, or the memory limit is reached (90 MB, 30 MB on phones), every other one goes and the gap doubles. Going back with undo drops the later ones; `boot()` clears all.

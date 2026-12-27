@@ -1,0 +1,9 @@
+// How Cloudflare publishes counter.js by itself when it changes on main (Workers Builds, root directory "tools").
+// The database keeps the connection it already has in Cloudflare, so its id is not needed here.
+{
+  "name": "techdemos-counter",
+  "main": "counter.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "d1_databases": [{ "binding": "DB" }]
+}

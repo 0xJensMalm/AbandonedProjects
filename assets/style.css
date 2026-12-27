@@ -196,6 +196,8 @@ kbd::before { content: "["; } kbd::after { content: "]"; }
 .facts small { display: block; line-height: 1.4; }
 .panel b, .hash, .up { color: var(--accent); font-weight: 500; }
 .bars > div { display: grid; grid-template-columns: minmax(0, 13em) minmax(30px, 1fr) minmax(5ch, auto); gap: 12px; align-items: center; min-height: 28px; font-size: 13px; }
+.bars.steps > div { grid-template-columns: minmax(0, 17em) minmax(30px, 1fr) 11ch; }
+.bars.steps .lab { white-space: normal; line-height: 1.25; }
 .bars.demos > div { min-height: 38px; grid-template-columns: minmax(0, 14em) minmax(30px, 1fr) 12ch; }
 .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lab a { display: flex; align-items: center; gap: 10px; overflow: hidden; }
@@ -242,6 +244,7 @@ kbd::before { content: "["; } kbd::after { content: "]"; }
   .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
   .facts dd { font-size: 18px; }
   .bars > div { grid-template-columns: minmax(0, 11em) minmax(20px, 1fr) minmax(4ch, auto); gap: 10px; }
+  .bars.steps > div { grid-template-columns: minmax(0, 11em) minmax(20px, 1fr) auto; }
   .bars.demos > div { grid-template-columns: minmax(0, 11em) minmax(20px, 1fr) auto; }
   .bars.demos .val small { display: block; margin: 0; font-size: 11px; line-height: 1.2; }
   .year { flex-direction: column; gap: 4px; }

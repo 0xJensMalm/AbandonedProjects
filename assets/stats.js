@@ -52,7 +52,18 @@ function visitorPanels(s, map, projects, range) {
   return panel("VISITORS", range ? `last ${range} days` : `since ${nice(first)}`, facts([[views === 1 ? "view" : "views", num(views)], [people === 1 ? "visitor" : "visitors", num(people), "counted once a day"], ["time spent", span(secs)], ["demos opened", `${demos.length} of ${projects.length}`]]) + columns(cols), "full")
     + panel("WHERE THEY ARE", many(s.countries.length, "country").replace("countrys", "countries"), `<div class="where"><pre class="world" role="img" aria-label="World map of visits. The list below has the same numbers.">${world}</pre><div class="split">${bars(s.countries.slice(0, 10).map(c => [esc(country(c.country)), c.views]))}${bars(s.cities.filter(c => c.city).slice(0, 10).map(c => [esc(c.city), c.views]))}</div></div>`, "full")
     + panel("WHAT THEY OPEN", "views, and time on average", bars(demos.slice(0, 12).map(demoRow), "demos") + (demos.length > 12 ? `<details><summary>all ${demos.length}</summary>${bars(demos.slice(12).map(demoRow), "demos")}</details>` : ""))
-    + `<div class="stack">${panel("HOW THEY GET HERE", "", bars([["walked in the museum", via.museum || 0], ["direct link to a demo", via.link || 0]]) + `<h3>sent by</h3>` + bars(s.refs.filter(r => r.ref).slice(0, 8).map(r => [esc(r.ref), r.views])))}${panel("ON WHAT", "", bars([["computer", dev.computer || 0], ["phone or tablet", dev.phone || 0]]))}</div>`;
+    + `<div class="stack">${panel("HOW THEY GET HERE", "", bars([["walked in the museum", via.museum || 0], ["direct link to a demo", via.link || 0], ...(via.shared ? [["link made by a visitor", via.shared]] : [])]) + `<h3>sent by</h3>` + bars(s.refs.filter(r => r.ref).slice(0, 8).map(r => [esc(r.ref), r.views])))}${panel("ON WHAT", "", bars([["computer", dev.computer || 0], ["phone or tablet", dev.phone || 0]]))}</div>`;
+}
+
+// One project's visits: its goals, and every step someone can take. Both are listed in projects.json.
+function stepsPanel(p, s, range) {
+  const n = Object.fromEntries(s.steps.map(x => [x.step, x.n])), of = (a, b) => b ? `${Math.round(a / b * 100)}%` : "-";
+  const details = p.steps.map(([k, label]) => [label, s.steps.filter(x => x.step.startsWith(k + ":"))]).filter(d => d[1].length);
+  const note = `<a href="project.html?p=${p.slug}">${esc(p.title)}</a>, ${range ? `last ${range} days` : `since ${nice(s.from)}`}`;
+  if (!s.visits) return panel("WHAT THEY DO", note, `<p class="none">no visits followed yet</p>`, "full");
+  return panel("WHAT THEY DO", note, facts([[s.visits === 1 ? "visit" : "visits", num(s.visits)], ["typical visit", span(s.median), "half stay longer"], ...(p.goals || []).map(([name, what, , base], i) => [name, of(s.any[i], base ? n[base] : s.visits), what])])
+    + bars(p.steps.filter(([k]) => n[k]).map(([k, label]) => [esc(label), n[k], `${of(n[k], s.visits)}<small>${num(n[k])}</small>`]), "steps")
+    + details.map(([label, list]) => `<details><summary>${esc(label)}: which</summary>${bars(list.map(x => [esc(x.step.split(":")[1]), x.n]))}</details>`).join(""), "full");
 }
 
 function workPanels(w, projects) {
@@ -119,8 +130,13 @@ async function renderStats() {
     const me = ++latest;
     range.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.days === days));
     try {
-      const s = await get(`${window.STATS_URL || COUNTER + "/stats"}${days ? "?days=" + days : ""}`);
-      if (me === latest) $("visitors").innerHTML = visitorPanels(s, map, projects, +days || 0);
+      const s = await get(`${window.STATS_URL || window.COUNTER + "/stats"}${days ? "?days=" + days : ""}`);
+      if (me !== latest) return;
+      $("visitors").innerHTML = visitorPanels(s, map, projects, +days || 0);
+      if (me === 1 && location.hash) document.querySelector(location.hash)?.scrollIntoView();
+      for (const p of projects.filter(p => p.steps)) get(`${window.COUNTER}/steps?page=${p.slug}${days ? "&days=" + days : ""}${(p.goals || []).map(g => "&any=" + g[2].join(".")).join("")}`)
+        .then(r => { if (me === latest) $("visitors").insertAdjacentHTML("beforeend", stepsPanel(p, r, +days || 0)); }).catch(() => {});
+      return;
     } catch (e) { if (me === latest) $("visitors").innerHTML = panel("VISITORS", "", `<p>The counter did not answer. An ad blocker may be stopping it.</p>`, "full"); }
     if (location.hash && me === 1) document.querySelector(location.hash)?.scrollIntoView();
   }

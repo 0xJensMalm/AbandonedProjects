@@ -12,7 +12,9 @@
     "note": "",
     "wide": true,
     "poster": false,
-    "keys": [["tap / drag", "use the tool"], ["wheel / pinch", "zoom"], ["space", "pause"]]
+    "keys": [["tap / drag", "use the tool"], ["wheel / pinch", "zoom"], ["space", "pause"]],
+    "goals": [["got it", "placed the first oat, of those who saw the opening", ["oat"], "hello"], ["played on their own", "changed preset, built, or placed something", ["preset", "build", "place"]], ["passed it on", "shared an experiment or saved a film", ["share", "film"]]],
+    "steps": [["hello", "saw the opening"], ["oat", "placed the first oat"], ["opening", "finished the opening"], ["skip", "skipped the opening"], ["place", "placed or cut something"], ["preset", "changed preset"], ["kind", "changed species"], ["dna", "adjusted the DNA"], ["flow", "opened circulation"], ["build", "opened Build"], ["run", "ran their own experiment"], ["save", "saved an experiment"], ["share", "made a share link"], ["shared", "came by a share link"], ["film", "saved a film"], ["coffee", "clicked the coffee button"], ["slow", "had a slow computer"], ["error", "ran into an error"], ["nogl", "could not run it"]]
   },
   {
     "slug": "splatter",

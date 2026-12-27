@@ -21,7 +21,7 @@ PAGE = """<!doctype html>
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://techdemos.app/{slug}">
 {style}
-<script src="/assets/count.js?v=1"></script>
+<script src="/assets/count.js?v=2"></script>
 <script src="/assets/solo.js?v=1"></script>
 </head>
 <body>
