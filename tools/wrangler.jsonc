@@ -3,7 +3,7 @@
 {
   "name": "techdemos-counter",
   "main": "counter.js",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2026-12-25",
   "workers_dev": false,
   "d1_databases": [{ "binding": "DB" }]
 }
