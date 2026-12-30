@@ -1,0 +1,19 @@
+// Jens's private numbers page at analytics.techdemos.app. Cloudflare publishes it from main (Workers Builds,
+// root directory "tools/analytics"). It only reads the two databases, which other Workers fill.
+// Three secrets are set in the dashboard, never here: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and OWNER_EMAIL.
+{
+  "name": "techdemos-analytics",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-25",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "observability": { "enabled": false },
+  "routes": [{ "pattern": "analytics.techdemos.app", "custom_domain": true }],
+  // Every file goes through worker.js first, which checks who is asking.
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [
+    { "binding": "STATS", "database_name": "techdemos-stats", "database_id": "cf5c775c-021d-4fe8-86ec-2627301ff264" },
+    { "binding": "CLEARING", "database_name": "clearing-playtest", "database_id": "68ff4883-19e3-4554-8a9a-e77414c349a3" }
+  ]
+}
