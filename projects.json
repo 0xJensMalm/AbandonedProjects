@@ -84,18 +84,19 @@
     "stack": ["HTML", "CSS", "JS"]
   },
   {
-    "slug": "lastlight",
+    "slug": "the-clearing",
     "title": "The Clearing",
     "cat": "game",
-    "date": "2026-12-25",
+    "date": "2026-12-30",
     "months": ["2026-10", "2026-12"],
-    "blurb": "A quiet survival and building game in a forest clearing, drawn in ink by code alone. Plan the work for Elias, a lineman getting by on his own: rooms, decks, power from the stream, a garden, a radio, and strangers at night.",
+    "blurb": "A quiet survival and building game in a forest clearing, drawn in ink by code alone. Plan the work for Elias, a lineman getting by on his own, and get the homestead ready for the winter. Open for playtesting.",
     "entry": "index.html",
     "stack": ["three.js", "TypeScript"],
-    "files": 51,
-    "lines": 4618,
+    "files": 115,
+    "lines": 9549,
     "note": "",
     "keys": [["drag / W A S D", "move around"], ["wheel / pinch", "zoom"], ["right-drag", "turn the view"]],
+    "poster": false,
     "wide": true
   },
   {
