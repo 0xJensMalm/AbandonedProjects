@@ -13,6 +13,7 @@ async function signIn(change = {}, state) {
 assert.equal((await ask("/")).status, 401);
 assert.equal((await ask("/app.js")).status, 401);
 assert.equal((await ask("/api/traffic")).status, 401);
+assert.equal((await ask("/api/feedback")).status, 401);
 assert.equal((await ask("/", {}, { ...env, OWNER_EMAIL: "" })).status, 503);
 const ok = await signIn(), cookie = jar(ok);
 assert.equal(ok.headers.get("Location"), "/"); assert.match(cookie, /__Host-session=/);
