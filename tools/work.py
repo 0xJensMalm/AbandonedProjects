@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLONES = sys.argv[1]
 OSLO = ZoneInfo("Europe/Oslo")
-PRIVATE = {"lastlight": "LastLightV2", "simfactory": "SimFactory", "particlesoup": "ParticleSoup", "daylight": "Daylight", "greatoilpaintings": "GreatOilPaintings", "dailyfungi": "DailyFungi", "puzzlefactory": "PuzzleFactory", "particlesandbox": "ParticleSandbox", "leafcutter": "LeafCutterSimulator", "roguelite": "Roguelite", "mining-tycoon-2026": "Mining-Tycoon-Summer-2026", "nordavind": "Nordavind", "zorbchain": "zorbchain"}
+PRIVATE = {"the-clearing": "LastLightV2", "simfactory": "SimFactory", "particlesoup": "ParticleSoup", "daylight": "Daylight", "greatoilpaintings": "GreatOilPaintings", "dailyfungi": "DailyFungi", "puzzlefactory": "PuzzleFactory", "particlesandbox": "ParticleSandbox", "leafcutter": "LeafCutterSimulator", "roguelite": "Roguelite", "mining-tycoon-2026": "Mining-Tycoon-Summer-2026", "nordavind": "Nordavind", "zorbchain": "zorbchain"}
 ARCHIVED = "2026-12-02"  # the day all the old folders were put on GitHub at once: not work on the demos
 ROBOTS = ("nettsiden",)  # edits saved from a site's own admin page
 

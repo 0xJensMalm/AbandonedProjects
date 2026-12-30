@@ -6,6 +6,8 @@ const THEMES = {
   mint: ["#A8F0D4", "#3FD9A4"], grape: ["#4A148C", "#9B3DFF"], paper: ["#F1E8D6", "#DCC79C"], black: ["#121212", "#000000"],
 };
 const CATS = { live: "live sites", game: "games & toys", sim: "simulations", art: "generative art", tool: "tools" };
+// Demos that have changed name: old links go to the new one. The old folder also has a small page that sends people on.
+const MOVED = { lastlight: "the-clearing" };
 const SITE = "Museum of Abandoned Tech Demos";
 
 const store = {
@@ -234,7 +236,8 @@ async function renderIndex() {
 
 async function renderProject() {
   const $ = id => document.getElementById(id);
-  const slug = new URLSearchParams(location.search).get("p");
+  const asked = new URLSearchParams(location.search).get("p"), slug = MOVED[asked] || asked;
+  if (slug !== asked) history.replaceState(null, "", "project.html?p=" + slug + location.hash);
   const stage = $("stage"), view = $("view"), frame = $("frame"), poster = $("poster");
   if (/^[\w-]+$/.test(slug || "")) { poster.src = `thumbs/${slug}.webp`; $("home").href = "./#" + slug; }
   let list = kept();
