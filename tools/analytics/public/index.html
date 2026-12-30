@@ -5,27 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Analytics | techdemos.app</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#173F8A">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <h1>techdemos.app</h1>
-    <form method="post" action="/logout"><button class="plain">sign out</button></form>
-  </header>
-  <nav id="tabs" aria-label="What to look at"></nav>
-  <div class="pick" id="range" role="group" aria-label="Period">
-    <button type="button" data-days="1">today</button>
-    <button type="button" data-days="7">7 days</button>
-    <button type="button" data-days="30">30 days</button>
-    <button type="button" data-days="3650">all</button>
+<header>
+  <nav id="tabs" aria-label="Games"></nav>
+  <div class="seg" id="range" role="group" aria-label="Period">
+    <button type="button" data-days="1">Today</button><button type="button" data-days="7">7 days</button><button type="button" data-days="30">30 days</button><button type="button" data-days="3650">All</button>
   </div>
-  <main id="main" aria-live="polite"></main>
-  <footer>A day runs from midnight to midnight UTC. A visitor is counted once a day. Visitors who ask not to be tracked are not counted. To leave out your own visits, use the button at the bottom of <a href="https://techdemos.app/stats.html">the public stats page</a>.</footer>
-</div>
+  <form method="post" action="/logout"><button class="link">Sign out</button></form>
+</header>
+<div id="chips" hidden></div>
+<main id="main"></main>
+<footer>Days follow UTC. A visitor is counted once a day, and those who ask not to be tracked are left out. The names are made up. <a href="https://techdemos.app/stats.html">Leave out your own visits</a> at the bottom of the public stats page.</footer>
 <div id="tip" hidden></div>
 <script type="module" src="app.js"></script>
 </body>
