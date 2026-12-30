@@ -101,6 +101,11 @@ async function players(db, at) {
     FROM players p ORDER BY p.first DESC, p.id LIMIT ${LOT} OFFSET ?`).bind(at).all();
   return json(`{"more":${results.length === LOT},"players":[${results.map(r => r.x).join()}]}`);
 }
+// What players wrote with "Give feedback". It is kept apart from the players on purpose, so never try to match the two.
+async function feedback(db) {
+  const words = await db.prepare("SELECT day, words, email FROM feedback ORDER BY day DESC, id LIMIT 500").all().catch(e => { if (/no such table/.test(e.message)) return { results: [] }; throw e; });
+  return json(words.results);
+}
 async function player(db, id) {
   const [packs, yard] = await db.batch([db.prepare("SELECT notes FROM packs WHERE player = ? ORDER BY n").bind(id), db.prepare("SELECT save FROM yards WHERE player = ? ORDER BY sit DESC LIMIT 1").bind(id)]);
   return json(`{"packs":[${packs.results.map(p => p.notes).join()}],"save":${yard.results[0]?.save || "null"}}`);
@@ -112,6 +117,7 @@ async function api(url, env) {
   if (url.pathname === "/api/traffic") return traffic(env.STATS, days, page);
   if (url.pathname === "/api/game") return game(env.STATS, Math.min(KEEP, days), page);
   if (url.pathname === "/api/players") return players(env.CLEARING, Math.max(0, parseInt(q.get("at")) || 0));
+  if (url.pathname === "/api/feedback") return feedback(env.CLEARING);
   if (url.pathname === "/api/player") return /^[0-9a-f-]{36}$/.test(q.get("id") || "") ? player(env.CLEARING, q.get("id")) : json({ error: "No such player" }, 400);
   return json({ error: "Not found" }, 404);
 }

@@ -1,7 +1,7 @@
 // The Clearing's playtest: where players stop, what they build, and each player's first ten minutes and compound.
 // The notes are written by src/app/playtest.ts and src/sim/watch.ts in the game's repository. They come from outside, so
 // everything is escaped. clearing-names.json has the game's own names: K for what can be built, T for steps, J for jobs.
-import { $, esc, num, many, count, span, mid, get, rows, chart, tip } from "./kit.js";
+import { $, esc, num, many, count, span, mid, nice, get, rows, chart, tip } from "./kit.js";
 
 let K = {}, T = {}, J = {}, START = 0, open = null;
 const name = k => K[k]?.[0] ?? String(k ?? ""), low = s => { s = String(s ?? ""); return s ? s[0].toLowerCase() + s.slice(1) : ""; };
@@ -95,15 +95,19 @@ function stay(P) {
   return Array.from({ length: 20 }, (_, i) => { const m = i * by, n = P.filter(p => p.secs >= m * 60).length; return { name: `${m} min`, long: `After ${m} min`, n }; });
 }
 
+// Everything written, whatever the period, so that nothing is missed.
+const letters = list => `<section><h2>What they wrote</h2>${list.length ? `<p class="soft">All feedback, newest first. It can't be tied to a player.</p><ul class="letters">${list.map(f => `<li><span class="soft">${/^\d{4}-\d\d-\d\d$/.test(f.day) ? nice(f.day) : ""}</span><div><p>${esc(f.words)}</p>${f.email ? `<p class="soft">Answer to: ${esc(f.email)}</p>` : ""}</div></li>`).join("")}</ul>` : `<p class="soft">No feedback yet.</p>`}</section>`;
+
 export async function clearing(main, days, current) {
   if (!START) ({ K, T, J, START } = await fetch("clearing-names.json").then(r => r.json()));
   let P = [];
+  const wrote = letters(await get("feedback")); if (!current()) return;
   for (let from = 0, more = true; more && from < 5000; from += 40) { const r = await get("players?at=" + from); if (!current()) return; P.push(...r.players); more = r.more; }
   // The period goes by when a player first opened the game.
   const since = days >= 3650 ? 0 : Math.floor(Date.now() / 864e5) * 864e5 - (days - 1) * 864e5, before = P.length;
   P = P.filter(p => num(p.first) >= since).map(p => ({ ...p, secs: num(p.secs), sits: num(p.sits), ev: (p.ev ?? []).filter(Array.isArray) }));
   const n = P.length;
-  if (!n) { main.innerHTML = `<p class="note">${before ? "No new players in this period." : "Nobody has played yet. When the first tester has said yes and started a game, they show up here within a minute."}</p>`; return; }
+  if (!n) { main.innerHTML = `<p class="note">${before ? "No new players in this period." : "Nobody has played yet. When the first tester has said yes and started a game, they show up here within a minute."}</p>${wrote}`; return; }
   const R = P.map(reach), got = STEPS.map((_, i) => R.filter(r => r >= i).length), lost = got.map((g, i) => g - (got[i + 1] ?? g)), worst = lost.indexOf(Math.max(...lost)), half = mid(P.map(p => p.secs));
   const M = {}; for (const p of P) for (const e of p.ev) if (e[3] === "built") { const o = M[String(e[4]?.kind)] ??= {}; o[p.id] = Math.min(o[p.id] ?? 1e9, num(e[1])); }
   const made = Object.entries(M).map(([k, o]) => [k, Object.values(o)]).sort((a, b) => b[1].length - a[1].length || mid(a[1]) - mid(b[1])).slice(0, 20);
@@ -112,6 +116,7 @@ export async function clearing(main, days, current) {
     <section style="margin-top:28px"><h2>Still playing after so long</h2><svg class="chart" id="chart"></svg></section>
     <section class="wide"><h2>Where they stop</h2><p class="soft">How many got to each step. The step before the biggest loss is red.</p>${rows(STEPS.map(([s], i) => ({ label: s, n: got[i], cls: i === worst && lost[i] ? "worst" : "", small: lost[i] && i !== worst ? `${lost[i]} stopped here` : "", lost: lost[i] && i === worst ? `${lost[i]} stopped here` : "" })), n)}</section>
     <section class="wide"><h2>What they build, and when</h2><p class="soft">Things they finished themselves, and how long half of the builders had played by then.</p>${rows(made.map(([k, v]) => ({ label: esc(name(k)), n: v.length, small: `after ${span(mid(v))}` })), n)}</section>
+    ${wrote}
     <section><h2>The players</h2><p class="soft">Newest first. Open one to see the first ten minutes and the compound as they left it.</p><div id="people"></div></section>`;
   chart($("chart"), stay(P), { word: c => `${many(c, "player")}, ${Math.round(c / n * 100)}%`, label: "How many are still playing, by time played" });
   people(P);
