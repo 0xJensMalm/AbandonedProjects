@@ -10,6 +10,7 @@ Plain HTML/CSS/JS, no build step. Served by GitHub Pages from the `main` branch 
 - `project.html?p=<slug>` – one project running live in a frame, with stats, a note and, for some generative pieces, sliders
 - `projects.json` – the list the pages read (title, category, date, blurb, stats, note, sliders); one project per block. The pages sort by `date` themselves
 - `<slug>/` – one demo alone at `techdemos.app/<slug>`, for sharing, with a picture for link previews. Made by `python3 tools/links.py`: run it after adding, renaming or removing a demo
+- `the-clearing/` – the playtest of the game The Clearing. One finished page, made by `scripts/site.mjs` in the game's own repository; do not edit it here
 - `stats.html` – public stats: visits from the counter, and how the demos were made
 - `privacy.html` – what is counted and what is not. Keep it true when the counter changes
 - `assets/count.js` – the shared script for every project: visits, `track("step")`, and the coffee button. How to use it is at the top of the file
